@@ -1,0 +1,11 @@
+{
+  "project_name": "FlowerSpatialDemo",
+  "mode": "picospatial",
+  "unity_version": "6000.3.30f1",
+  "platform": "android",
+  "devices": [
+    "PICO Space Pro"
+  ],
+  "business_type": "toC",
+  "pico_unity_init_completed": true
+}
