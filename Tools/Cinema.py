@@ -3,12 +3,12 @@ from Aster import *
 from PIL import ImageDraw,ImageFont,ImageFilter
 import moderngl as gl,sys,subprocess
 ctx=gl.create_standalone_context()
-W,H=(2560,1152) if 'render' in sys.argv else (1600,720) if 'orbit' in sys.argv else (880,396)
+W,H=(1920,864) if 'dawn' in sys.argv else (2560,1152) if 'render' in sys.argv else (1600,720) if 'orbit' in sys.argv else (880,396)
 def shader(v,f):return ctx.program(vertex_shader='#version 330\n'+v,fragment_shader='#version 330\n'+f)
 screen='''in vec2 xy;out vec2 uv;
 void main(){uv=.5+.5*xy;gl_Position=vec4(xy,0,1);}'''
 common='''uniform vec3 eye; uniform mat3 basis; uniform float focal,t,flash,eclipse;
-uniform sampler2D dome;
+uniform sampler2D dome;uniform float night,lights,airdepth;
 vec3 sky(vec3 d){
     d=normalize(d);
     vec2 q=vec2(.273+atan(d.x,d.z)*.15915494+.14*smoothstep(19.,26.,t),.505-asin(d.y)*.31831);
@@ -16,7 +16,7 @@ vec3 sky(vec3 d){
     c=pow(c,vec3(2.1));
     c*=mix(vec3(.82,.86,.94),vec3(.79,.096,.22),eclipse);
     c+=vec3(2.1,.72,.26)*pow(max(0.,dot(d,normalize(vec3(-.27,.014,1)))),190.)*(1.-eclipse);
-    return c;
+    return mix(c,vec3(.018,.037,.085)*dot(c,vec3(.22,.51,.27))+c*vec3(.008,.02,.061),night);
 }
 vec4 project(vec3 world){
     vec3 p=(world-eye)*basis;
@@ -51,6 +51,21 @@ light+=flash*(.02+.56*max(0.,dot(n,normalize(vec3(.4,.2,1.)))))*vec3(1.8,1.1,.61
 float dis=hash(floor(P*43.));if(dis<loss)discard;
 if(loss>0.)light+=vec3(.99,.48,.19)*smoothstep(0.,.6,loss);
 float distance=length(eye-P);
+if(M.y>1.5){
+ float id=M.y;
+ vec2 q=vec2((P.x+P.z)*27.,P.y*51.);
+ float windows=step(.49,hash(vec3(floor(q),.01)))*step(.43,fract(q.x))*step(.5,fract(q.y))*step(.75,1.-abs(n.y));
+ vec3 face=base*(.06+max(0.,d)*.44)+spec*.11;
+ light=face+windows*vec3(1.4,.68,.18)*lights;
+} else if(airdepth>0.){
+ light*=mix(vec3(1.),vec3(.27,.4,.64),night*.8);
+ light+=base*M.x*lights*.72;
+}
+if(airdepth>0.){
+ float fog=1.-exp(-airdepth*distance);
+ light=mix(light,mix(vec3(.19,.28,.47),vec3(.012,.033,.072),night),fog);
+ o=vec4(light,distance);return;
+}
 if(M.y<.01 && M.x<.01)light*=.14; o=vec4(mix(light,vec3(.17,.24,.42),1.-exp(-.012*distance)),distance);
 }''')
 dust=shader(common+'''in vec3 pos,col;in float size;
@@ -135,7 +150,7 @@ phase=rng.uniform(0,6.28,len(fire))
 ang=rng.uniform(0,6.28,3200);sp=rng.uniform(.04,1,3200)
 def cut(t,a,b):return float(smooth((t-a)/(b-a)))
 def ramp(t,a,b):return np.clip((t-a)/(b-a),0,1)
-def render(t,orbit=None):
+def render(t,orbit=None,scene=None):
     S=lambda a,b:cut(t,a,b)
     R=lambda a,b:ramp(t,a,b)
     turn=S(7.5,11.8)-S(16.75,19.35)
@@ -178,13 +193,21 @@ def render(t,orbit=None):
         m=T([0,-.1,0],rot(-3,0,0))
         eye=np.array([8.65*sin(a),1.13+1.86*sin(2*a),.98-8.65*cos(a)])
         target=np.array([0,.15,1.13]);angle=31;roll=0
+    night=airdepth=0;lights=1;fade=S(0,.65)*(1-S(32.15,33))
+    if scene is not None:
+        if scene.cam is not None: eye,target,angle,roll=scene.cam
+        if scene.whale is not None: m=scene.whale
+        if scene.hide:loss=1
+        if scene.egg is not None:peb,rise=scene.egg
+        night,lights,airdepth,fade=scene.color
     basis,focal=camera(eye,target,angle,roll)
-    for sh in [sky,model,dust]:setp(sh,eye=eye,basis=basis,focal=focal,t=t,flash=pop,eclipse=pressure)
+    for sh in [sky,model,dust]:setp(sh,eye=eye,basis=basis,focal=focal,t=t,flash=pop,eclipse=pressure,night=night,lights=lights,airdepth=airdepth)
     main.use();main.clear();env.use(0);ctx.enable_only(0);sv.render()
     ctx.enable_only(gl.DEPTH_TEST)
     def draw(g,matrix,bend=0,decay=0):
         setp(model,model=matrix,bend=bend,loss=decay)
         va[g].render()
+    if scene is not None:scene.draw(draw)
     if loss<1:
         lift=13*sin(2*t)+9*sin(t*3.1)-23*loss
         blink=max(max(0,cos(1.41*(t-5.74)))**220,S(20.5,21.4))
@@ -220,7 +243,7 @@ def render(t,orbit=None):
     ctx.blend_func=gl.ONE,gl.ONE
     data=np.vstack(points).astype('f');db.write(data);dv.render(gl.POINTS,vertices=len(data))
     ctx.enable_only(0);src.build_mipmaps(0,7);src.use(0);final.use()
-    setp(lens,focus=np.linalg.norm(eye-target),time=t,fade=S(0,.65)*(1-S(32.15,33)))
+    setp(lens,focus=np.linalg.norm(eye-target),time=t,fade=fade)
     lv.render()
     return Image.frombytes('RGB',(W,H),final.read(components=3,alignment=1)).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
 def subtitle(im,t):

@@ -1,6 +1,8 @@
 # LumaReef · 余光海
 
-当前体验是独立序章《第一次心跳》。在星海里等守护兽游近，看到胚胎后看向它，轻捏一下。等出现重看提示，再捏一次。这个版本到此结束。
+**目前先审 91 秒故事片**。主文档库中打开 `artifacts/step-7/Dawn.mp4`。看过再确认是否将剧情和双击回应迁入 Unity。现有 APK 保留单次捏合和重播。
+
+当前头显体验是独立序章《第一次心跳》。在星海里等守护兽游近，看到胚胎后看向它，轻捏一下。等出现重看提示，再捏一次。这个版本到此结束。
 
 ## 在电脑上看
 
@@ -31,6 +33,20 @@ pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Bui
 - `Tools/Overture.py`、`Horizon.py` 和 `Bake.py` 生成配乐、字幕、星空和基础资源。需要 Python、NumPy、SciPy、Pillow、Windows 微软雅黑。修改字幕或底乐后运行 Overture、CutScore 并刷新资源。重建时从已保存的 Reef 或 FirstLight 场景调用 `Luma.ReefMaker.MakePrelude()`，核对后保存新场景。
 - `Tools/PreviewPrelude.ps1` 在 FirstLight 播放时运行，用 FFmpeg 输出 `Logs/FirstLight.mp4`。会覆盖上次导出，固定正面视角，第 27.7 秒模拟回应。完成后退出播放。
 - `Reef.unity` 是早期窗口实验，仅保留用作场景生成起点。原实验中的手动干预不再是玩法方向。花朵场景仅用作模板。仅 FirstLight 进入构建列表。
+
+## 新版故事样片《十二座城》
+
+分镜和脚本见主文档库 `docs/reference/dawn-story.md`。复用下方的 FilmTools 环境和模型，另需 FFmpeg 与中文语音模型。Windows 本机已将 sherpa-onnx 2.0.4 放在 `Logs/VoiceKit`，其中的 `kokoro-int8-multi-lang-v1_1` 来自 [Sherpa ONNX 公开发布包](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_1.tar.bz2)。换机后在工程根目录运行 `python -m pip install --target Logs/VoiceKit sherpa-onnx==2.0.4`，将发布包按原目录结构解压至 `Logs/VoiceKit`。不把语音依赖放到手机或头显包。旧预览和新版审片各自维护。
+
+```powershell
+$env:PYTHONPATH = 'Logs/FilmTools;Logs/VoiceKit'
+python Tools/DawnLines.py
+python Tools/DawnScore.py
+python Tools/Dawn.py dawn
+ffmpeg -y -i Logs/Dawn/dawn-silent.mp4 -i Logs/Dawn/dawn.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -movflags +faststart Logs/Dawn/Dawn.mp4
+```
+
+用 `python Tools/Dawn.py 11 27 40 67 74 89` 快速抽查时间点，输出 `Logs/Dawn/review.jpg`。改台词后同时检查人声时长和字幕。脚本会覆盖对应的本地中间文件。生成后将成片复制到主文档库的审片目录。
 
 ## 星鲸模型与电影版
 
