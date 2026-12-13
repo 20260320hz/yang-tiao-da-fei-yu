@@ -4,7 +4,7 @@
 
 - 点选金色光种让幼体追过去，或用指尖引导白色光圈。它会自己模仿刚才学的动作约 13 秒，再等你教下一次。贴地走有利于长甲，抬高手让它跳起来能发展翅膀。中间高度的追逐会积累脉冲。看前沿六颗珠子和上方三项变化。暂停时不会生长。
 - 共鸣潮期间，伙伴可能在吃到光种后拉出星线。顺着线再追两颗，星光会在它身边展开，这一段少练 5 秒。每段最多一次。没赶上也能正常长大。两只手一起入镜时用移动的那只引导，想换手就先停一下。
-- 下方「立即试战」可以随时开打。试战后会变成「再战老对手」。双方只根据刚打完的动作调整前九秒的走位与选招，这份记忆仅在本次游戏内保留，不带到天梯。也能选对手，六次蜕变后可以进单机天梯。结算点「精彩回放」，两张卡时在卡片之间，三张卡时在右侧暂停键下方。可以转动视角或重播。回到培养台继续。
+- 下方「立即试战」可以随时开打。试战后会变成「再战老对手」。双方只根据刚打完的动作调整前九秒的走位与选招，这份记忆仅在本次游戏内保留，不带到天梯。也能选对手，六次蜕变后可以进单机天梯。成熟后光种消失，左右移动食指或按住鼠标横拖能转动伙伴，移回中间就看正面。结算点「精彩回放」，两张卡时在卡片之间，三张卡时在右侧暂停键下方。可以转动视角或重播。回到培养台继续。
 - 左侧返回，右侧暂停，点按或朝向按钮捏合。普通卡片仍支持停留。退出、放弃比赛或重新培育需要再确认。退出体验包会丢失本次进度。
 - 运行 `Tools/VerifyTides.ps1` 检查物理、体力和快照，可加 `-Quick`。3,072 套配方，每只最多携带 48 招。未接线上排名。
 
@@ -26,6 +26,18 @@ Select-String -Path Logs/JourneyCheck.log -Pattern 'Journey pilot=|Exception:|er
 ```
 
 要连跑四局，删掉上方参数中的 `-nographics` 并追加 `-realJourney -pilot 5 -relay 4`。会依次模拟贴地引导、向上引导、间歇点击和追随事件提示。每局换种子。按实时时钟驱动 Unity 相机，脚本替代手指，不能代替真机手感或帧率测试。正常情况下每局都有 `molts=6`、`spar=3` 和不超过 2048 的 `bytes`。看每个编号的 `scene-*.jpg` 和同目录记录。仅用本次日志判断是否跑完，重复编号的文件夹可能有旧截图。
+
+### 用同一颗卵比较四种养法
+
+先关闭编辑器。在工程根目录按顺序运行下面的命令。约一分钟后打开 `Logs/Tide-Four.mp4`，四个角都是游戏内成体模型。录像使用同一颗卵的初始快照，依次模拟低位、高位、点按与应对事件。只在录制转身时隐藏按钮。字幕从对应局的实际结果读取。固定起始基因仍会有不同的战斗经历和天气，因此适合演示，不能当作严格的属性因果实验。
+
+```powershell
+$editor='D:/PICO/UnityEditors/6000.3.30f1/Editor/Unity.exe'
+$flags='-batchmode -quit -projectPath D:/PICO/UnityProjects/LumaReef -buildTarget Android -executeMethod GardenJourneys.Run -lineage -pilot 5 -relay 4 -logFile Logs/LineageFour.log'
+$run=Start-Process -WindowStyle Hidden -FilePath $editor -ArgumentList $flags -Wait -PassThru
+if ($run.ExitCode) { throw 'Check Logs/LineageFour.log' }
+python Tools/CompareTides.py
+```
 
 ## 对战和声音
 
@@ -78,7 +90,7 @@ pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Bui
 - `Assets/Reef/FirstLight.cs` 处理开场，`TouchPaths.cs` 统一处理轻触、捏合与停留，`Passage.cs` 控制孵化、培育、挑战和结算，`Genome.cs` 写入 48 字节 v2 快照、兼容读 32 字节 v1，`TideDuel.cs` 每秒推进 60 步，双方自主判断距离与来袭方向，按三维轨迹判断脉冲或冲刺是否命中，至多 32 秒。预设与离线快照均在本地结算，未接线上服务。
 - 最高连胜刷新时写入应用数据目录 `best.pt`。要让另一份存档挑战它，复制为对方应用数据目录的 `challenger.pt`，重新开始，选择“外来回声”。同版本须通过校验和及属性检查。普通的游戏测试不需要这个文件。
 - `Assets/Editor/FirstLightMaker.cs`、`VoyageMaker.cs` 和 `MorphMaker.cs` 烘焙全空间模型、材质与文字。初次运行无需再生成。修改后确保 FirstLight 已保存，退出播放，由 Unity CLI 调用 `Luma.ReefMaker.InstallCrest()`，检查后保存。仅在需要彻底重建时调用 `MakePrelude()`，它会用旧模板覆盖场景。旧的 Reef 窗口实验只作为模板，构建只启用 FirstLight。
-- 在工程根目录用 PowerShell 7 执行 `pwsh -NoProfile -File Tools/VerifyTides.ps1`，验证 420 组快照、损坏数据拒绝和对战重放。该测试会在 Unity 中建立独立物理场景。
+- 在工程根目录用 PowerShell 7 执行 `pwsh -NoProfile -File Tools/VerifyTides.ps1`，验证 256 级体型字段往返、旧快照迁移、损坏数据拒绝、对战及招式。该测试会在 Unity 中建立独立物理场景。
 - 播放时先不要碰卵，另开 PowerShell 7，运行 `pwsh -NoProfile -File Tools/PreviewPrelude.ps1`。它逐帧调用游戏逻辑与相机，在 `Logs/Prologue/` 生成过程帧和事件清单，按事件重混声音，最终输出 `Logs/Passage.mp4`。随机培育会影响时长。结束后退出播放。此预览不写最佳纪录，不验证手势。
 
 ## 15 秒开场与画面生成
