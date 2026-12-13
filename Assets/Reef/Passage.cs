@@ -9,18 +9,18 @@ namespace Luma
 {
     public sealed partial class FirstLight
     {
-        public enum Chapter { Shell, Hatch, Feed, Change, Match, Fight, Result }
+        public enum Chapter { Shell, Hatch, Feed, Change, Match, Fight, Result, Guide, Resume, Confirm, Hub, Sculpt, Forge, Tune, Event, Course, Debrief, League, Sanctum }
         public Chapter Step {get;private set;}
         public AudioClip[] music;
         Transform world,title,dais,rival,finA,finB,lab,stadium,moon,records;
         readonly Transform[] mantle=new Transform[2], trains=new Transform[2];
-        readonly Transform[] options=new Transform[2], halos=new Transform[2], bars=new Transform[2];
-        readonly int[] labels=new int[2], samples=new int[2];
+        readonly Transform[] options=new Transform[3], halos=new Transform[2], bars=new Transform[2];
+        readonly int[] labels=new int[3], samples=new int[2];
         Transform profile,gauges;
         readonly Transform[] morphs=new Transform[2],orbs=new Transform[2],guards=new Transform[2],
             charges=new Transform[2],trails=new Transform[2];
         static readonly int[] sampleTags={0,1,2,28,29,30,19};
-        readonly Random rng=new Random();
+        Random rng=new Random();
         Genome friend,enemy,best,imported;
         int round,trait,index,score,peak,duels;
         float entered,clock;
@@ -28,7 +28,7 @@ namespace Luma
         const string Record="crest.record";
         void BindVoyage()
         {
-            world=F("Voyage");profile=world.Find("Profile");gauges=world.Find("Traits");
+            world=F("Voyage");BindResonance();BindCourse();options[2]=world.Find("Option2");profile=world.Find("Profile");gauges=world.Find("Traits");
             title=world.Find("Title");dais=world.Find("Dais");rival=world.Find("Rival");
             finA=rival.Find("WingL");finB=rival.Find("WingR");
             lab=world.Find("Atrium");stadium=world.Find("Stadium");moon=world.Find("Moon");
@@ -57,10 +57,12 @@ namespace Luma
             friend=new Genome{seed=(uint)rng.Next()};friend.Express();
             round=score=duels=0;
             try{
+                rank=preview?0:Clamp(PlayerPrefs.GetInt(Slot+".rank",0),0,11);
+                if(preview){peak=0;best=imported=null;return;}
                 best=ReadSnapshot(Convert.FromBase64String(PlayerPrefs.GetString(Record,"")));
                 peak=best==null?0:PlayerPrefs.GetInt(Record+".score",0);
                 var file=new FileInfo(Path.Combine(Application.persistentDataPath,"challenger.pt"));
-                if(file.Exists && file.Length==32)imported=ReadSnapshot(File.ReadAllBytes(file.FullName));
+                if(file.Exists && (file.Length==32 || file.Length==Genome.SnapshotSize))imported=ReadSnapshot(File.ReadAllBytes(file.FullName));
             }catch(Exception ex){ Debug.LogWarning(ex.Message); }
         }
         void SetTrack(int id){
@@ -75,23 +77,12 @@ namespace Luma
             foreach(Transform row in parent)Show(row,row.name==key);
         }
         void State(Chapter next,float t){
-            entered=t;Step=next;
-            bool offer=next==Chapter.Feed || next==Chapter.Match || next==Chapter.Result;
+            entered=t;Step=next;buttons=0;
             int header=-1;
             switch(next){
             case Chapter.Hatch:
-                BeginLab();SetTrack(0);break;
-            case Chapter.Feed:
-                header=round<3?9+round:9;
-                samples[0]=round>=3 && enemy!=null?6:rng.Next(3);
-                samples[1]=round==0?(samples[0]+1+rng.Next(2))%3:rng.Next(3,6);
-                labels[0]=sampleTags[samples[0]];labels[1]=sampleTags[samples[1]];break;
+                BeginLab();SetTrack(0);friend=Starter();break;
             case Chapter.Change:header=12+trait;break;
-            case Chapter.Match:
-                header=15;
-                labels[0]=(best==null || round%2==1)?3:5;
-                labels[1]=(imported!=null && duels%2==0)?26:4;
-                break;
             case Chapter.Fight:
                 header=16;SetTrack(1);
                 duel=new TideDuel(friend,enemy);index=0;
@@ -99,22 +90,32 @@ namespace Luma
                 break;
             case Chapter.Result:
                 SetTrack(0);duels++;
-                header=duel.Draw?31:duel.Victory?17:18;
-                labels[0]=round>=9 || friend.lift+friend.shell+friend.pulse>=300?8:6;labels[1]=7;
-                score=duel.Draw?score:duel.Victory?Min(999,score+1):0;
                 Play(duel.Draw?3:duel.Victory?6:7);
-                if(!preview && score>peak){
-                    var bytes=friend.Pack();best=ReadSnapshot(bytes);peak=score;
-                    PlayerPrefs.SetString(Record,Convert.ToBase64String(bytes));
-                    PlayerPrefs.SetInt(Record+".score",score);PlayerPrefs.Save();
-                    try{File.WriteAllBytes(Path.Combine(Application.persistentDataPath,"best.pt"),bytes);}
-                    catch(Exception ex){Debug.LogWarning(ex.Message);}
+                if(!teaching && !trial)firstDuel=false;
+                if(ladder && duel.Victory){
+                    summit=rank==11;
+                    rank=Min(11,rank+1);
+                    if(!preview){PlayerPrefs.SetInt(Slot+".rank",rank);PlayerPrefs.Save();}
                 }
+                if(ladder){
+                    score=duel.Draw?score:duel.Victory?Min(999,score+1):0;
+                    if(!preview && score>peak){
+                        var bytes=friend.Pack();best=ReadSnapshot(bytes);peak=score;
+                        PlayerPrefs.SetString(Record,Convert.ToBase64String(bytes));
+                        PlayerPrefs.SetInt(Record+".score",score);PlayerPrefs.Save();
+                        try{File.WriteAllBytes(Path.Combine(Application.persistentDataPath,"best.pt"),bytes);}
+                        catch(Exception ex){Debug.LogWarning(ex.Message);}
+                    }
+                }
+                header=LabScreen(next,t);
+                if(!trial && !teaching)SaveLab(Chapter.Hub);
                 break;
+            default: header=LabScreen(next,t);break;
             }
+            bool fight=next==Chapter.Fight;
             Label(title,header);
             Label(profile,friend.Pattern==6?27:20+friend.Pattern);
-            Show(records,next==Chapter.Match || next==Chapter.Result);
+            Show(records,ladder && (next==Chapter.Match || next==Chapter.Result));
             if(records.gameObject.activeSelf){
                 for(int j=0;j<2;j++){
                     string digits=(j==0?score:peak).ToString("D3");
@@ -124,50 +125,51 @@ namespace Luma
                     }
                 }
             }
-            for(int i=0;i<2;i++){
-                Show(options[i],offer);
-                if(offer){
+            for(int i=0;i<3;i++){
+                Show(options[i],i<buttons);
+                if(i<buttons){
                     Label(options[i],labels[i]);
+                    if(i==2)continue;
                     var gem=options[i].Find("Sample");
                     Show(gem,next==Chapter.Feed);
-                    int mask=samples[i]==6?enemy.Organs:samples[i]<3?1<<samples[i]:samples[i]==3?3:samples[i]==4?5:6;
-                    for(int j=0;j<3;j++){
-                        var jewel=gem.GetChild(j);
-                        Show(jewel,(mask&(1<<j))!=0);
-                        jewel.localPosition=new V(samples[i]<3?0:(j-1)*.079f,0,0);
-                        jewel.localScale=V.one*(samples[i]<3?1:.73f);
+                    if(next==Chapter.Feed){
+                        int mask=samples[i]==6?enemy.Organs:samples[i]<3?1<<samples[i]:samples[i]==3?3:samples[i]==4?5:6;
+                        for(int j=0;j<3;j++){
+                            var jewel=gem.GetChild(j);
+                            Show(jewel,(mask&(1<<j))!=0);
+                            jewel.localPosition=new V(samples[i]<3?0:(j-1)*.079f,0,0);
+                            jewel.localScale=V.one*(samples[i]<3?1:.73f);
+                        }
                     }
                 }
-                Show(bars[i],next==Chapter.Fight);
             }
-            Debug.Log($"[Crest] {next} / round {round} / streak {score} / peak {peak}");
+            for(int i=0;i<2;i++){
+                Show(bars[i],fight);
+                Show(flow[i],fight);
+                Show(actions[i],fight);Show(answers[i],fight);
+                actionId[i]=answerId[i]=-2;
+            }
+            Show(run,next==Chapter.Course);
+            UpdateLesson();
+            SaveLab(next);
+            Debug.Log($"[Crest] {next} / round {round} / stage {challenge} / tier {rank+1}");
         }
         public void Choose(int side,float t){
-            if(side<0 || side>1 || t<TutorialAt || t-touched<.42f || (Step==Chapter.Shell && side!=0))return;
+            if(side<0 || side>2 || t<TutorialAt || t-touched<.42f ||
+                (Step==Chapter.Shell?side!=0:side>=buttons))return;
+            touched=t;
             switch(Step){
             case Chapter.Shell:
-                touched=answered=t;State(Chapter.Hatch,t);source.PlayOneShot(wake);break;
+                answered=t;State(Chapter.Hatch,t);source.PlayOneShot(wake);break;
             case Chapter.Feed:
                 int a=friend.lift,b=friend.shell,c=friend.pulse;
                 friend.Inherit(samples[side],enemy,rng);
+                learned=friend.imprint;
                 int x=friend.lift-a,y=friend.shell-b,z=friend.pulse-c;
                 trait=x>=y && x>=z?0:y>=z?1:2;
                 round++;Play(2);State(Chapter.Change,t);break;
-            case Chapter.Match:
-                int id=labels[side];
-                enemy=id==26?imported:id==5?best:id==3?
-                    new Genome{seed=315,lift=24,shell=8,pulse=13}:new Genome{seed=849,lift=47,shell=42,pulse=47};
-                enemy.Express();State(Chapter.Fight,t);break;
-            case Chapter.Result:
-                if(side==1)State(Chapter.Fight,t);
-                else{
-                    if(labels[0]==8)BeginLab();
-                    State(Chapter.Feed,t);
-                }
-                break;
-            default:return;
+            default:LabChoice(side,t);break;
             }
-            touched=t;
         }
         static V ToScene(System.Numerics.Vector3 p)=>new V(p.X,p.Y,p.Z);
         V Place(System.Numerics.Vector3 p)=>new V(p.X,eyeY+p.Y,3.28f+p.Z);
@@ -176,11 +178,15 @@ namespace Luma
             Scale(actor,size);
             actor.localPosition=pos;
             actor.localRotation=rotation;
-            float spread=.96f+gene.lift*.006f+.11f*gene.Allele(0);
+            var motion=Step==Chapter.Fight?duel.units[who]:null;
+            float load=motion!=null && motion.wind>0?1-motion.wind/motion.prep:0;
+            float burst=motion==null?0:Clamp01(motion.force*.014f);
+            float spread=(.63f+gene.fin*.0025f+gene.lift*.0036f+.07f*gene.Allele(0))*(1-.48f*load+.16f*burst);
             (who==0?wingL:finA).localScale=(who==0?wingR:finB).localScale=new V(spread,1,spread);
             mantle[who].localScale=new V(1+gene.shell*.0026f,1+gene.shell*.0026f,1);
             trains[who].localScale=new V(1+gene.pulse*.006f,1,1+gene.pulse*.007f);
-            float flap=Sin(t*(3+gene.lift*.04f)+gene.Allele(4)*3)*23;
+            float flap=Sin(t*(3+gene.lift*.04f)+gene.Allele(4)*3)*22+32*load-48*burst;
+            SwimBody(who,gene,actor,pos,size,rotation,t);
             (who==0?wingL:finA).localRotation=Quaternion.Euler(0,0,flap);
             (who==0?wingR:finB).localRotation=Quaternion.Euler(0,0,-flap);
             var additions=morphs[who];
@@ -213,9 +219,11 @@ namespace Luma
                 var u=duel.units[i];
                 float dir=i==0?1:-1;
                 V pos=Place(u.pos),forward=ToScene(u.face),speed=ToScene(u.vel);
-                float size=(.238f+.037f*u.gene.Allele(3))*(u.hp<=0?1-E(dt-duel.EndTime,.04f,.77f):1);
+                float size=(.202f+.021f*u.gene.Allele(3))*(u.hp<=0?1-E(dt-duel.EndTime,.04f,.77f):1);
                 float bank=Clamp(V.Dot(speed,V.Cross(forward,V.up))*-14,-42,42)+17*dir*Bell(u.impact,0,.29f);
+                bank+=Clamp(ToScene(u.body.spin).z*8,-32,32);
                 var rot=Quaternion.LookRotation(-forward,V.up)*Quaternion.Euler(0,0,bank);
+                FightView(i,u,pos,t);
                 Swim(i,u.gene,pos,size,rot,t+i);
                 float ratio=(float)u.hp/u.maximum;
                 // Keep both bars on the near side of diving swimmers. Scale
@@ -226,12 +234,12 @@ namespace Luma
                 V nose=pos+forward*(size*1.32f);
                 var s=duel.sparks[i];
                 Scale(orbs[i],s.life>0 && !duel.Finished?(s.charged?1.48f:.95f):0);
-                if(s.life>0){orbs[i].localPosition=Place(s.pos);orbs[i].localRotation=Quaternion.LookRotation(ToScene(s.vel));}
+                if(s.life>0){orbs[i].localPosition=Place(s.pos);if(s.vel.LengthSquared()>.001f)orbs[i].localRotation=Quaternion.LookRotation(ToScene(s.vel));}
                 Scale(guards[i],u.guard>0 && !duel.Finished?.92f+.11f*Cos(21*t):0);
                 guards[i].localPosition=nose;guards[i].localRotation=rot*Quaternion.Euler(0,0,87*t);
                 Scale(charges[i],u.wind>0 && !duel.Finished?(u.Charged?1.46f:.76f)*(1+.1f*Cos(39*t)):0);
                 charges[i].localPosition=nose;charges[i].localRotation=Quaternion.Euler(0,0,240*t);
-                bool fast=(u.dash>0 || u.dodge>0) && !duel.Finished;
+                bool fast=(u.trail>0 || u.dodge>0) && !duel.Finished;
                 Scale(trails[i],fast?.94f:0);
                 if(fast && speed.sqrMagnitude>.0001f){
                     trails[i].localPosition=pos;
@@ -248,29 +256,11 @@ namespace Luma
             }
             if(duel.Finished && dt-duel.EndTime>1.05f)State(Chapter.Result,t);
         }
-        void Readout(bool fight){
-            bool showBio=!fight && friend.Organs!=0;
-            Show(profile,showBio);
-            Show(gauges,showBio);
-            title.localPosition=fight?new V(0,eyeY+.52f,1.12f):new V(showBio?-.292f:0,eyeY+.53f,1.94f);
-            title.localScale=V.one*(fight?.543f:1.10f);
-            if(!showBio)return;
-            profile.localPosition=new V(.292f,eyeY+.53f,1.94f);
-            profile.localScale=V.one*1.1f;
-            for(int k=0;k<3;k++){
-                var fill=gauges.GetChild(k*2);
-                var rail=gauges.GetChild(k*2+1);
-                rail.localPosition=new V((k-1)*.4f-.16f,eyeY+.355f,1.95f);
-                rail.localScale=new V(.317f,.026f,.009f);
-                fill.localPosition=rail.localPosition-V.forward*.009f;
-                fill.localScale=new V(.00317f*Max(1,friend.Trait(k)),.023f,.01f);
-            }
-        }
         void Voyage(float t){
             Show(world,true);
             float dt=t-entered;
-            if(Step==Chapter.Hatch && dt>=1.5f){State(Chapter.Feed,t);dt=0;}
-            if(Step==Chapter.Change && dt>=1.45f){State(round>=3?Chapter.Match:Chapter.Feed,t);dt=0;}
+            if(Step==Chapter.Hatch && dt>=1.5f){State(!preview && PlayerPrefs.HasKey(Slot)?Chapter.Resume:Chapter.Guide,t);dt=0;}
+            if(Step==Chapter.Change && dt>=1.45f){FinishRound(t);dt=0;}
             bool fight=Step==Chapter.Fight;
             bool grow=Step==Chapter.Change || Step==Chapter.Hatch;
             Show(lab,!fight);Show(stadium,fight);Show(moon,fight);
@@ -283,10 +273,11 @@ namespace Luma
             records.localScale=V.one*.87f;
             if(sky)sky.SetColor("_BaseColor",fight?new Color(.46f,.19f,.36f,1):new Color(.54f,.68f,.94f,1));
             Readout(fight);
-            for(int i=0;i<2;i++){
-                options[i].localPosition=new V(i==0?-.135f:.135f,eyeY-.157f,.576f);
-                options[i].localScale=V.one*.43f;
-                options[i].localRotation=Quaternion.Euler(12,i==0?-9:9,0);
+            for(int i=0;i<buttons;i++){
+                int sign=i==2?0:i==0?-1:1;
+                options[i].localPosition=new V(sign*(buttons==3?.213f:.135f),eyeY-.157f,buttons==3?.618f:.576f);
+                options[i].localScale=V.one*(buttons==3?.356f:.43f);
+                options[i].localRotation=Quaternion.Euler(12,sign*(buttons==3?16:9),0);
             }
             Scale(dais,fight?2.08f:.81f);
             dais.localPosition=new V(0,eyeY-(fight?.72f:.47f),fight?3.12f:1.96f);
@@ -301,14 +292,15 @@ namespace Luma
             eyes.localScale=V.one;
             tail.localRotation=Quaternion.Euler(0,17*Sin(t*2),0);
             if(fight){Arena(dt,t);return;}
-            Show(rival,false);Show(halos[1],false);Show(morphs[1],false);
+            Show(rival,false);Show(spines[1],false);Show(halos[1],false);Show(morphs[1],false);
             for(int i=0;i<2;i++){
                 Show(orbs[i],false);Show(guards[i],false);Show(charges[i],false);Show(trails[i],false);
             }
             Show(shock,false);Show(beam,false);Show(shield,false);Show(nova,false);
+            if(Step==Chapter.Course){SwimCourse(t,dt);return;}
             float birth=E(t-answered,.48f,1.21f);
-            Swim(0,friend,new V(.08f*Sin(t),eyeY+.06f*Sin(t*2),1.96f-.19f*bloom),
-                birth*(.177f+.018f*Min(round,5)+.039f*bloom),Quaternion.Euler(7*Sin(t*2),-31+19*Sin(t*.89f),9*Sin(t*1.7f)),t);
+            Swim(0,Step==Chapter.Match?enemy:friend,new V(.08f*Sin(t),eyeY+.06f*Sin(t*2),1.96f-.19f*bloom),
+                birth*(.177f+.018f*Min(round,5)+.039f*bloom),Quaternion.Euler(7*Sin(t*2),Step==Chapter.Sculpt?t*44:-31+19*Sin(t*.89f),9*Sin(t*1.7f)),t);
         }
     }
 }

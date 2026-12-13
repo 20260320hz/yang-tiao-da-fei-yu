@@ -1,5 +1,6 @@
 param(
     [switch]$Capture,
+    [switch]$Rebuild,
     [string]$UnityPath='D:\PICO\UnityEditors\6000.3.30f1\Editor\Unity.exe'
 )
 $ErrorActionPreference='Stop'
@@ -13,6 +14,7 @@ try {
     $log="Logs/ShoalBatch.log"
     if(Test-Path -LiteralPath $apk){throw "Output already exists: $apk"}
     $flags=@('-batchmode','-quit','-projectPath',"`"$base`"","-buildTarget","Android","-executeMethod","VerifyTouchPaths.Check")
+    if($Rebuild){ $flags+='-upgradeReef' }
     if($Capture){ $flags+='-captureReef' }
     $flags+=@('-buildOutput',$apk,'-logFile',"`"$base/$log`"")
     $job=Start-Process -FilePath $UnityPath -WindowStyle Hidden -ArgumentList $flags -Wait -PassThru

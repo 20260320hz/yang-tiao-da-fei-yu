@@ -168,6 +168,7 @@ namespace Luma
                     }
                 }
             }
+            AddResonance(world);
             world.gameObject.SetActive(false);
         }
     }

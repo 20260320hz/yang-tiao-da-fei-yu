@@ -1,0 +1,203 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+
+namespace Luma
+{
+    public sealed partial class FirstLight
+    {
+        readonly Transform[] flow=new Transform[2],spines=new Transform[2],actions=new Transform[2],answers=new Transform[2],
+            metric=new Transform[3],eyesOf=new Transform[2],strokes=new Transform[2];
+        readonly int[] actionId={-2,-2},answerId={-2,-2};
+        readonly float[] prevValue=new float[12],attribute=new float[12],priority=new float[12];
+        readonly Transform[,] effects=new Transform[2,6];
+        Transform lesson,selected,ranks;
+        void BindResonance(){
+            lesson=world.Find("Lesson");selected=world.Find("Selected");ranks=world.Find("Ranks");
+            for(int j=0;j<3;j++)metric[j]=world.Find("Metric"+j);
+            for(int i=0;i<2;i++){
+                flow[i]=world.Find("Flow"+i);spines[i]=world.Find("Spine"+i);
+                for(int j=0;j<6;j++)effects[i,j]=flow[i].GetChild(j);
+                actions[i]=world.Find("Action"+i);answers[i]=world.Find("Answer"+i);
+                var animal=i==0?F("Aster"):world.Find("Rival");
+                eyesOf[i]=animal.Find("Gaze");strokes[i]=animal.Find("Train");
+            }
+        }
+        static void Row(Transform parent,int index,ref int previous){
+            if(index==previous)return;
+            previous=index;
+            Show(parent,index>=0);
+            if(index>=0)Label(parent,index);
+        }
+        void UpdateLesson(){
+            Show(ranks,Step==Chapter.Match && ladder);
+            if(ranks.gameObject.activeSelf)Label(ranks,128+rank);
+            int line=-1;
+            switch(Step){
+                case Chapter.Change:line=72+learned;break;
+                case Chapter.Course:line=118+challenge;break;
+                case Chapter.Hub:if(friend.Mass>0)line=78+TideArts.Level(friend);break;
+                case Chapter.Debrief:
+                    line=encounter==0?((friend.gifts&32)!=0?98:99):
+                        encounter==4?((friend.gifts&1)!=0?100:101):
+                        encounter==1?(friend.width>128?102:103):
+                        encounter==5 && (friend.gifts&4)!=0?104:78+TideArts.Level(friend);break;
+                case Chapter.Forge:case Chapter.Tune:
+                    line=86+4*locus+((friend.Variant(formIndex)>>(2*locus))&3);break;
+            }
+            Show(lesson,line>=0);
+            if(line>=0)Label(lesson,line);
+            Show(selected,Step==Chapter.Forge || Step==Chapter.Tune);
+            if(selected.gameObject.activeSelf){
+                int mask=TideArts.Known(friend);
+                int tone=0;
+                for(int i=0;i<6;i++)
+                    if((mask&(1<<i))!=0 && ((mask&(1<<tone))==0 || TideArts.Affinity(friend,i)>TideArts.Affinity(friend,tone)))tone=i;
+                Label(selected,formIndex*6+tone);
+            }
+            Stats(Step==Chapter.Match?enemy:friend);
+        }
+        // Show a contextual shortlist; no filtering of simulation inputs.
+        void Stats(Genome g){
+            attribute[0]=g.Agility/2.8f;
+            attribute[1]=.33f+g.width/760f+g.shell*.0032f;
+            attribute[2]=(15.9f+.054f*g.lift+.008f*g.fin)/24f;
+            attribute[3]=.31f+.005f*g.pulse;
+            attribute[4]=.23f+g.tail/430f;
+            attribute[5]=g.eye/255f;
+            attribute[6]=(.235f+g.pulse*.0011f)/.4f;
+            attribute[7]=.16f+g.width/640f+g.shell*.004f;
+            attribute[8]=.17f+.007f*g.lift;
+            attribute[9]=.1f+g.shell*.009f;
+            attribute[10]=.2f+g.shell*.004f+g.lift*.003f;
+            attribute[11]=g.arch/255f;
+            for(int j=0;j<12;j++){
+                priority[j]=Abs(attribute[j]-prevValue[j])*2+attribute[j]*.23f;
+                if(Step==Chapter.Sculpt && j==ShapeMetric[parameter])priority[j]+=5;
+                if(Step==Chapter.Course && (j==0 || j==2 || j==1))priority[j]+=1;
+                if((j==0 && g.Has(1)) || (j==9 && g.Has(2)) || (j==6 && g.Has(4)))priority[j]+=.53f;
+                if(Step==Chapter.Match && (j==8 || j==10 || j==9))priority[j]+=.31f;
+                prevValue[j]=attribute[j];
+            }
+            for(int k=0;k<3;k++){
+                int top=0;
+                for(int j=1;j<12;j++)if(priority[j]>priority[top])top=j;
+                priority[top]=-10;
+                Label(metric[k],60+top);
+                gauges.GetChild(k*2).localScale=new V(.00317f*Max(1,attribute[top]*100),.023f,.01f);
+            }
+        }
+        void Readout(bool fight){
+            bool detail=!fight && Step!=Chapter.Guide && Step!=Chapter.Hatch && Step!=Chapter.Resume &&
+                Step!=Chapter.Confirm && Step!=Chapter.Result && Step!=Chapter.Tune && Step!=Chapter.Forge;
+            bool twin=detail && Step!=Chapter.Course && Step!=Chapter.Match;
+            Show(profile,twin);
+            Show(gauges,detail);
+            title.localPosition=fight?new V(0,eyeY+.52f,1.12f):new V(twin?-.286f:0,eyeY+.61f,1.94f);
+            title.localScale=V.one*(fight?.543f:1.05f);
+            profile.localPosition=new V(.286f,eyeY+.61f,1.94f);
+            profile.localScale=V.one*1.05f;
+            lesson.localPosition=new V(0,eyeY+.796f,1.94f);
+            lesson.localScale=V.one*1.38f;
+            selected.localPosition=new V(0,eyeY+.41f,1.94f);
+            selected.localScale=V.one*1.4f;
+            ranks.localPosition=new V(-.56f,eyeY+.61f,1.94f);
+            for(int k=0;k<3;k++){
+                Show(metric[k],detail);
+                if(!detail)continue;
+                metric[k].localPosition=new V((k-1)*.45f,eyeY+.417f,1.93f);
+                metric[k].localScale=V.one*.837f;
+                var fill=gauges.GetChild(k*2);var rail=gauges.GetChild(k*2+1);
+                rail.localPosition=new V((k-1)*.457f-.16f,eyeY+.36f,1.95f);
+                rail.localScale=new V(.317f,.026f,.009f);
+                fill.localPosition=rail.localPosition-V.forward*.009f;
+            }
+        }
+        void SwimBody(int i,Genome g,Transform actor,V pos,float scale,Quaternion rot,float t){
+            var u=Step==Chapter.Fight?duel.units[i]:null;
+            float load=u!=null && u.wind>0?1-u.wind/u.prep:0;
+            float kick=u==null?0:Clamp01(u.force*.013f);
+            float stretch=1-.12f*load+.07f*kick;
+            float width=.78f+.44f*g.width/255;
+            float length=(.74f+.54f*g.length/255)*stretch;
+            actor.localScale=new V(width,width,length)*scale;
+            eyesOf[i].localScale=V.one*(.48f+.0041f*g.eye);
+            var train=strokes[i];
+            train.localScale=new V(1+g.pulse*.003f,1,.61f+g.tail*.0034f);
+            float swim=Sin(t*4.9f+g.Allele(0)*3);
+            train.localRotation=Quaternion.Euler(11*g.Bend+load*24-kick*31,18*swim-21*kick,0);
+            var spine=spines[i];
+            Show(spine,scale>.001f);
+            spine.localPosition=pos;spine.localRotation=rot;spine.localScale=V.one*scale;
+            float eel=Clamp01((g.length-140)/85f);
+            float bell=Clamp01((g.width-155)/77f);
+            for(int k=0;k<9;k++){
+                Transform link=spine.GetChild(k);
+                float q=k/8f;
+                float r=(.39f-.214f*q)*eel*width;
+                Show(link,r>.002f);
+                if(r>.002f){
+                    link.localPosition=new V(.22f*q*Sin(t*5-4*q),g.Bend*q*q+.13f*q*swim,1.29f*length+q*2.62f*eel);
+                    link.localScale=new V(r,r,.31f*eel);
+                }
+            }
+            var hood=spine.GetChild(9);var fringe=spine.GetChild(10);
+            Show(hood,bell>.01f);Show(fringe,bell>.01f);
+            hood.localPosition=new V(0,0,-.17f);
+            float dome=bell*(1.19f+.074f*swim);
+            hood.localScale=new V(dome,dome,bell*.83f);
+            fringe.localScale=new V(dome,dome,bell*(1+g.tail/310f));
+            fringe.localRotation=Quaternion.Euler(g.Bend*12,swim*13,t*32);
+        }
+        void FightView(int i,TideDuel.Swimmer u,Vector3 pos,float t){
+            float sign=i==0?-1:1;
+            int selectedId=u.wind>0?u.choice:u.last;
+            Row(actions[i],selectedId<0?57:selectedId%48,ref actionId[i]);
+            int response=u.advantage>0?48+u.impactSkill%6:u.resisted>0?58:u.guard>0?54:u.dodge>0?55:u.wind>0?56:-1;
+            Row(answers[i],response,ref answerId[i]);
+            actions[i].localPosition=new V(sign*.357f,eyeY+.454f,1.12f);
+            actions[i].localScale=V.one*.82f;
+            answers[i].localPosition=new V(sign*.357f,eyeY+.32f,1.12f);
+            answers[i].localScale=V.one*.73f;
+            float age=1-Clamp01(u.explode/.52f);
+            var ring=effects[i,0];var flare=effects[i,1];
+            ring.localPosition=flare.localPosition=Place(u.point);
+            Scale(ring,u.explode>0?(.26f+.52f*age)*Min(1,u.explode*8):0);
+            ring.localRotation=Quaternion.Euler(25*Sin(6*t),35*sign,t*237);
+            Scale(flare,u.explode>0?.59f*Min(1,u.explode*4):0);
+            flare.localRotation=Quaternion.Euler(t*81,t*114,t*96);
+            var line=effects[i,2];var surge=effects[i,3];var lure=effects[i,4];
+            bool lockOn=u.wind>0 && u.kind==Form.Ray;
+            bool fire=u.beam>0 && u.last>=0;
+            bool visible=lockOn || (fire && TideArts.Shape(u.last)==Form.Ray);
+            Show(line,visible);
+            if(visible){
+                V v=ToScene(u.heading);
+                line.localPosition=lockOn?pos:Place(u.origin);
+                line.localRotation=Quaternion.LookRotation(v);
+                float r=lockOn?.082f:1.7f*Clamp01(u.beam/.13f);
+                line.localScale=new V(r,r,3.9f);
+            }
+            bool fan=fire && TideArts.Shape(u.last)==Form.Fan;
+            bool mine=duel.sparks[i].life>0 && duel.sparks[i].form==Form.Mine;
+            Show(surge,fan || mine);
+            if(fan){
+                surge.localPosition=Place(u.origin);
+                surge.localRotation=Quaternion.LookRotation(ToScene(u.heading))*Quaternion.Euler(0,-90,32*sign);
+                surge.localScale=V.one*(.55f+(.26f-u.beam)*3.57f);
+            }else if(mine){
+                surge.localPosition=Place(duel.sparks[i].pos);
+                surge.localRotation=Quaternion.Euler(75,t*194,0);
+                surge.localScale=V.one*(.44f+.08f*Cos(t*28));
+            }
+            Scale(lure,u.wake>0?Min(1,u.wake*6):0);lure.localPosition=Place(u.decoy);
+            var bubbles=effects[i,5];
+            var s=duel.sparks[i];
+            Show(bubbles,s.life>0);
+            if(s.life>0){
+                bubbles.localPosition=Place(s.pos);
+                if(s.vel.LengthSquared()>.001f)bubbles.localRotation=Quaternion.LookRotation(ToScene(s.vel));
+            }
+        }
+    }
+}

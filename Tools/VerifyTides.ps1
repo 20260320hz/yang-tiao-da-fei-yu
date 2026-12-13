@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
-Add-Type -Path @('Assets/Reef/Genome.cs','Assets/Reef/TideDuel.cs')
+Add-Type -Path @('Assets/Reef/Genome.cs','Assets/Reef/TideDuel.cs','Assets/Reef/TideArts.cs','Assets/Reef/CurrentPhysics.cs','Tools/CurrentChecks.cs')
+[CurrentChecks]::Run()
 $rng=[Random]::new(22)
 $patterns=[System.Collections.Generic.HashSet[int]]::new()
 $cases=$unfinished=$skills=$misses=$guards=$rams=$overlaps=0
@@ -19,7 +20,7 @@ foreach($recipe in 0..5){
         $cases++
         $copy=$null
         $bytes=$a.Pack()
-        if($bytes.Length -ne 32 -or ![Luma.Genome]::TryRead($bytes,[ref]$copy)){throw "Snapshot $cases"}
+        if($bytes.Length -ne 48 -or $bytes.Length -gt 2000 -or ![Luma.Genome]::TryRead($bytes,[ref]$copy)){throw "Snapshot $cases"}
         $bytes[9]=$bytes[9] -bxor 1
         $bad=$null
         if([Luma.Genome]::TryRead($bytes,[ref]$bad)){throw "Corrupt $cases"}
@@ -33,6 +34,7 @@ foreach($recipe in 0..5){
             $d.Advance(32)
             foreach($second in 1..32){$replay.Advance($second)}
         }
+        if(![float]::IsFinite($d.units[0].pos.LengthSquared()+$d.units[1].pos.LengthSquared())){throw "Invalid motion"}
         if(!$d.Finished -or !$replay.Finished -or $d.events.Count -ne $replay.events.Count -or $d.EndTime -ne $replay.EndTime -or $d.Victory -ne $replay.Victory -or $d.Draw -ne $replay.Draw){throw "Finish $cases"}
         $prev=0
         for($i=0;$i -lt $d.events.Count;$i++){

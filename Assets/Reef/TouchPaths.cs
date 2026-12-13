@@ -89,14 +89,13 @@ namespace Luma
             hover=-1;held=0;
             if(meter)Show(meter,false);
         }
-        bool CanInteract()=>Step==Chapter.Shell || Step==Chapter.Feed ||
-            Step==Chapter.Match || Step==Chapter.Result;
+        bool CanInteract()=>Step==Chapter.Shell || buttons>0;
 
         int Pick(Transform target){
             if(!target)return -1;
             if(Step==Chapter.Shell)
                 return target.IsChildOf(seed) || target.IsChildOf(hint)?0:-1;
-            for(int i=0;i<2;i++)
+            for(int i=0;i<buttons;i++)
                 if(options[i].gameObject.activeInHierarchy && target.IsChildOf(options[i]))return i;
             return -1;
         }
@@ -107,8 +106,8 @@ namespace Luma
                 if((tip-seed.position).sqrMagnitude<r*r)return 0;
                 return InPad(hint,tip,.158f,.037f,.038f,extra)?0:-1;
             }
-            for(int i=0;i<2;i++)
-                if(InPad(options[i],tip,.118f,.099f,.048f,extra))return i;
+            for(int i=0;i<buttons;i++)
+                if(InPad(options[i],tip,buttons==3?.088f:.118f,buttons==3?.072f:.099f,.048f,extra))return i;
             return -1;
         }
         static bool InPad(Transform pad,V tip,float x,float y,float z,float extra){
@@ -123,7 +122,7 @@ namespace Luma
             }
             float best=pinch?10f:6.2f;
             int result=-1;
-            for(int i=0;i<2;i++){
+            for(int i=0;i<buttons;i++){
                 float d=V.Angle(direction,options[i].position-head.position);
                 if(d<best){result=i;best=d;}
             }
@@ -184,8 +183,12 @@ namespace Luma
             }
         }
         PendingTap tap;
+        // Slide either size card horizontally. A short press still steps once.
+        int sliderId=-1;
+        float sliderX;
+        bool dragged;
         int Spatial(int aim){
-            if(Touch.activeTouches.Count==0){tap=default;return -1;}
+            if(Touch.activeTouches.Count==0){tap=default;sliderId=-1;return -1;}
             foreach(var touch in Touch.activeTouches){
                 var s=SpatialInputSupport.GetInputState(touch);
                 bool begin=touch.phase==Phase.Began;
@@ -197,6 +200,26 @@ namespace Luma
                     if(cancel || touch.time-touch.startTime>.28)continue;
                     if(target==0 || point==0 || (aim==0 && !s.targetObject && s.phase==Phase.Began))return 0;
                     continue;
+                }
+                if(Step==Chapter.Sculpt){
+                    int hit=point>=0?point:target;
+                    bool valid=s.currentPosition.sqrMagnitude>.0001f;
+                    float x=transform.InverseTransformPoint(s.currentPosition).x;
+                    if(begin && !tap.active && valid && (hit==0 || hit==1)){
+                        sliderId=touch.touchId;sliderX=x;dragged=false;
+                    }
+                    if(sliderId==touch.touchId){
+                        if(valid && !cancel && Mathf.Abs(x-sliderX)>(dragged?.003f:.012f)){
+                            int amount=Mathf.Clamp(Mathf.RoundToInt((x-sliderX)*840),-48,48);
+                            Sculpt(amount,false);sliderX=x;dragged=true;
+                        }
+                        if(end || cancel){
+                            sliderId=-1;
+                            if(dragged){
+                                tap=default;SaveLab(Step);Play(2);return -1;
+                            }
+                        }
+                    }
                 }
                 int chosen=tap.Sample(touch.touchId,begin,cancel,end,target,point);
 #if DEVELOPMENT_BUILD
@@ -211,7 +234,13 @@ namespace Luma
             var kb=Keyboard.current;
             if(kb!=null){
                 if(kb.spaceKey.wasPressedThisFrame || kb.digit1Key.wasPressedThisFrame)return 0;
-                if(kb.digit2Key.wasPressedThisFrame && Step!=Chapter.Shell)return 1;
+                if(kb.digit2Key.wasPressedThisFrame && buttons>=2)return 1;
+                if(kb.digit3Key.wasPressedThisFrame && buttons==3)return 2;
+                if(Step==Chapter.Course){
+                    if(kb.leftArrowKey.wasPressedThisFrame)return 0;
+                    if(kb.rightArrowKey.wasPressedThisFrame)return 1;
+                    if(kb.upArrowKey.wasPressedThisFrame)return 2;
+                }
             }
             if(Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame &&
                 Physics.Raycast(Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue()),out var hit))
@@ -235,7 +264,7 @@ namespace Luma
             int native=Spatial(pointer);
             int press=Desktop();
             if(tap.active){ResetHold();return;}
-            int dwell=Hold(aim,Time.unscaledDeltaTime);
+            int dwell=Step==Chapter.Sculpt || Step==Chapter.Tune || Step==Chapter.Confirm ?-1:Hold(aim,Time.unscaledDeltaTime);
             int choice=native>=0?native:direct>=0?direct:press>=0?press:dwell;
             if(choice<0 || t-touched<.42f)return;
             string kind=native>=0?"spatial":direct>=0?"hand":press>=0?"desktop":"head";

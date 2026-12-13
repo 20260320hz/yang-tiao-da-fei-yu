@@ -72,7 +72,7 @@ public static class VerifyTouchPaths
         Require(c.Step==FirstLight.Chapter.Hatch,"One action must hatch");
         c.Choose(0,15.3f);
         c.Seek(16.91f);
-        Require(c.Step==FirstLight.Chapter.Feed,"Expected feed");
+        Require(c.Step==FirstLight.Chapter.Guide,"Expected starter");
         for(int i=0;i<2;i++){
             var pad=c.transform.Find("Voyage/Option"+i);
             Require(Call("Contact",pad.position,0f)==i && Call("Pick",pad)==i,"Choice region");
@@ -80,19 +80,77 @@ public static class VerifyTouchPaths
             Require(Call("Aim",head,false)==i,"Choice dwell");
         }
         Require(Call("Contact",new V(0,1.363f,.576f),0f)==-1,"Overlap");
-        for(int i=0;i<3;i++){c.Choose(i%2,17+2*i);c.Seek(18.6f+2*i);}
-        Require(c.Step==FirstLight.Chapter.Match,"Growth");
-        c.Choose(0,23f);c.Seek(23.2f);
-        Require(c.Step==FirstLight.Chapter.Fight,"Match");
-        c.Seek(24f);
+        float now=17;
+        void Wait(float amount){now+=amount;c.Seek(now);}
+        void CheckStep(FirstLight.Chapter step){
+            Require(c.Step==step,$"Wanted {step}, got {c.Step}");
+            for(int j=0;j<c.Cards;j++){
+                var pad=c.transform.Find("Voyage/Option"+j);
+                Require(Call("Contact",pad.position,0f)==j,"Wrong card "+j);
+                bool visible=false;
+                foreach(Transform child in pad)
+                    if(child.name.StartsWith("Tag") && child.gameObject.activeInHierarchy)visible=true;
+                Require(visible,"Missing label: "+step+" "+j);
+            }
+        }
+        void RoundTrip(FirstLight.Chapter step){
+            var save=type.GetMethod("CheckpointJson",flags);
+            string Save()=>(string)save.Invoke(c,new object[]{step});
+            var json=Save();
+            type.GetMethod("ResumeCheckpoint",flags).Invoke(c,new object[]{json,now});
+            Wait(.1f);
+            CheckStep(step);
+            Require(json==Save(),"Checkpoint mismatch: "+step);
+        }
+        void Pick(int side,FirstLight.Chapter next){
+            c.Choose(side,now);Wait(.58f);CheckStep(next);
+        }
+        Pick(0,FirstLight.Chapter.Fight);Wait(35);CheckStep(FirstLight.Chapter.Result);
+        Pick(0,FirstLight.Chapter.Hub);
+        Pick(0,FirstLight.Chapter.Sculpt);
+        for(int k=0;k<6;k++){
+            Pick(1,FirstLight.Chapter.Sculpt);
+            Pick(2,k<5?FirstLight.Chapter.Sculpt:FirstLight.Chapter.Hub);
+        }
+        Pick(2,FirstLight.Chapter.Forge);Pick(0,FirstLight.Chapter.Forge);
+        Pick(1,FirstLight.Chapter.Tune);
+        for(int k=0;k<3;k++){
+            Pick(0,FirstLight.Chapter.Tune);
+            Pick(1,k<2?FirstLight.Chapter.Tune:FirstLight.Chapter.Forge);
+        }
+        Pick(2,FirstLight.Chapter.Hub);
+        for(int n=0;n<FirstLight.HatchRounds;n++){
+            Pick(1,FirstLight.Chapter.Feed);
+            RoundTrip(FirstLight.Chapter.Feed);
+            Pick(n%2,FirstLight.Chapter.Change);Wait(1.25f);
+            CheckStep(FirstLight.Chapter.Event);
+            Pick(n%2,FirstLight.Chapter.Course);
+            RoundTrip(FirstLight.Chapter.Course);
+            for(int j=0;j<18;j++){
+                Pick(j%3,FirstLight.Chapter.Course);
+                for(int tick=0;tick<61;tick++)Wait(.054f);
+            }
+            Wait(1);CheckStep(FirstLight.Chapter.Debrief);
+            RoundTrip(FirstLight.Chapter.Debrief);
+            if(n==1){
+                Pick(2,FirstLight.Chapter.Fight);Wait(35);CheckStep(FirstLight.Chapter.Result);
+                Pick(0,FirstLight.Chapter.Debrief);
+            }
+            Pick(1,FirstLight.Chapter.Hub);
+        }
+        Pick(1,FirstLight.Chapter.League);
+        Pick(0,FirstLight.Chapter.Match);
+        for(int k=0;k<8;k++)Pick(1,FirstLight.Chapter.Match);
+        Pick(2,FirstLight.Chapter.League);Pick(1,FirstLight.Chapter.Match);
+        Pick(1,FirstLight.Chapter.Match);Pick(0,FirstLight.Chapter.Fight);
+        Wait(1);
         var ring=c.transform.Find("Voyage");
         Require(c.Step==FirstLight.Chapter.Fight && ring.Find("Health0").localPosition.z<1.2f &&
             ring.Find("Health1").localPosition.z<1.2f && ring.Find("Title").localPosition.z<1.2f,
             "Fight readout needs to stay in front of swimmers");
-        c.Seek(60f);Require(c.Step==FirstLight.Chapter.Result,"Battle");
-        c.Choose(0,61f);c.Seek(61.1f);
-        Require(c.Step==FirstLight.Chapter.Feed,"Return");
-        Debug.Log("[TouchCheck] PASS: seated/standing egg height, shell, tap, held contact, edge, dwell, left/right, cycle");
+        Wait(35);Require(c.Step==FirstLight.Chapter.Result,"Battle");
+        Pick(0,FirstLight.Chapter.Hub);
+        Debug.Log("[TouchCheck] PASS: seated/standing egg height, shell, tap, held contact, edge, dwell, cards, tutorial, morph, tuning, six courses, save/resume, sparring and ladder");
     }
     public static void Check(){
         string path="Assets/Scenes/FirstLight.unity";

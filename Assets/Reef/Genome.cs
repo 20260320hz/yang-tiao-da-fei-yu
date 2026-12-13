@@ -8,6 +8,20 @@ namespace Luma
     public sealed class Genome
     {
         public uint seed;
+        public const int SnapshotSize=48, Limit=2000;
+        public int memory, imprint=-1, gifts;
+        // One learned six-bit variant per delivery form, stored plus one (zero=innate).
+        public readonly byte[] techniques=new byte[8];
+        public int Variant(int f)=>techniques[f]>0?techniques[f]-1:(int)(Allele(120+f)*64)&63;
+        public void Focus(int f,int locus,int option){
+            if((uint)f>=8 || (uint)locus>=3 || (uint)option>=4)throw new ArgumentOutOfRangeException();
+            int shift=locus*2;
+            techniques[f]=(byte)(1+((Variant(f)&~(3<<shift))|(option<<shift)));
+        }
+        public byte length=128,width=128,fin=128,eye=128,tail=128,arch=128;
+        public int Mass=>lift+shell+pulse;
+        public float Bend=>(arch-128)/128f;
+        public float Aspect=>(length-width)/255f;
         public int lift, shell, pulse, hp, power, speed, skill, style, color;
         public int Dominant => shell > lift && shell >= pulse ? 2 : pulse > lift ? 3 : 1;
         public void Express()
@@ -33,9 +47,9 @@ namespace Luma
         public int Organs => (lift>=16?1:0) | (shell>=16?2:0) | (pulse>=16?4:0);
         public bool Has(int mask)=>(Organs&mask)==mask;
         public float Boldness=>.18f+.49f*Allele(1)+.002f*shell-.0013f*pulse;
-        public float Agility=>1.18f+.010f*lift-.002f*shell+.14f*Allele(2);
+        public float Agility=>1.18f+.010f*lift-.002f*shell+.14f*Allele(2)+.25f*Aspect;
         public float Range=>1.16f+.012f*pulse+.27f*(1-Boldness);
-        public float Radius=>.235f+.00057f*shell+.021f*Allele(3);
+        public float Radius=>.235f+.00057f*shell+.021f*Allele(3)-.034f*Aspect;
         public int Pattern=>Organs==0 ? Dominant-1 : Organs==1?0:Organs==2?1:Organs==4?2:
             Organs==3?3:Organs==5?4:Organs==6?5:6;
 
@@ -48,6 +62,7 @@ namespace Luma
             if(recipe<0 || recipe>6 || (recipe==6 && donor==null))throw new ArgumentException("sample");
             int[] w=recipe<6?Recipes[recipe]:new[]{donor.lift+1,donor.shell+1,donor.pulse+1};
             Adopt(w,random);
+            imprint=TideArts.Imprint(this,recipe,donor);
         }
         public void Adopt(int[] weights, Random random)
         {
@@ -89,7 +104,7 @@ namespace Luma
         static uint Checksum(byte[] b)
         {
             uint crc=uint.MaxValue;
-            for(int i=0;i<28;i++) {
+            for(int i=0;i<b.Length-4;i++) {
                 crc ^= b[i];
                 for(int j=0;j<8;j++) crc = (crc>>1) ^ ((crc&1)!=0 ? 0xedb88320u : 0);
             }
@@ -97,9 +112,9 @@ namespace Luma
         }
         public byte[] Pack()
         {
-            using var ms = new MemoryStream(new byte[32]);
+            using var ms = new MemoryStream(new byte[SnapshotSize]);
             using var w = new BinaryWriter(ms);
-            w.Write((byte)80); w.Write((byte)84); w.Write((byte)1); w.Write((byte)1);
+            w.Write((byte)80); w.Write((byte)84); w.Write((byte)2); w.Write((byte)2);
             w.Write(seed);
             int id=0;
             checked {
@@ -112,6 +127,11 @@ namespace Luma
                 w.Write((byte)1); w.Write((byte)(shell>0?1:0)); w.Write((byte)(pulse>0?1:0));
                 w.Write((byte)skill); w.Write((byte)style); w.Write((byte)color);
             }
+            if((memory&~63)!=0 || (gifts&~63)!=0)throw new InvalidDataException("Unexpected trait");
+            w.Write((byte)memory);w.Write((byte)gifts);
+            w.Write(length);w.Write(width);w.Write(fin);w.Write(eye);w.Write(tail);w.Write(arch);
+            w.Write(techniques);
+            ms.Position=SnapshotSize-4;
             w.Write(Checksum(ms.ToArray()));
             var b=ms.ToArray();
             if(!TryRead(b,out _)) throw new InvalidDataException("Invalid Reef specimen");
@@ -120,9 +140,11 @@ namespace Luma
         public static bool TryRead(byte[] b,out Genome specimen)
         {
             specimen=null;
-            if(b==null || b.Length!=32 || b[0]!=80 || b[1]!=84 || b[2]!=1 || b[3]!=1) return false;
+            if(b==null || b.Length>Limit || (b.Length!=32 && b.Length!=SnapshotSize))return false;
+            int version=b.Length==32?1:2;
+            if(b[0]!=80 || b[1]!=84 || b[2]!=version || b[3]!=version)return false;
             using var r=new BinaryReader(new MemoryStream(b));
-            r.BaseStream.Position=28;
+            r.BaseStream.Position=b.Length-4;
             if(r.ReadUInt32()!=Checksum(b)) return false;
             r.BaseStream.Position=4;
             var g=new Genome { seed=r.ReadUInt32() };
@@ -143,6 +165,15 @@ namespace Luma
                 (g.pulse==0 && (b[24]!=0 || g.skill==2))) return false;
             // v1 art derives gear from expressed traits. Reject noncanonical gear.
             if((b[23]==1)!=(g.shell>0) || (b[24]==1)!=(g.pulse>0)) return false;
+            if(version==2){
+                if(b[28]>63 || b[29]>63)return false;
+                g.memory=b[28];g.gifts=b[29];
+                g.length=b[30];g.width=b[31];g.fin=b[32];g.eye=b[33];g.tail=b[34];g.arch=b[35];
+                for(int n=0;n<8;n++){if(b[n+36]>64)return false;g.techniques[n]=b[n+36];}
+                int vitality=g.hp,strength=g.power,pace=g.speed,mode=g.skill,visual=g.style,tint=g.color;
+                g.Express();
+                if(vitality!=g.hp || strength!=g.power || pace!=g.speed || mode!=g.skill || visual!=g.style || tint!=g.color)return false;
+            }
             specimen=g;
             return true;
         }
