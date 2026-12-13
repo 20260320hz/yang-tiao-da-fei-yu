@@ -31,11 +31,17 @@ namespace Luma
             screen=Mat("Lesson");Transparent(screen);
             var ranks=Node(world,"Ranks");
             for(int j=128;j<140;j++)Cards(ranks,j);
-            screen=Mat("SkillType");Transparent(screen);
+            var combatType=Mat("SkillType");Transparent(combatType);
+            var growthType=Mat("GrowthType");Transparent(growthType);
             void Lines(string name,int first,int end){
                 var parent=Node(world,name);
                 for(int i=first;i<end;i++){
-                    Plate(parent,"Tag"+i,"Cue"+i,.52f,.065f,i%4*512,i/4*64,512,64);
+                    int cell=i<60?i:i-60;
+                    screen=i<60?combatType:growthType;
+                    // Use distinct bounds as well as UVs for the spatial mesh cache.
+                    float w=.515f+.00017f*(cell%16);
+                    float h=.064f+.00021f*(cell/16);
+                    Plate(parent,"Tag"+i,"Cue"+i,w,h,cell%4*512,cell/4*128+32,512,64);
                     parent.GetChild(parent.childCount-1).gameObject.SetActive(false);
                 }
             }

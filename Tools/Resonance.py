@@ -86,6 +86,12 @@ rows+=['蓄力','命中克制','能量涌动','我方 · 青色','对手 · 绯�
 assert len(rows)==118
 rows += [f'第 {i} / 6 段   ·   每过两门强化一次' for i in range(1,7)]
 assert len(rows)<=128
-for i,text in enumerate(rows):
-    draw(d,((i%4)*512,(i//4)*64,512,64),text,color=['#8ef0ff','#ffde8b','#ff9295','#99bcff','#cbacff','#ffb7dc'][i%6] if i<54 else '#f8e8c1')
-im.save(root/'SkillType.png')
+# Leave a full row of separation between neighbouring UV windows on device.
+# The Android adapter can conflate closely spaced variants of a thin label.
+for filename,start,end in [('SkillType',0,60),('GrowthType',60,124)]:
+    im=Image.new("RGBA",(2048,2048))
+    d=ImageDraw.Draw(im)
+    for i in range(start,end):
+        n=i-start
+        draw(d,((n%4)*512,(n//4)*128+32,512,64),rows[i],color=['#8ef0ff','#ffde8b','#ff9295','#99bcff','#cbacff','#ffb7dc'][i%6] if i<54 else '#f8e8c1')
+    im.save(root/(filename+'.png'))

@@ -39,6 +39,8 @@ pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Bui
 
 应用名 LumaReef，包名 `com.reefworkshop.lumareef`。头显安装将更新同包名应用并切换到独占空间，先确认设备和时机。进入系统菜单后若画面停住，回到应用再试。开发包的性能不代表发布版。
 
+验证导出的文字需要对构建出的实际 APK 运行 `python Tools/CheckSpatialLabels.py Builds/Android/Shoal-实际时间戳.apk`。预期检查 9 组 280 个文字面片的材质与纹理坐标。还要在模拟器的自由塑形页面核对「身体长度」下方的第一项为「冲刺速度」，技能工坊的起手说明和选中卡片相符，试游能看到段数。这个检查不会启动设备。
+
 ## 游戏源码和复现
 
 - 培养流程、存档和天梯在 `Assets/Reef/Nursery.cs`，试游在 `CurrentRun.cs`，招式与克制在 `TideArts.cs`，三维运动和碰撞在 `CurrentPhysics.cs`。外观与战斗反馈看 `ResonanceView.cs`，场景烘焙看 `Assets/Editor/ResonanceMaker.cs`。
