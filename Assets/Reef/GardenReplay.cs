@@ -117,8 +117,9 @@ namespace Luma {
             for(int j=0;j<historyNodes.Length;j++)highlight[k*historyNodes.Length+j].Put(historyNodes[j],highlight[(k+1)*historyNodes.Length+j],phase);
             for(int i=0;i<2;i++){Show(sockets[i].bed,false);Show(sockets[i].bar,false);}
         }
+        bool OnReplayRail(V p)=>Abs(p.x)<=.29f && p.z>=.2f && p.z<=.78f && Abs(p.y-eyeY+.104f)<=.051f;
         void Scrub(V p){
-            if(Abs(p.x)>.29f || p.z<.2f || p.z>.78f || Abs(p.y-eyeY+.104f)>.051f)return;
+            if(!OnReplayRail(p))return;
             replayTime=InverseLerp(-.26f,.26f,p.x)*momentTimes[bestFrameCount-1];
             scrubHold=.41f;
         }

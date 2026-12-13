@@ -86,7 +86,7 @@ namespace Luma
             }
             postureTime=0;
             if(Step==Chapter.Shell)positioned=false;
-            leftTip.Lost();rightTip.Lost();tap=default;wasReady=false;
+            leftTip.Lost();rightTip.Lost();tap=default;pair=default;wasReady=false;
             ResetHold();
         }
         void ResetHold(){
@@ -116,7 +116,7 @@ namespace Luma
                 return InPad(hint,tip,.158f,.037f,.038f,extra)?0:-1;
             }
             for(int i=0;i<buttons;i++)
-                if(InPad(options[i],tip,buttons==3?.088f:.118f,buttons==3?.072f:.099f,.048f,extra))return i;
+                if(InPad(options[i],tip,WideRow?.088f:.118f,WideRow?.072f:.099f,.048f,extra))return i;
             return -1;
         }
         static bool InPad(Transform pad,V tip,float x,float y,float z,float extra){
@@ -154,16 +154,42 @@ namespace Luma
             meter.localScale=new V(span*progress/1.06f,.155f,.15f);
             return held>=HoldSeconds?aim:-1;
         }
-        int Hand(XRHand hand,ref Finger finger,int aim){
+        // A stationary pair of hands is not motion. The moving index keeps the
+        // guide until it goes quiet. Touch and pinch edges still work on either hand.
+        struct GuidePair {
+            struct Tip {
+                V origin;
+                bool seen;
+                public bool Moved(bool on,V p){
+                    bool moved=on && seen && (p-origin).sqrMagnitude>.000625f;
+                    if(!seen || moved)origin=p;
+                    seen=on;
+                    return moved;
+                }
+            }
+            Tip left,right;
+            int owner;
+            float until;
+            public int Select(bool a,V l,bool b,V r,float now){
+                bool m=left.Moved(a,l),n=right.Moved(b,r);
+                if(owner==1 && !a || owner==2 && !b){owner=0;until=0;}
+                if(owner==0)owner=m || (a && !b)?1:b?2:0;
+                if(owner==1 && m || owner==2 && n)until=now+.32f;
+                else if(now>=until && (m || n)){owner=m?1:2;until=now+.32f;}
+                return owner;
+            }
+        }
+        GuidePair pair;
+        int Hand(XRHand hand,ref Finger finger,int aim,out bool guiding,out V p){
+            guiding=false;p=default;
             if(!hand.isTracked || !hand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out var tip)){
                 finger.Lost();return -1;
             }
             int near=Contact(tip.position,0);
-            if(near<0 && menu==Desk.Replay)Scrub(transform.InverseTransformPoint(tip.position));
-            if(near<0 && !Frozen && Step==Chapter.Hub){
-                var p=transform.InverseTransformPoint(tip.position);
-                if(p.z>.17f && p.z<1.3f && Mathf.Abs(p.x)<.57f)
-                    GuideLight(p.x*1.15f,(p.y-eyeY+.38f)*.98f);
+            if(near<0){
+                p=transform.InverseTransformPoint(tip.position);
+                guiding=menu==Desk.Replay?OnReplayRail(p):
+                    !Frozen && Step==Chapter.Hub && p.z>.17f && p.z<1.3f && Mathf.Abs(p.x)<.57f;
             }
             float gap=hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out var thumb)
                 ? V.Distance(thumb.position,tip.position):-1;
@@ -171,6 +197,7 @@ namespace Luma
         }
         int Hands(int aim){
             if(handSystem==null || !handSystem.running){
+                leftTip.Lost();rightTip.Lost();pair=default;
                 if(Time.unscaledTime<nextProbe)return -1;
                 nextProbe=Time.unscaledTime+1;
                 SubsystemManager.GetSubsystems(handSystems);
@@ -179,8 +206,14 @@ namespace Luma
                     if(candidate.running){handSystem=candidate;break;}
                 if(handSystem==null)return -1;
             }
-            int l=Hand(handSystem.leftHand,ref leftTip,aim);
-            int r=Hand(handSystem.rightHand,ref rightTip,aim);
+            int l=Hand(handSystem.leftHand,ref leftTip,aim,out var a,out var lp);
+            int r=Hand(handSystem.rightHand,ref rightTip,aim,out var b,out var rp);
+            int owner=pair.Select(a,lp,b,rp,Time.unscaledTime);
+            if(owner!=0 && l<0 && r<0 && Touch.activeTouches.Count==0){
+                V p=owner==1?lp:rp;
+                if(menu==Desk.Replay)Scrub(p);
+                else GuideLight(p.x*1.15f,(p.y-eyeY+.38f)*.98f);
+            }
             return r>=0?r:l;
         }
         // Target capture can precede the latest point. Track one gesture to
@@ -292,14 +325,14 @@ namespace Luma
             int aim=t<TutorialAt?-1:Aim(head,false);
             if(!wasReady || Step!=inputPage){
                 ResetHold();aimArmed=aim<0;inputPage=Step;wasReady=true;
-                leftTip.Lost();rightTip.Lost();tap=default;
+                leftTip.Lost();rightTip.Lost();tap=default;pair=default;
             }
             int pointer=Aim(head,true);
-            if(Step==Chapter.Hub && !Frozen && Time.unscaledTime-lastHand>.55f && pointer<0){
+            int direct=Hands(pointer);
+            if(Step==Chapter.Hub && !Frozen && Time.unscaledTime-lastHand>.55f && pointer<0 && Touch.activeTouches.Count==0){
                 var gaze=transform.InverseTransformDirection(head.rotation*V.forward);
                 if(gaze.z>.65f)GuideLight(gaze.x/gaze.z*1.34f,.34f+gaze.y/gaze.z*1.35f,false);
             }
-            int direct=Hands(pointer);
             int native=Spatial(pointer);
             int press=Desktop();
             if(tap.active){ResetHold();return;}

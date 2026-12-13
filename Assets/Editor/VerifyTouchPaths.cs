@@ -60,6 +60,14 @@ public static class VerifyTouchPaths
         Require(Sample(.08f,-1,true)<0 && Sample(.08f,0,false)==0 && Sample(.08f,0,false)<0,"Poke and stay");
         Require(Sample(.08f,-1,false)<0 && Sample(.08f,0,false)<0,"Contact jitter");
         Require(Sample(.08f,-1,true)<0 && Sample(.021f,-1,true)==0 && Sample(.022f,-1,true)<0,"Pinch edge");
+        var pairType=type.GetNestedType("GuidePair",BindingFlags.NonPublic);
+        object pair=Activator.CreateInstance(pairType);
+        int Guide(float time,float ax,float bx,bool a=true,bool b=true)=>(int)pairType.GetMethod("Select")
+            .Invoke(pair,new object[]{a,new V(ax,0,0),b,new V(bx,0,0),time});
+        Require(Guide(0,-.1f,.1f)==2 && Guide(.1f,-.102f,.103f)==2,"Resting hands swapped");
+        Require(Guide(.2f,-.19f,.1f)==1 && Guide(.3f,-.19f,.2f)==1,"Moving hand lost too soon");
+        Require(Guide(.7f,-.19f,.28f)==2 && Guide(.8f,-.19f,0,true,false)==1,"Hand change");
+        Require(Guide(.9f,0,0,false,false)==0,"Lost tracking kept guide");
         var tapType=type.GetNestedType("PendingTap",BindingFlags.NonPublic);
         object pending=Activator.CreateInstance(tapType);
         int Tap(bool begin,bool cancel,bool end,int hit,int point)=>
@@ -105,7 +113,18 @@ public static class VerifyTouchPaths
         void Pick(int side,FirstLight.Chapter next){
             c.Choose(side,now);Wait(.58f);CheckStep(next);
         }
-        Pick(0,FirstLight.Chapter.Fight);Wait(35);CheckStep(FirstLight.Chapter.Result);
+        void CheckResultPads(){
+            var replay=c.transform.Find("TideDesk/Key13");
+            Require(replay.gameObject.activeInHierarchy && Call("Contact",replay.position,.014f)==23,"Replay unreachable");
+            for(int j=0;j<3;j++){
+                var panel=c.transform.Find("Voyage/Option"+j);
+                if(!panel.gameObject.activeInHierarchy)continue;
+                Require(Call("Contact",panel.position,.014f)==j,"Option obscured by replay "+j);
+                var eye=Camera.main.transform.position;
+                Require(V.Angle(panel.position-eye,replay.position-eye)>10,"Overlapping result cards");
+            }
+        }
+        Pick(0,FirstLight.Chapter.Fight);Wait(35);CheckStep(FirstLight.Chapter.Result);CheckResultPads();
         Pick(0,FirstLight.Chapter.Hub);
         void Command(int key){
             type.GetMethod("Key",flags).Invoke(c,new object[]{key,now});
@@ -153,7 +172,7 @@ public static class VerifyTouchPaths
         KeyVisible(12);
         Command(10);CheckStep(FirstLight.Chapter.Fight);
         for(int f=0;f<750 && c.Step==FirstLight.Chapter.Fight;f++)Wait(.05f);
-        CheckStep(FirstLight.Chapter.Result);KeyVisible(13);
+        CheckStep(FirstLight.Chapter.Result);KeyVisible(13);CheckResultPads();
         var finished=(TideDuel)type.GetField("duel",flags).GetValue(c);
         int endedAt=finished.Frames;
         int winnerHP=finished.units[0].hp;
@@ -217,7 +236,7 @@ public static class VerifyTouchPaths
         }
         Wait(35);Require(c.Step==FirstLight.Chapter.Result,"Battle");
         Pick(0,FirstLight.Chapter.Hub);
-        Debug.Log("[TouchCheck] PASS: seated/standing egg height, shell, tap, held contact, edge, dwell, cards, tutorial, pause, quit cancel, six garden molts, save/resume, practice, replay, ladder and foot contact");
+        Debug.Log("[TouchCheck] PASS: dual hand guide, replay card separation, seated/standing egg height, shell, tap, held contact, edge, dwell, cards, tutorial, pause, quit cancel, six garden molts, save/resume, practice, replay, ladder and foot contact");
     }
     public static void Check(){
         string path="Assets/Scenes/FirstLight.unity";

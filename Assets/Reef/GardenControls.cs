@@ -32,6 +32,8 @@ namespace Luma {
             menu=next;ResetHold();aimArmed=false;tap=default;
             Layout(t);
         }
+        bool HasReplay=>Step==Chapter.Result && bestFrameCount>1;
+        bool WideRow=>buttons==3 || HasReplay;
         void Layout(float t){
             int mask=0;
             void Button(int id,float x,float y,float z=.565f,float scale=1){
@@ -56,10 +58,11 @@ namespace Luma {
                 message=menu==Desk.Quit?(Isolated?1:2):menu==Desk.Restart?18:3;
                 Button(7,-.117f,-.13f);Button(menu==Desk.Quit?8:menu==Desk.Restart?18:9,.117f,-.13f);
             }else{
-                Button(1,.302f,.094f,.56f,.87f);
+                float top=Step==Chapter.Fight?.154f:.094f;
+                Button(1,.302f,top,.56f,.87f);
                 if(Step==Chapter.Shell && t<TutorialAt)Button(2,-.302f,.094f,.56f,.87f);
                 else if(Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Guide && Step!=Chapter.Resume)
-                    Button(0,-.302f,.094f,.56f,.87f);
+                    Button(0,-.302f,top,.56f,.87f);
                 if(Step==Chapter.Hub){
                     message=GardenMessage();
                     Button(KnowsRival?23:10,-.207f,-.258f);Button(11,0,-.258f);
@@ -67,7 +70,10 @@ namespace Luma {
                     if(completed)Button(17,-.303f,-.046f,.56f,.84f);
                 }
                 if(Step==Chapter.Result)message=scoutingNote;
-                if(Step==Chapter.Result && bestFrameCount>1)Button(13,0,-.283f);
+                if(HasReplay){
+                    if(buttons==3)Button(13,.276f,-.015f,.575f,1.12f);
+                    else Button(13,0,-.157f,.618f,1.22f);
+                }
             }
             for(int i=0;i<keys.Length;i++)Show(keys[i],(mask&(1<<i))!=0);
             Row(notes,message,ref note);
