@@ -3,7 +3,8 @@
 **追光培养 · 2026-12-14**　新流程不再选水道。打开 LumaReef，点「跳过序幕」或等 15 秒。触碰光卵，左侧跟小潮试战，右侧直接培育。已有进度的正式版可以续养。体验包以 Practice 命名，不读写正式进度。
 
 - 点选金色光种让幼体追过去，或用指尖引导白色光圈。它会自己模仿刚才学的动作约 13 秒，再等你教下一次。贴地走有利于长甲，抬高手让它跳起来能发展翅膀。中间高度的追逐会积累脉冲。看前沿六颗珠子和上方三项变化。暂停时不会生长。
-- 下方「立即试战」可以随时开打。试战后会变成「再战老对手」。双方只根据刚打完的动作调整前九秒的走位与选招，这份记忆仅在本次游戏内保留，不带到天梯。也能选对手，六次蜕变后可以进单机天梯。结算点「精彩回放」，可以转动视角或重播。回到培养台继续。
+- 共鸣潮期间，伙伴可能在吃到光种后拉出星线。顺着线再追两颗，星光会在它身边展开，这一段少练 5 秒。每段最多一次。没赶上也能正常长大。两只手一起入镜时用移动的那只引导，想换手就先停一下。
+- 下方「立即试战」可以随时开打。试战后会变成「再战老对手」。双方只根据刚打完的动作调整前九秒的走位与选招，这份记忆仅在本次游戏内保留，不带到天梯。也能选对手，六次蜕变后可以进单机天梯。结算点「精彩回放」，两张卡时在卡片之间，三张卡时在右侧暂停键下方。可以转动视角或重播。回到培养台继续。
 - 左侧返回，右侧暂停，点按或朝向按钮捏合。普通卡片仍支持停留。退出、放弃比赛或重新培育需要再确认。退出体验包会丢失本次进度。
 - 运行 `Tools/VerifyTides.ps1` 检查物理、体力和快照，可加 `-Quick`。3,072 套配方，每只最多携带 48 招。未接线上排名。
 
@@ -24,6 +25,8 @@ Start-Process -WindowStyle Hidden -FilePath $editor -ArgumentList $argsList -Wai
 Select-String -Path Logs/JourneyCheck.log -Pattern 'Journey pilot=|Exception:|error CS'
 ```
 
+要连跑四局，删掉上方参数中的 `-nographics` 并追加 `-realJourney -pilot 5 -relay 4`。会依次模拟贴地引导、向上引导、间歇点击和追随事件提示。每局换种子。按实时时钟驱动 Unity 相机，脚本替代手指，不能代替真机手感或帧率测试。正常情况下每局都有 `molts=6`、`spar=3` 和不超过 2048 的 `bytes`。看每个编号的 `scene-*.jpg` 和同目录记录。仅用本次日志判断是否跑完，重复编号的文件夹可能有旧截图。
+
 ## 对战和声音
 
 - 战斗中地面会提示蓄力方向，碰撞发生后才会有碎光。持续遮挡时在场边显示后方伙伴，主视角不动。结算可看慢动作回放，沙盘自动选角，点「转动视角」切换。
@@ -35,7 +38,7 @@ Select-String -Path Logs/JourneyCheck.log -Pattern 'Journey pilot=|Exception:|er
 
 Unity Hub 打开本工程，用 Unity 6000.3.30f1 播放 `Assets/Scenes/FirstLight.unity`。点一下 Game 视图获得焦点。光卵出现后按一次空格。选项出现时按 1 选左、2 选右、3 选中间，在培养台按住鼠标左键移动引导光圈，T 试战，P 暂停，Esc 返回。PICO Spatial Adapter 使用 Unconstrained 全空间模式，头部朝向由玩家控制。
 
-主文档库打开 `artifacts/step-7/Garden-Duel.mp4` 看 44 秒培养与对战，`Garden-Full.mp4` 含引导与首次战斗。
+主文档库打开 `artifacts/step-7/Tide-Highlights.mp4` 看 48 秒剪辑，`Tide-Full.mp4` 看两分钟流程，含引导、光种、落雷、两场对战与回放。两段都是电脑录制，培养阶段有压缩。
 
 ## 打包和复测
 
@@ -63,7 +66,7 @@ pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Bui
 
 应用名 LumaReef，包名 `com.reefworkshop.lumareef`。头显安装将更新同包名应用并切换到独占空间，先确认设备和时机。进入系统菜单后若画面停住，回到应用再试。开发包的性能不代表发布版。
 
-用 `python Tools/CheckSpatialLabels.py Builds/Android/Practice-实际时间戳.apk` 检查 11 组 324 个文字面片。再用模拟器检查按键、回放和暂停的实际位置。
+用 `python Tools/CheckSpatialLabels.py Builds/Android/Practice-实际时间戳.apk` 检查 11 组 356 个文字面片。再用模拟器检查按键、回放和暂停的实际位置。
 
 ## 游戏源码和复现
 
