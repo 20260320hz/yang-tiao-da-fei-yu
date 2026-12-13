@@ -78,6 +78,16 @@ public static class GardenReview {
             Command(15);Do("DrawReplay",.5f);Shot("angle");Command(14);Advance(.65f);c.Choose(0,now);Advance();
             Shot("return");
             Debug.Log("GardenReview returned to "+c.Step);
+            for(int i=0;i<12000 && c.Trial<6;i++){
+                Do("GuideLight",.321f*Mathf.Sin(i*.089f),.33f,true);
+                Advance(.08f);
+            }
+            if(c.Trial!=6)throw new System.Exception("Could not reach final form");
+            for(int i=0;i<3;i++){
+                Do("GuideLight",i==0?0f:i==1?.198f:.36f,.22f,true);
+                for(int n=0;n<32;n++)Advance(.05f);
+                Shot("adult"+i);
+            }
         }finally{
             cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);
             Object.DestroyImmediate(tex);EditorSceneManager.OpenScene(path);

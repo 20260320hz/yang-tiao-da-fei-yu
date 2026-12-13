@@ -80,6 +80,12 @@ namespace Luma {
             notes.localPosition=new V(0,eyeY+(menu==Desk.Play?.176f:menu==Desk.Replay?.31f:.064f),menu==Desk.Play?1.23f:.92f);
             if(menu==Desk.Play && Step==Chapter.Result)notes.localPosition=new V(0,eyeY+.235f,1.23f);
             notes.localScale=V.one*(menu==Desk.Play?.98f:.80f);
+            if(menu==Desk.Play && Step==Chapter.Hub){
+                // A leaping wing and a visitor may both cross the old caption plane.
+                // Hold the prompt still, clear of the jump, at the same angular size.
+                notes.localPosition=new V(0,eyeY+.213f,.84f);
+                notes.localScale=V.one*.67f;
+            }
             if(Frozen){
                 Show(beast,false);Show(world,menu==Desk.Replay);
                 Show(garden,false);

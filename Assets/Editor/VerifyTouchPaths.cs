@@ -170,6 +170,19 @@ public static class VerifyTouchPaths
         }
         Require(c.Trial==6 && c.Cards==0,"No metamorphosis");
         KeyVisible(12);
+        Wait(.06f);
+        Require(!star.gameObject.activeInHierarchy && Call("CallStar",star)<0,"Dormant food targets");
+        var genes=Convert.ToBase64String(((Genome)type.GetField("friend",flags).GetValue(c)).Pack());
+        Light(.29f,.19f);
+        for(int n=0;n<21;n++)Wait(.05f);
+        float Heading()=>(float)type.GetField("yawPet",flags).GetValue(c);
+        Require(Mathf.Abs(Mathf.DeltaAngle(Heading(),180))>100,"Adult cannot turn");
+        float pose=Heading();
+        type.GetMethod("GuideLight",flags).Invoke(c,new object[]{-.28f,.18f,false});Wait(.08f);
+        Require(Mathf.Abs(Mathf.DeltaAngle(Heading(),pose))<1,"Gaze moved grown pet");
+        Light(0,.19f);
+        for(int n=0;n<21;n++)Wait(.05f);
+        Require(Mathf.Abs(Mathf.DeltaAngle(Heading(),180))<1 && genes==Convert.ToBase64String(((Genome)type.GetField("friend",flags).GetValue(c)).Pack()),"Viewing changed genome");
         Command(10);CheckStep(FirstLight.Chapter.Fight);
         for(int f=0;f<750 && c.Step==FirstLight.Chapter.Fight;f++)Wait(.05f);
         CheckStep(FirstLight.Chapter.Result);KeyVisible(13);CheckResultPads();
@@ -236,7 +249,7 @@ public static class VerifyTouchPaths
         }
         Wait(35);Require(c.Step==FirstLight.Chapter.Result,"Battle");
         Pick(0,FirstLight.Chapter.Hub);
-        Debug.Log("[TouchCheck] PASS: dual hand guide, replay card separation, seated/standing egg height, shell, tap, held contact, edge, dwell, cards, tutorial, pause, quit cancel, six garden molts, save/resume, practice, replay, ladder and foot contact");
+        Debug.Log("[TouchCheck] PASS: grown pose, dual hand guide, replay card separation, seated/standing egg height, shell, tap, held contact, edge, dwell, cards, tutorial, pause, quit cancel, six garden molts, save/resume, practice, replay, ladder and foot contact");
     }
     public static void Check(){
         string path="Assets/Scenes/FirstLight.unity";

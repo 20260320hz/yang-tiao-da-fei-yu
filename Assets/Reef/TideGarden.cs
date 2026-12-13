@@ -123,11 +123,21 @@ namespace Luma {
             lastGarden=-1;interest=petition=jump=runSpeed=travel=afterGlow=joy=echoTime=nextMeal=0;
             mannequin=null;System.Array.Clear(food,0,food.Length);
             pointerGoal=lightPos=lastGoal=new V(0,.18f,0);petPos=V.zero;
-            ClearTrail();radiance=0;
+            ClearTrail();radiance=exhibit=0;displayHeading=180;
             which=-1;chain=0;pupil=null;help=false;yawPet=180;
             System.Array.Clear(picked,0,picked.Length);
         }
+        // Once the creature is grown, use the same surface to inspect its
+        // silhouette. No feeding targets, passive head movement or stat changes.
+        float displayHeading=180,exhibit;
         void GuideLight(float x,float y,bool finger=true){
+            if(completed){
+                if(finger){
+                    float turn=Clamp((Abs(x)-.032f)/.327f,0,1);
+                    displayHeading=180+Sign(x)*180*turn;
+                }
+                return;
+            }
             V point=new V(Clamp(x,-.425f,.425f),Clamp(y,.043f,.437f),0);
             if(leadStar>=0){
                 if(!copying || !finger || (lastGoal-point).sqrMagnitude<.0049f)return;
@@ -189,7 +199,7 @@ namespace Luma {
                 friend.gifts|=main==0?1:main==1?16:4;
             h.bites=0;h.sky=h.ground=h.chase=h.work=0;
             challenge++;round=challenge;completed=challenge>=HatchRounds;
-            if(completed)firstDuel=true;
+            if(completed){firstDuel=true;displayHeading=180;exhibit=0;}
             ClearTrail();h.surge=false;radiance=0;
             h.weather=1+(h.weather+rng.Next(2))%3;
             practiceWindow=0;copying=false;leadStar=-1;interest=0;
@@ -231,7 +241,7 @@ namespace Luma {
             interest-=dt;afterGlow-=dt;nextMeal-=dt;echoTime-=dt;joy-=dt;
             if(travel>.26f){petition=.56f;travel=0;}petition-=dt;
             var nearest=10f;int prey=-1;
-            float wind=h.weather==1?Sin(now*1.64f)*.14f:0;
+            float wind=!completed && h.weather==1?Sin(now*1.64f)*.14f:0;
             reeds.localRotation=Quaternion.Euler(0,0,-wind*29);
             TryImitation(dt);
             if(leadStar>=0){
@@ -240,9 +250,11 @@ namespace Luma {
                 else{pointerGoal=food[leadStar];interest=2.25f;}
             }
             lightPos=V.Lerp(lightPos,pointerGoal,1-Exp(-dt*16));
+            Show(beacon,!completed);
             beacon.localPosition=lightPos+V.back*.117f;
             beacon.localRotation=Quaternion.Euler(0,0,-100*now);
             for(int j=0;j<fruit.Length;j++){
+                if(completed){Show(fruit[j],false);continue;}
                 float phase=.41f*now+j*2.4f;
                 float x=(j-2)*.164f+.071f*Sin(phase)+wind*.38f;
                 float y=.082f+.143f*(j%3)+.042f*Sin(phase*2)+
@@ -264,6 +276,7 @@ namespace Luma {
             if(leadStar>=0)prey=leadStar;
             bool led=leadStar>=0 || (interest>0 && prey>=0 && nearest<.166f);
             V target=led?food[prey]:interest>0?lightPos:new V(.21f*Sin(now*.81f),.115f,.074f*Cos(now*.88f));
+            if(completed)target=V.zero;
             if(h.weather==3 && interest>0)target.x+=Sin(now*6)*.04f;
             float glide=Max(.12f,.315f+friend.lift*.002f-friend.shell*.00084f);
             if(leadStar>=0)glide=Max(.48f,glide);
@@ -279,6 +292,10 @@ namespace Luma {
             petPos.z=.012f*Sin(now*.94f);
             float desired=180-Clamp(dx*326,-68,68);
             if(interest<=0)desired=180+16*Sin(now*1.72f);
+            if(completed){
+                desired=displayHeading;exhibit=MoveTowards(exhibit,1,dt*1.7f);
+                runSpeed=Max(runSpeed,Clamp01(Abs(DeltaAngle(yawPet,desired))*.012f)*.21f);
+            }
             yawPet=MoveTowardsAngle(yawPet,desired,dt*196);
             if(!completed && (interest>0 || practiceWindow>0)){
                 // Time practising dominates rapid taps. Let the player watch without stalling.
@@ -328,6 +345,7 @@ namespace Luma {
             bloomRing.localRotation=Quaternion.Euler(40,now*112,now*64);
             Scale(bloomRing,glow>0?.25f*Sin(PI*glow/1.52f):0);
             PoseCub(pupil,now,dt);
+            if(completed)cub.localScale*=1+.22f*SmoothStep(0,1,exhibit);
         }
         void PoseCub(TideDuel.Swimmer u,float t,float dt){
             var a=u.anatomy;
@@ -362,9 +380,18 @@ namespace Luma {
             }
             float size=.318f+.058f*Clamp01(friend.Mass/180f);
             cub.localScale=new V(1,1+.024f*breathe,1)*size;
-            float blink=Repeat(t+friend.Allele(22),3.39f);
+
             for(int j=0;j<a.heads;j++){
+                float blink=Repeat(t+u.gene.Allele(22)+j*1.17f,3.39f+.23f*j);
                 var eyes=cubSockets.eyes[j];
+                if(Step==Chapter.Hub && interest<=0){
+                    // Let each head settle at its own pace and glance back at the player.
+                    float settle=Sin(t*1.14f+j*2.5f+u.gene.Allele(23)*6);
+                    float perk=SmoothStep(0,1,Clamp01(joy*1.7f));
+                    var look=Quaternion.Euler(-5-8*perk,5*settle,settle*(5+9*perk));
+                    cubSockets.faces[j].localRotation*=look;
+                    eyes.localRotation*=look;
+                }
                 var scale=eyes.localScale;scale.y*=.16f+.84f*SmoothStep(0,1,Clamp01(Abs(blink-.08f)*14));eyes.localScale=scale;
             }
         }

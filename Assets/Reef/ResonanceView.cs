@@ -108,11 +108,11 @@ namespace Luma
                 Show(metric[k],detail);
                 if(!detail)continue;
                 float slot=(k-1)*(nursery?.587f:.45f);
-                metric[k].localPosition=new V(slot,eyeY+(nursery?.539f:.417f),1.93f);
+                metric[k].localPosition=new V(slot,eyeY+(nursery?.736f:.417f),1.93f);
                 float bump=nursery && k==0?.073f*Clamp01(afterGlow):0;
                 metric[k].localScale=V.one*(nursery?1.05f+bump:.837f);
                 var fill=gauges.GetChild(k*2);var rail=gauges.GetChild(k*2+1);
-                rail.localPosition=new V(slot-(nursery?.212f:.16f),eyeY+(nursery?.456f:.36f),1.95f);
+                rail.localPosition=new V(slot-(nursery?.212f:.16f),eyeY+(nursery?.655f:.36f),1.95f);
                 rail.localScale=new V(nursery?.424f:.317f,nursery?.031f:.026f,.009f);
                 fill.localPosition=rail.localPosition-V.forward*.009f;
             }

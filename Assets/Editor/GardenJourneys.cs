@@ -16,6 +16,8 @@ public static class GardenJourneys {
         if(!Application.isBatchMode)throw new Exception("Batch only");
         var args=Environment.GetCommandLineArgs();
         bool realtime=Array.IndexOf(args,"-realJourney")>=0;
+        bool portraits=Array.IndexOf(args,"-lineage")>=0;
+        if(portraits && realtime)throw new ArgumentException("Choose -lineage or -realJourney");
         int index=Array.IndexOf(args,"-pilot");
         int first=index<0?0:int.Parse(args[index+1]);
         int count=realtime || index>=0?1:5;
@@ -23,15 +25,15 @@ public static class GardenJourneys {
         if(relay>=0)count=int.Parse(args[relay+1]);
         if(first<0 || count<1 || count>12)throw new ArgumentOutOfRangeException("pilot or relay");
         for(int i=first;i<first+count;i++){
-            TryGarden(i,realtime);
+            TryGarden(i,realtime,portraits);
             Debug.Log($"Pool after {i} objects={Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Length} allocatedMiB={UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()/1048576L} managedMiB={GC.GetTotalMemory(false)/1048576L}");
         }
     }
-    static void TryGarden(int pilot,bool realtime){
+    static void TryGarden(int pilot,bool realtime,bool portraits){
         string path="Assets/Scenes/FirstLight.unity";
         EditorSceneManager.OpenScene(path);
         var game=Object.FindFirstObjectByType<FirstLight>();game.preview=true;game.Bind();
-        var type=game.GetType();game.SeedPreview(732+pilot);
+        var type=game.GetType();game.SeedPreview(portraits?737:732+pilot);
         var random=new System.Random(384+pilot);
         object Read(string key)=>type.GetField(key,Flags).GetValue(game);
         object Do(string key,params object[] args)=>type.GetMethod(key,Flags).Invoke(game,args);
@@ -40,12 +42,12 @@ public static class GardenJourneys {
         var view=Camera.main;
         RenderTexture output=null;Texture2D photo=null;
         var before=RenderTexture.active;
-        if(realtime){
+        if(realtime || portraits){
             output=RenderTexture.GetTemporary(960,600,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
             photo=new Texture2D(960,600,TextureFormat.RGB24,false);
             view.targetTexture=output;
         }
-        string folder="Logs/Journey"+pilot;
+        string folder=(portraits?"Logs/Lineage":"Logs/Journey")+pilot;
         Directory.CreateDirectory(folder);
         using var log=new StreamWriter(folder+"/trace.csv",false);
         log.AutoFlush=true;
@@ -59,6 +61,7 @@ public static class GardenJourneys {
         var timer=new Clock();
         try{
             game.Seek(now);game.Choose(0,now);now+=2;game.Seek(now);game.Choose(1,now);now+=.8f;game.Seek(now);
+            if(portraits)Debug.Log($"Lineage pilot={pilot} start={Convert.ToBase64String(((Genome)Read("friend")).Pack())}");
             object habitat=Read("habitat");
             FieldInfo bites=habitat.GetType().GetField("bites");
             int Bites()=>(int)bites.GetValue(habitat);
@@ -182,8 +185,24 @@ public static class GardenJourneys {
             var bytes=subject.Pack();
             Debug.Log($"Journey pilot={pilot} real={realtime} seconds={run:F1} molts={game.Trial} calls={calls} bites={hits} dry={peak:F1} spar={numDuels} armor={subject.shell} wing={subject.lift} pulse={subject.pulse} visits={Field("arrivals")} learned={Field("rescues")} bursts={bursts} bytes={bytes.Length}");
             if(bytes.Length>2048 || (game.Trial!=6 || numDuels!=3 || Field("arrivals")<6) && !Array.Exists(Environment.GetCommandLineArgs(),arg=>arg=="-survey"))throw new Exception("Journey unfinished");
+            if(portraits){
+                game.transform.Find("TideDesk").gameObject.SetActive(false);
+                // Let the last molt settle and turn with the same guide as a finger.
+                for(int j=0;j<60;j++){now+=.05f;game.Seek(now);}
+                for(int frameId=0;frameId<288;frameId++){
+                    float spin=Mathf.SmoothStep(0,1,Mathf.Clamp01((frameId-42)/198f));
+                    float angle=spin<.5f?spin*2:spin*2-2;
+                    Do("GuideLight",Mathf.Sign(angle)*(.032f+.327f*Mathf.Abs(angle)),.19f,true);
+                    now+=1f/24;game.Seek(now);
+                    view.Render();RenderTexture.active=output;
+                    photo.ReadPixels(new Rect(0,0,960,600),0,0,false);
+                    File.WriteAllBytes($"{folder}/turn-{frameId:D3}.jpg",photo.EncodeToJPG(94));
+                }
+                if(!System.Linq.Enumerable.SequenceEqual(bytes,subject.Pack()))
+                    throw new InvalidOperationException("Turn changed creature");
+            }
         }finally{
-            if(realtime){view.targetTexture=null;RenderTexture.active=before;RenderTexture.ReleaseTemporary(output);Object.DestroyImmediate(photo);}
+            if(realtime || portraits){view.targetTexture=null;RenderTexture.active=before;RenderTexture.ReleaseTemporary(output);Object.DestroyImmediate(photo);}
             Object.DestroyImmediate(sky);EditorSceneManager.OpenScene(path);
         }
     }
