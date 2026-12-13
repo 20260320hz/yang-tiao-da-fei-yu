@@ -35,7 +35,7 @@ namespace Luma
         public void Bind()
         {
             keeper=F("Keeper");scarfA=F("Keeper/Scarf0");scarfB=F("Keeper/Scarf1");
-            BindVoyage();BindControls();
+            BindVoyage();BindControls();BindDesk();
             beast=F("Aster");wingL=F("Aster/WingL");wingR=F("Aster/WingR");eyes=F("Aster/Gaze");
             tail=F("Aster/Train");left=F("Aster/RibbonL");right=F("Aster/RibbonR");
             nova=F("Nova");gate=F("Rift");eye=F("Rift/Eye");fault=F("Rift/Fault");
@@ -66,10 +66,11 @@ namespace Luma
         {
             if(preview)return;
             if(!begun){AlignStage();StartStory();}
-            float t=Time.time-start;
+            float t=Frozen?pausedAt:Time.time-start;
             // The initial tracking origin may not be ready on the first frame.
             if(!positioned && t>=14.76f){AlignStage();positioned=true;}
             if(positioned && Step==Chapter.Shell)CheckPosture(Head().position.y,Time.unscaledDeltaTime);
+            if(menu==Desk.Replay)DrawReplay(Time.unscaledDeltaTime);
             Seek(t);
             ReadControls(t);
         }
@@ -99,6 +100,8 @@ namespace Luma
         }
         public void Seek(float elapsed)
         {
+            if(Frozen)return;
+            Layout(elapsed);
             float y=eyeY;
             // One pass through the breach. No second approach or camera motion.
             float t=elapsed<6.1f ? elapsed*.98f :

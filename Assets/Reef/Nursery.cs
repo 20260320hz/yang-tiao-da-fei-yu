@@ -20,6 +20,7 @@ namespace Luma
         bool teaching,ladder,trial,firstDuel,completed,summit;
         Chapter craftReturn;
         [Serializable] sealed class Checkpoint {
+            public Habitat habitat;
             public string genome;
             public int round,challenge,stage,quest,encounter,left,right,rank;
             public bool firstDuel,completed;
@@ -33,21 +34,28 @@ namespace Luma
         void NewEgg(float t){
             teaching=trial=ladder=firstDuel=completed=false;
             friend=new Genome{seed=(uint)rng.Next()};
+            // Same basic silhouette on hatch. Still vary colour traits, rhythm and temperament by seed.
+            for(int i=0;i<96;i++){
+                if(friend.Allele(56)>=.11f && friend.Allele(57)>=.26f && friend.Allele(57)<.516f &&
+                   friend.Allele(61)<=.81f && friend.Allele(58)<.94f && friend.Allele(62)<=.84f)break;
+                friend.seed=(uint)rng.Next();
+            }
+            friend.fin=108;friend.width=112;
             friend.Express();enemy=null;
             round=challenge=encounter=score=0;learned=-1;
-            quest=rng.Next(2);
+            quest=rng.Next(2);ResetGarden(null);
             State(Chapter.Hub,t);
         }
         static string Encode(Genome g)=>g==null?"":Convert.ToBase64String(g.Pack());
         void SaveLab(Chapter screen){
-            if(Isolated || teaching || screen==Chapter.Hatch || screen==Chapter.Guide ||
+            if(Isolated || waiting!=null || teaching || screen==Chapter.Shell || screen==Chapter.Hatch || screen==Chapter.Guide ||
                screen==Chapter.Fight || screen==Chapter.Result || screen==Chapter.Resume || screen==Chapter.Confirm || screen==Chapter.Change)return;
             PlayerPrefs.SetString(Slot,CheckpointJson(screen));PlayerPrefs.Save();
         }
         string CheckpointJson(Chapter screen){
             var back=screen==Chapter.Sculpt || screen==Chapter.Forge || screen==Chapter.Tune ?craftReturn:screen;
             if(back==Chapter.Match || back==Chapter.League || back==Chapter.Sanctum)back=Chapter.Hub;
-            var save=new Checkpoint{genome=Encode(friend),enemy=Encode(enemy),round=round,stage=(int)back,
+            var save=new Checkpoint{habitat=habitat,genome=Encode(friend),enemy=Encode(enemy),round=round,stage=(int)back,
                 quest=quest,encounter=encounter,left=samples[0],right=samples[1],challenge=challenge,
                 firstDuel=firstDuel,rank=rank,completed=completed};
             return JsonUtility.ToJson(save);
@@ -63,11 +71,10 @@ namespace Luma
                 friend=data;round=saved.round;challenge=saved.challenge;
                 enemy=string.IsNullOrEmpty(saved.enemy)?null:ReadSnapshot(Convert.FromBase64String(saved.enemy));
                 quest=saved.quest;encounter=saved.encounter;firstDuel=saved.firstDuel;completed=saved.completed;
-                var next=(Chapter)saved.stage;
-                if(next==Chapter.Feed && (saved.left!=6 || enemy!=null)){
-                    samples[0]=saved.left;samples[1]=saved.right;restored=true;
-                }else if(next!=Chapter.Event && next!=Chapter.Course && next!=Chapter.Debrief)next=Chapter.Hub;
-                State(next,t);
+                // Migrate the former lanes, quiz and crafting screens into one living room.
+                if(challenge>=HatchRounds)completed=true;
+                ResetGarden(saved.habitat);
+                State(Chapter.Hub,t);
             }catch(Exception e){Debug.LogWarning("Invalid checkpoint: "+e.Message);NewEgg(t);}
         }
         bool restored;
@@ -84,8 +91,7 @@ namespace Luma
             case Chapter.Resume:return Menu(111,118,119);
             case Chapter.Confirm:return Menu(165,175,119);
             case Chapter.Sanctum:return Menu(111,round<9 && friend.Mass<300?113:114,117,54);
-            case Chapter.Hub:
-                return Menu(firstDuel?125:completed?55:49,36,completed?164:37,38);
+            case Chapter.Hub:return -1;
             case Chapter.Sculpt:return Menu(43+parameter,41,42,39);
             case Chapter.Forge:return Menu(68+locus,152,153,40);
             case Chapter.Tune:return Menu(68+locus,140+locus*4+((friend.Variant(formIndex)>>(2*locus))&3),71,40);
@@ -102,13 +108,13 @@ namespace Luma
                 BeginCourse(t);return Menu(168+encounter,160,161,162);
             case Chapter.Debrief:
                 return Menu(112,156,challenge==HatchRounds?109:157,105);
-            case Chapter.League:return Menu(55,50,51,166);
+            case Chapter.League:return Menu(55,50,51);
             case Chapter.Match:
                 enemy=Opponent(rivalIndex);
                 return Menu(rivalIndex==8?5:rivalIndex==9?26:56+rivalIndex,52,53,54);
             case Chapter.Result:
                 if(teaching)return Menu(67,35,127);
-                if(trial)return Menu(112,106,127);
+                if(trial)return Menu(duel.Draw?31:duel.Victory?17:18,114,127);
                 return Menu(duel.Draw?31:duel.Victory?(ladder?(summit?154:115):17):18,114,ladder && duel.Victory?167:127,54);
             }
             return -1;
@@ -186,11 +192,7 @@ namespace Luma
                     if(left){teaching=true;enemy=Opponent(1);State(Chapter.Fight,t);}
                     else NewEgg(t);
                     break;
-                case Chapter.Hub:
-                    if(left)OpenSculpt(t);
-                    else if(center){craftReturn=Step;locus=0;formIndex=0;State(Chapter.Forge,t);}
-                    else State(completed?Chapter.League:Chapter.Feed,t);
-                    break;
+                case Chapter.Hub:break;
                 case Chapter.Sculpt:
                     if(center){if(++parameter>5)State(craftReturn,t);else State(Chapter.Sculpt,t);}
                     else Sculpt(left?-24:24,true);
@@ -237,8 +239,8 @@ namespace Luma
                 case Chapter.Result:
                     if(!left && !center){if(ladder && duel.Victory)EnterMode(true,t);else State(Chapter.Fight,t);}
                     else if(teaching)NewEgg(t);
-                    else if(trial){trial=false;State(Chapter.Debrief,t);}
-                    else State(center?Chapter.League:Chapter.Hub,t);
+                    else if(trial)GoHome(t);
+                    else if(center)EnterMode(ladder,t);else GoHome(t);
                     break;
             }
         }

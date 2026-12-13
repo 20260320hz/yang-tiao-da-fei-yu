@@ -1,0 +1,25 @@
+"""Offline illustrated labels for the tide garden. Indices match GardenControls.cs."""
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont
+sheet=Image.new("RGBA",(2048,2048))
+draw=ImageDraw.Draw(sheet)
+def plate(x,y,w,text,accent,size):
+    ink="#ffe0a0" if accent==1 else "#91f5df" if accent==0 else "#ffa6a2"
+    draw.rounded_rectangle((x+5,y+6,x+w-6,y+121),radius=38,fill="#081931f4",outline=ink,width=3)
+    draw.ellipse((x+25,y+58,x+37,y+70),fill=ink)
+    draw.ellipse((x+w-37,y+58,x+w-25,y+70),fill=ink)
+    face=ImageFont.truetype("C:/Windows/Fonts/msyhbd.ttc",size)
+    assert draw.textlength(text,font=face)<w-84,text
+    draw.text((x+w//2,y+60),text,anchor="mm",font=face,fill=ink)
+buttons=["‹  返回","Ⅱ  暂停","跳过序幕","继续游戏","回实验室","重新居中","退出游戏","取消","确认退出","结束本场","立即试战","选择对手","单机天梯","精彩回放","回到结算","转动视角","重播","重新培育","确认重开","新手试战","回到引导","培养提示","收起提示","换只对手"]
+for i,label in enumerate(buttons):
+    plate(i%4*512,i//4*128,512,label,2 if i in [6,8,9,18] else 1 if i in [3,10,12,13,19] else 0,57)
+messages=[
+"暂停中   ·   战斗和生长已冻结","退出体验？本次临时成长不会保存","退出游戏？保留最近的培养进度","中止本场？本场不计胜负",
+"移动指尖，带幼体追逐金色光种","向上引它跳跃，贴地带它迎风","风暴来了！带它贴地站稳或飞跃","低重力   ·   趁现在去够高处的光种",
+"共鸣潮   ·   连续追逐会唤醒新能力","跃起捕食   ·   翼芽正在展开","迎风落地   ·   身体变得更结实","快速追逐   ·   尾部蓄能增强",
+"蜕变完成   ·   去挑战天梯吧","回放   ·   冲撞与反击","回放   ·   正面格挡","回放   ·   振翼闪避",
+"回放   ·   胜负逆转","回放   ·   关键一击","重新培育会替换当前伙伴，确定吗？","触碰光种或伸手引导，抬高手试试"]
+for i,label in enumerate(messages):
+    plate(i%2*1024,768+i//2*128,1024,label,1 if i>=9 else 0,49)
+sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Garden.png")

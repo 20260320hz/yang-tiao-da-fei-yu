@@ -78,13 +78,16 @@ namespace Luma
         }
         void State(Chapter next,float t){
             entered=t;Step=next;buttons=0;
+            lastGarden=-1;
+            Show(garden,false);
+            Show(title,true);
             int header=-1;
             switch(next){
             case Chapter.Hatch:
                 BeginLab();SetTrack(0);friend=Starter();break;
             case Chapter.Change:header=12+trait;break;
             case Chapter.Fight:
-                header=16;SetTrack(1);
+                header=16;SetTrack(1);ResetReplay();
                 duel?.Dispose();duel=new TideDuel(friend,enemy,rng.Next());index=0;
                 Show(nova,false);Show(shock,false);
                 break;
@@ -115,7 +118,7 @@ namespace Luma
             bool fight=next==Chapter.Fight;
             if(!fight){
                 Show(portraits[0],false);Show(portraits[1],false);
-                if(next!=Chapter.Result)Row(dispatch,-1,ref dispatchId);
+                Row(dispatch,-1,ref dispatchId);
             }
             Label(title,header);
             Label(profile,friend.Pattern==6?27:20+friend.Pattern);
@@ -155,7 +158,7 @@ namespace Luma
             }
             Show(run,next==Chapter.Course);
             UpdateLesson();
-            SaveLab(next);
+            SaveLab(next);Layout(t);
             Debug.Log($"[Crest] {next} / round {round} / stage {challenge} / tier {rank+1}");
         }
         public void Choose(int side,float t){
@@ -258,7 +261,7 @@ namespace Luma
                 Scale(shock,age>0 && age<.37f?power*(1-(1-burst)*(1-burst))*.96f:0);
                 shock.localPosition=nova.localPosition=Place(hit.point);
             }
-            ReadDispatch();
+            TrackReplay(dt);ReadDispatch();
             if(duel.Finished && dt-duel.EndTime>1.05f)State(Chapter.Result,t);
         }
         void Voyage(float t){
@@ -269,6 +272,7 @@ namespace Luma
             bool fight=Step==Chapter.Fight;
             bool grow=Step==Chapter.Change || Step==Chapter.Hatch;
             Show(lab,!fight);
+            Show(garden,Step==Chapter.Hub || Step==Chapter.Result || Step==Chapter.Guide || Step==Chapter.Match || Step==Chapter.League);
             Show(forum,fight);
             if(fight){
                 forum.localPosition=new V(0,eyeY-FloorDrop,CourtDepth);
@@ -306,6 +310,10 @@ namespace Luma
                 Show(orbs[i],false);Show(guards[i],false);Show(charges[i],false);Show(trails[i],false);
             }
             Show(shock,false);Show(beam,false);Show(shield,false);Show(nova,false);
+            if(Step==Chapter.Hub){GardenFrame(t);return;}
+            if(Step==Chapter.Result || Step==Chapter.Guide || Step==Chapter.Match || Step==Chapter.League){
+                Showcase(t);return;
+            }
             if(Step==Chapter.Course){SwimCourse(t,dt);return;}
             float birth=E(t-answered,.48f,1.21f);
             Swim(0,Step==Chapter.Match?enemy:friend,new V(.08f*Sin(t),eyeY+.06f*Sin(t*2),1.96f-.19f*bloom),

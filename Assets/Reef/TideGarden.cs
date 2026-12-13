@@ -1,0 +1,251 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using N=System.Numerics.Vector3;
+
+namespace Luma {
+    public sealed partial class FirstLight {
+        // Only compact learning history belongs in the local checkpoint.
+        // Duels still receive a normal 48-byte Genome.
+        [System.Serializable] sealed class Habitat {
+            public float time,work,sky,ground,chase;
+            public int bites,weather,visit;
+        }
+        Habitat habitat=new Habitat();
+        Transform garden,cub,beacon,reeds,bloomRing;
+        readonly Transform[] fruit=new Transform[5],motes=new Transform[20],pearls=new Transform[6];
+        Sockets cubSockets;
+        TideDuel.Swimmer pupil;
+        V pointerGoal=new V(0,.2f,0),lightPos,petPos,lastGoal;
+        float lastHand=-2,lastGarden=-1,interest,petition,jump,stepPhase,breathe,nextMeal,afterGlow,joy;
+        float yawPet=180,travel,runSpeed,echoTime;
+        int reaction=4,chain,which=-1;
+        readonly float[] picked=new float[5];
+        readonly V[] food=new V[5];
+        static readonly float[] Stages={18,66,84,100,114,126};
+        void BindGarden(){
+            garden=F("Garden");cub=garden.Find("Cub");cubSockets=new Sockets(cub);
+            beacon=garden.Find("Beacon");reeds=garden.Find("LuminousReeds");bloomRing=garden.Find("MoltingHalo");
+            for(int i=0;i<fruit.Length;i++)fruit[i]=garden.Find("Fruit"+i);
+            for(int i=0;i<motes.Length;i++)motes[i]=garden.Find("Drift"+i);
+            for(int i=0;i<pearls.Length;i++)pearls[i]=garden.Find("Pearl"+i);
+        }
+        void ResetGarden(Habitat state){
+            habitat=state??new Habitat();
+            lastGarden=-1;interest=petition=jump=runSpeed=travel=afterGlow=joy=echoTime=nextMeal=0;
+            mannequin=null;System.Array.Clear(food,0,food.Length);
+            pointerGoal=lightPos=lastGoal=new V(0,.18f,0);petPos=V.zero;
+            which=-1;chain=0;pupil=null;help=false;yawPet=180;
+            System.Array.Clear(picked,0,picked.Length);
+        }
+        void GuideLight(float x,float y,bool finger=true){
+            if(finger)lastHand=Time.unscaledTime;
+            V point=new V(Clamp(x,-.425f,.425f),Clamp(y,.043f,.437f),0);
+            if((lastGoal-point).sqrMagnitude>.00065f){
+                travel+=Min(.12f,V.Distance(lastGoal,point));
+                lastGoal=point;interest=2.25f;
+            }
+            pointerGoal=point;
+        }
+        int GardenMessage(){
+            if(completed)return 12;
+            if(help)return 5;
+            if(afterGlow>0)return reaction;
+            if(habitat.work>=Stages[challenge] && habitat.bites<2)return 4;
+            if(habitat.time<5)return 4;
+            if(interest<=0)return 19;
+            if(habitat.weather==0)return 5;
+            return 5+habitat.weather;
+        }
+        void LearnFromHunt(int mode){
+            var h=habitat;
+            if(mode==0)h.sky+=h.weather==2?1.4f:1;
+            if(mode==1)h.ground+=h.weather==1?1.4f:1;
+            if(mode==2)h.chase+=h.weather==3?1.55f:1;
+            h.bites++;
+            // Repeating one action soon stops paying out. Capture the habit even when the gene gains taper.
+            int gain=h.bites<=3 || h.bites%5==0?1:0;
+            if(mode==0){friend.lift=Min(100,friend.lift+gain);friend.fin=(byte)Min(255,friend.fin+3*gain);}
+            if(mode==1){friend.shell=Min(100,friend.shell+gain);friend.width=(byte)Min(255,friend.width+3*gain);}
+            if(mode==2){friend.pulse=Min(100,friend.pulse+gain);friend.tail=(byte)Min(255,friend.tail+3*gain);}
+            friend.Express();
+            reaction=9+mode;afterGlow=1.48f;
+            pupil=null;mannequin=null;
+            Stats(friend);
+        }
+        void Molt(){
+            var h=habitat;
+            float a=h.sky+.08f*friend.Allele(83+challenge);
+            float b=h.ground+.08f*friend.Allele(93+challenge);
+            int main=a>=b && a>=h.chase?0:b>=h.chase?1:2;
+            int bonus=challenge==0?24:13;
+            if(main==0){
+                friend.lift=Min(100,friend.lift+bonus);friend.fin=(byte)Min(255,friend.fin+59);
+            }else if(main==1){
+                friend.shell=Min(100,friend.shell+bonus);friend.width=(byte)Min(255,friend.width+35);
+            }else{
+                friend.pulse=Min(100,friend.pulse+bonus);friend.tail=(byte)Min(255,friend.tail+52);
+            }
+            friend.memory|=1<<((main+challenge)%6);
+            friend.Focus(main==1?1:2,challenge%3,(main+challenge)%4);
+            friend.Express();reaction=9+main;afterGlow=3;echoTime=1.52f;
+            if(challenge==1 || challenge==4)
+                friend.gifts|=main==0?1:main==1?16:4;
+            h.bites=0;h.sky=h.ground=h.chase=h.work=0;
+            challenge++;round=challenge;completed=challenge>=HatchRounds;
+            if(completed)firstDuel=true;
+            h.weather=1+(h.weather+rng.Next(2))%3;
+            h.visit++;pupil=mannequin=null;
+            Stats(friend);SaveLab(Chapter.Hub);Layout(lastGarden);Play(6);
+        }
+        void Decorate(bool feeding){
+            for(int i=0;i<garden.childCount;i++){
+                var item=garden.GetChild(i);
+                if(item!=cub)Show(item,feeding);
+            }
+        }
+        TideDuel.Swimmer mannequin;
+        void Showcase(float t){
+            Show(beast,false);Show(spines[0],false);Show(morphs[0],false);Show(halos[0],false);
+            if(reeds.gameObject.activeSelf)Decorate(false);
+            var g=Step==Chapter.Match?enemy:friend;
+            if(mannequin==null || mannequin.gene!=g)mannequin=new TideDuel.Swimmer(g,0);
+            garden.localPosition=new V(0,eyeY-.206f,1.68f);
+            var save=petPos;float facing=yawPet,pace=runSpeed;
+            petPos=V.zero;runSpeed=0;yawPet=159+19*Sin(t*.92f);
+            PoseCub(mannequin,t,0);
+            cub.localScale=V.one*(.60f+.017f*Sin(t*3));
+            petPos=save;yawPet=facing;runSpeed=pace;
+            dais.localPosition=new V(0,eyeY-.21f,1.68f);
+            dais.localScale=V.one*.5f;
+            if(Step==Chapter.Result)title.localPosition=new V(0,eyeY+.619f,1.94f);
+        }
+        void GardenFrame(float t){
+            if(!reeds.gameObject.activeSelf)Decorate(true);
+            Show(garden,true);Show(beast,false);Show(spines[0],false);Show(morphs[0],false);Show(halos[0],false);
+            Show(dais,false);Show(lesson,false);Show(profile,false);Show(title,false);
+            garden.localPosition=new V(0,eyeY-.307f,1.11f);
+            float dt=lastGarden<0?0:Clamp(t-lastGarden,0,.1f);lastGarden=t;
+            var h=habitat;h.time+=dt;float now=h.time;
+            interest-=dt;afterGlow-=dt;nextMeal-=dt;echoTime-=dt;joy-=dt;
+            if(travel>.26f){petition=.56f;travel=0;}petition-=dt;
+            var nearest=10f;int prey=-1;
+            float wind=h.weather==1?Sin(now*1.64f)*.14f:0;
+            reeds.localRotation=Quaternion.Euler(0,0,-wind*29);
+            lightPos=V.Lerp(lightPos,pointerGoal,1-Exp(-dt*16));
+            beacon.localPosition=lightPos+V.back*.117f;
+            beacon.localRotation=Quaternion.Euler(0,0,-100*now);
+            for(int j=0;j<fruit.Length;j++){
+                float phase=.41f*now+j*2.4f;
+                float x=(j-2)*.164f+.071f*Sin(phase)+wind*.38f;
+                float y=.082f+.143f*(j%3)+.042f*Sin(phase*2)+
+                    (h.weather==2?.058f*Sin(now+j):0);
+                V p=new V(x,y,.046f*Cos(phase));
+                if(picked[j]>0){
+                    picked[j]-=dt;Scale(fruit[j],0);food[j]=p;continue;
+                }
+                if(food[j].sqrMagnitude<.0001f)food[j]=p;
+                float r=V.Distance(p,lightPos);
+                float pull=interest>0?1-SmoothStep(0,1,InverseLerp(.09f,.255f,r)):0;
+                food[j]=V.Lerp(food[j],V.Lerp(p,lightPos,pull*.8f),1-Exp(-dt*6));
+                fruit[j].localPosition=food[j];
+                fruit[j].localRotation=Quaternion.Euler(0,0,83*now+j*101);
+                Scale(fruit[j],.74f+.35f*pull+.12f*Sin(phase*5));
+                float d=V.Distance(food[j],lightPos);
+                if(d<nearest){nearest=d;prey=j;}
+            }
+            bool led=interest>0 && prey>=0 && nearest<.166f;
+            V target=led?food[prey]:interest>0?lightPos:new V(.21f*Sin(now*.81f),.115f,.074f*Cos(now*.88f));
+            if(h.weather==3 && interest>0)target.x+=Sin(now*6)*.04f;
+            float glide=Max(.12f,.315f+friend.lift*.002f-friend.shell*.00084f);
+            float prev=petPos.x;
+            petPos.x=Clamp(MoveTowards(prev,target.x,dt*glide)+wind*dt*(1-.007f*friend.shell),-.39f,.39f);
+            runSpeed=dt>0?Abs(petPos.x-prev)/dt:0;
+            float dx=target.x-petPos.x;
+            float altitude=target.y-.116f;
+            if(jump<=0 && altitude>.067f && interest>0 && Abs(dx)<.159f)jump=1;
+            jump=Max(0,jump-dt*(h.weather==2?.99f:1.58f));
+            float peak=Clamp(altitude+.03f,.11f,.246f+.00047f*friend.lift);
+            petPos.y=peak*Sin(PI*jump);
+            petPos.z=.012f*Sin(now*.94f);
+            float desired=180-Clamp(dx*326,-68,68);
+            if(interest<=0)desired=180+16*Sin(now*1.72f);
+            yawPet=MoveTowardsAngle(yawPet,desired,dt*196);
+            if(!completed && interest>0){
+                h.work+=dt*(led?1.08f:.73f);
+                if(led && nextMeal<=0 && Abs(dx)<.102f && Abs(petPos.y+.116f-target.y)<.095f){
+                    picked[prey]=4.7f;
+                    bool combo=joy>-.96f && which!=prey;
+                    chain=combo?chain+1:1;which=prey;joy=.74f;
+                    nextMeal=1.12f;
+                    // Let actual low pursuit win over the last instant of a bobbing fruit.
+                    int mode=lightPos.y>.254f && petPos.y>.038f?0:lightPos.y<.158f && petPos.y<.064f?1:2;
+                    if(mode==2 && petition>0 && lightPos.y>=.158f && lightPos.y<=.254f)h.chase+=.42f;
+                    LearnFromHunt(mode);
+                    h.work+=combo?1.28f:.64f;
+                    int sound=chain>=3?2:5;
+                    source.PlayOneShot(music[sound],.48f);
+                }
+                if(h.work>=Stages[challenge] && h.bites>=2 && jump<=0)Molt();
+            }
+            float fraction=completed?1:Min(.99f,h.work/Stages[challenge]);
+            for(int j=0;j<pearls.Length;j++){
+                pearls[j].localPosition=new V((j-2.5f)*.047f,.017f,-.332f+.003f*Pow(j-2.5f,2));
+                Scale(pearls[j],j<challenge?1:j==challenge?.65f+fraction+.2f*Sin(6*now):.26f);
+            }
+            for(int j=0;j<motes.Length;j++){
+                float a=j*2.4f+now*(.5f+.11f*(j%3));float life=Repeat(now*.42f+j*.618f,1);
+                V swirl=new V(.432f*Cos(a),life*.35f,Sin(a)*.22f);
+                V gust=new V((life-.5f)*.94f,.058f+.014f*j,.08f*Sin(a));
+                V glint=petPos+new V(.16f*Cos(a),.056f+.145f*life,.16f*Sin(a));
+                motes[j].localPosition=V.Lerp(h.weather==1?gust:swirl,glint,Clamp01(Max(joy*1.5f,echoTime)));
+                Scale(motes[j],Sin(PI*life)*(h.weather==1?1.1f:.62f));
+            }
+            if(pupil==null || pupil.gene!=friend)pupil=new TideDuel.Swimmer(friend,0);
+            float glow=Max(0,echoTime);
+            bloomRing.localPosition=petPos+V.up*.107f;
+            bloomRing.localRotation=Quaternion.Euler(40,now*112,now*64);
+            Scale(bloomRing,glow>0?.25f*Sin(PI*glow/1.52f):0);
+            PoseCub(pupil,now,dt);
+        }
+        void PoseCub(TideDuel.Swimmer u,float t,float dt){
+            var a=u.anatomy;
+            float speed=Clamp01(runSpeed*3.2f);stepPhase+=dt*(3+speed*12);
+            breathe=.5f+.5f*Sin(t*4.4f);
+            var rot=Quaternion.Euler(0,yawPet,0);a.rotation=rot;
+            V f=rot*V.forward;
+            u.pos=N.Zero;u.face=new N(f.x,0,f.z);a.bob=.83f*breathe;
+            a.roll+=speed*dt*400;
+            foreach(var p in a.parts){
+                V v=p.seat;float cycle=p.index*1.52f;
+                if(p.kind==Organ.Paw){
+                    float gait=stepPhase+p.phase*2*PI;
+                    v.z+=Sin(gait)*.092f*speed;v.y+=Max(0,Cos(gait))*.085f*speed;
+                }else if(p.kind==Organ.Head){
+                    v.y+=.026f*Sin(t*3+cycle)+.067f*Max(0,joy);
+                    v.z+=.039f*breathe;
+                    if(Step==Chapter.Hub && interest>0)v.y+=Clamp((lightPos.y-petPos.y-.16f)*.29f,-.045f,.071f);
+                }else if(p.kind==Organ.Wing){
+                    v.y+=Sin(t*(jump>0?19:3))*(jump>0?.233f:.051f);
+                }else if(p.kind==Organ.Tail)v.x+=.077f*Sin(t*6+cycle);
+                p.position=(p.parent<0?V.zero:a.parts[p.parent].position)+rot*v;
+            }
+            PoseRunner(0,u,t,1,true);
+            cub.localPosition=petPos;
+            if(Step==Chapter.Hub && interest>0){
+                var turn=Quaternion.Euler(-Clamp((lightPos.y-petPos.y-.16f)*89,-13,20),0,0);
+                for(int i=0;i<a.heads;i++){
+                    cubSockets.faces[i].localRotation*=turn;
+                    cubSockets.eyes[i].localRotation*=turn;
+                }
+            }
+            float size=.318f+.058f*Clamp01(friend.Mass/180f);
+            cub.localScale=new V(1,1+.024f*breathe,1)*size;
+            float blink=Repeat(t+friend.Allele(22),3.39f);
+            for(int j=0;j<a.heads;j++){
+                var eyes=cubSockets.eyes[j];
+                var scale=eyes.localScale;scale.y*=.16f+.84f*SmoothStep(0,1,Clamp01(Abs(blink-.08f)*14));eyes.localScale=scale;
+            }
+        }
+    }
+}

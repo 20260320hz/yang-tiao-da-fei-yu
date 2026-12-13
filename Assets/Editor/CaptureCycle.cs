@@ -28,45 +28,23 @@ public static class CaptureCycle
             ctrl.preview=true;
             cam.targetTexture=rt;
             ctrl.SeedPreview(145022);
-            int changed=0,duels=0,step=0;
-            bool shaped=false,forged=false;
-            float skip=0;
-            var actions=new Queue<int>();
-            for(int i=0;i<4900;i++){
-                float t=i/24f+skip;
+            int changed=0,duels=0;
+            var key=typeof(FirstLight).GetMethod("Key",BindingFlags.NonPublic|BindingFlags.Instance);
+            var guide=typeof(FirstLight).GetMethod("GuideLight",BindingFlags.NonPublic|BindingFlags.Instance);
+            for(int i=0;i<3200;i++){
+                float t=i/24f;
                 int age=i-changed;
                 int choice=-1;
                 switch(ctrl.Step){
                     case FirstLight.Chapter.Shell: if(i==409)choice=0;break;
                     case FirstLight.Chapter.Guide: if(age==40)choice=0;break;
-                    case FirstLight.Chapter.Result:
-                        if(age==42 && duels==1)choice=0;
-                        break;
+                    case FirstLight.Chapter.Result:if(age==42 && duels==1)choice=0;break;
                     case FirstLight.Chapter.Hub:
-                        if(age!=24)break;
-                        if(!shaped){
-                            shaped=true;choice=0;
-                            foreach(int n in new[]{1,1,1,1,2,2,1,2,1,2,2,1,2})actions.Enqueue(n);
-                        }else if(ctrl.Trial==6 && !forged){
-                            forged=true;choice=2;
-                            foreach(int n in new[]{0,1,0,1,0,1,0,1,2})actions.Enqueue(n);
-                        }else choice=1;
+                        guide.Invoke(ctrl,new object[]{.339f*Mathf.Sin(age*.044f),.21f+.151f*Mathf.Sin(age*.032f),true});
+                        if(age==512)key.Invoke(ctrl,new object[]{10,t});
                         break;
-                    case FirstLight.Chapter.Sculpt:
-                    case FirstLight.Chapter.Forge:
-                    case FirstLight.Chapter.Tune:
-                        if(i-step>=18 && actions.Count>0)choice=actions.Dequeue();break;
-                    case FirstLight.Chapter.Feed: if(age==21)choice=ctrl.Cycle%2;break;
-                    case FirstLight.Chapter.Event: if(age==26)choice=ctrl.Trial==0?0:ctrl.Trial%2;break;
-                    case FirstLight.Chapter.Course:
-                        if(age==17 || age==91)choice=age==17?0:1;
-                        if(age==(ctrl.Trial==0?174:35)){skip+=FirstLight.RunLength;t+=FirstLight.RunLength;}
-                        break;
-                    case FirstLight.Chapter.Debrief: if(age==21)choice=1;break;
-                    case FirstLight.Chapter.League: if(age==35)choice=1;break;
-                    case FirstLight.Chapter.Match: if(age==42)choice=0;break;
                 }
-                if(choice>=0){ctrl.Choose(choice,t);step=i;}
+                if(choice>=0){ctrl.Choose(choice,t);}
                 ctrl.Seek(t);
                 if(ctrl.Step!=old){
                     old=ctrl.Step;changed=i;

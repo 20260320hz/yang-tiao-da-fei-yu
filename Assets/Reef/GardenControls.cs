@@ -1,0 +1,147 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+namespace Luma {
+    public sealed partial class FirstLight {
+        // The first three indices are reserved for the legacy hand targets.
+        const int KeyBase=10;
+        enum Desk { Play, Home, Pause, Quit, Abandon, Restart, Replay }
+        Desk menu;
+        readonly Transform[] keys=new Transform[24];
+        Transform notes;
+        int note=-2;
+        float pausedAt,lastKey=-10;
+        bool help;
+        Genome waiting;
+        bool Frozen=>menu!=Desk.Play;
+        void BindDesk(){
+            var desk=F("TideDesk");
+            for(int i=0;i<keys.Length;i++)keys[i]=desk.GetChild(i);
+            notes=desk.Find("Notes");
+            BindGarden();
+        }
+        void SetMenu(Desk next,float t){
+            if(!Frozen && next!=Desk.Play){
+                pausedAt=t;
+                if(!preview)source.Pause();
+            }
+            if(Frozen && next==Desk.Play){
+                if(!preview){start=Time.time-pausedAt;source.UnPause();}
+                wasReady=false;
+            }
+            menu=next;ResetHold();aimArmed=false;tap=default;
+            Layout(t);
+        }
+        void Layout(float t){
+            int mask=0;
+            void Button(int id,float x,float y,float z=.565f,float scale=1){
+                mask|=1<<id;
+                var key=keys[id];key.localPosition=new V(x,eyeY+y,z);
+                key.localRotation=Quaternion.LookRotation(new V(x,y,z));
+                key.localScale=V.one*scale;
+            }
+            int message=-1;
+            if(menu==Desk.Home){
+                Button(3,-.1f,-.035f);Button(19,.1f,-.035f);
+                Button(17,-.1f,-.14f);Button(6,.1f,-.14f);
+            }else if(menu==Desk.Pause){
+                message=0;
+                Button(3,-.099f,-.081f);Button(5,.099f,-.081f);
+                if(Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Resume && Step!=Chapter.Confirm)Button(4,-.099f,-.176f);
+                Button(6,.099f,-.176f);
+            }else if(menu==Desk.Replay){
+                message=highlightTitle;
+                Button(14,-.21f,-.239f);Button(15,0,-.239f);Button(16,.21f,-.239f);
+            }else if(Frozen){
+                message=menu==Desk.Quit?(Isolated?1:2):menu==Desk.Restart?18:3;
+                Button(7,-.117f,-.13f);Button(menu==Desk.Quit?8:menu==Desk.Restart?18:9,.117f,-.13f);
+            }else{
+                Button(1,.302f,.094f,.56f,.87f);
+                if(Step==Chapter.Shell && t<TutorialAt)Button(2,-.302f,.094f,.56f,.87f);
+                else if(Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Guide && Step!=Chapter.Resume)
+                    Button(0,-.302f,.094f,.56f,.87f);
+                if(Step==Chapter.Hub){
+                    message=GardenMessage();
+                    Button(10,-.207f,-.258f);Button(11,0,-.258f);
+                    Button(completed?12:help?22:21,.207f,-.258f);
+                    if(completed)Button(17,-.303f,-.046f,.56f,.84f);
+                }
+                if(Step==Chapter.Result && bestFrameCount>1)Button(13,0,-.283f);
+            }
+            for(int i=0;i<keys.Length;i++)Show(keys[i],(mask&(1<<i))!=0);
+            Row(notes,message,ref note);
+            notes.localPosition=new V(0,eyeY+(menu==Desk.Play?.176f:menu==Desk.Replay?.31f:.064f),menu==Desk.Play?1.23f:.92f);
+            notes.localScale=V.one*(menu==Desk.Play?.98f:.80f);
+            if(Frozen){
+                Show(beast,false);Show(world,menu==Desk.Replay);
+                Show(garden,false);
+            }else if(answered>=0 && t-answered>=.48f)Show(world,true);
+        }
+        int KeyAt(V point,float extra){
+            for(int i=0;i<keys.Length;i++){
+                var k=keys[i];if(!k.gameObject.activeSelf)continue;
+                float scale=k.localScale.x;
+                if(InPad(k,point,.075f*scale,.032f*scale,.052f,extra))return KeyBase+i;
+            }
+            return -1;
+        }
+        int KeyAim(Pose head){
+            float best=6.6f;int id=-1;
+            for(int j=0;j<keys.Length;j++){
+                if(!keys[j].gameObject.activeSelf)continue;
+                float d=V.Angle(head.rotation*V.forward,keys[j].position-head.position);
+                if(d<best){best=d;id=j+KeyBase;}
+            }
+            return id;
+        }
+        void Back(float t){
+            if(Frozen){Key(menu==Desk.Replay?14:menu==Desk.Pause || menu==Desk.Home?3:7,t);return;}
+            switch(Step){
+                case Chapter.Fight:SetMenu(Desk.Abandon,t);break;
+                case Chapter.Hub:help=false;SetMenu(Desk.Home,t);break;
+                case Chapter.Confirm:State(Chapter.Resume,t);break;
+                case Chapter.Match:if(ladder)State(Chapter.League,t);else GoHome(t);break;
+                case Chapter.Result:GoHome(t);break;
+                case Chapter.League:case Chapter.Sanctum:GoHome(t);break;
+                default:SetMenu(Desk.Pause,t);break;
+            }
+        }
+        void GoHome(float t){
+            if(Step==Chapter.Fight){duel?.Dispose();SetTrack(0);}
+            if(waiting!=null){friend=waiting;waiting=null;}
+            if(teaching){teaching=false;State(Chapter.Guide,t);return;}
+            if(Step==Chapter.Guide){NewEgg(t);return;}
+            trial=ladder=false;enemy=null;State(Chapter.Hub,t);
+        }
+        void Key(int k,float t){
+            if(k==0){Back(t);return;}
+            switch(k){
+                case 1:SetMenu(Desk.Pause,t);return;
+                case 2:start=Time.time-TutorialAt;source.Stop();positioned=true;AlignStage();Seek(TutorialAt);break;
+                case 3:SetMenu(Desk.Play,t);break;
+                case 4:if(Step==Chapter.Fight){SetMenu(Desk.Abandon,t);break;}
+                    SetMenu(Desk.Play,t);GoHome(t);break;
+                case 5:AlignStage();SetMenu(Desk.Play,t);break;
+                case 6:SetMenu(Desk.Quit,t);break;
+                case 7:SetMenu(menu==Desk.Quit?Desk.Pause:Desk.Play,t);break;
+                case 8:if(menu==Desk.Quit && !preview){if(Step==Chapter.Hub)SaveLab(Step);Application.Quit();}break;
+                case 9:if(menu==Desk.Abandon){SetMenu(Desk.Play,t);GoHome(t);}break;
+                case 10:
+                    trial=true;ladder=teaching=false;enemy=Opponent(1);
+                    State(Chapter.Fight,t);break;
+                case 11:EnterMode(false,t);break;
+                case 12:if(completed)EnterMode(true,t);break;
+                case 13:OpenReplay(t);break;
+                case 14:CloseReplay(t);break;
+                case 15:replayYaw+=70;break;
+                case 16:scrubHold=replayTime=0;break;
+                case 17:SetMenu(Desk.Restart,t);break;
+                case 18:if(menu==Desk.Restart){SetMenu(Desk.Play,t);NewEgg(t);}break;
+                case 19:
+                    SetMenu(Desk.Play,t);waiting=friend;friend=Starter();trial=true;teaching=ladder=false;
+                    enemy=Opponent(1);State(Chapter.Fight,t);break;
+                case 21:case 22:help=!help;break;
+            }
+        }
+    }
+}

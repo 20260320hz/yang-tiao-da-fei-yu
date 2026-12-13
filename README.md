@@ -1,23 +1,17 @@
 # LumaReef · 余光海
 
-**近战体验版 · 2026-12-13。** 先看两只伙伴的脚、翅膀和尾巴，再看血条下方的体力。关键动作旁边出现文字解说和局部放大，最后给出胜负。教学、试战、练习和单机天梯共用这套规则。开场和培养中的星鲸不变。体验包 `Builds/Android/Practice-20261213-233741.apk` 跳过进度读取与写入，手势和声音正常启用。普通包保留存档功能。
+**追光培养 · 2026-12-14**　新流程不再选水道。打开 LumaReef，点「跳过序幕」或等 15 秒。触碰光卵，左侧跟小潮试战，右侧直接培育。已有进度的正式版可以续养。体验包以 Practice 命名，不读写正式进度。
 
-**头显试玩。** 打开 LumaReef，等开头约 15 秒，碰光卵，点左侧「跟小潮试战」。血条下是体力，近战消耗 11 或 16，远程消耗 36–50 并共享冷却。战后可重赛。关掉体验包后本次进度不保存。关闭 Unity 后在项目目录运行 `pwsh -NoProfile -File Tools/BuildShoal.ps1 -Practice` 重建体验包。去掉该参数才会构建普通包。
-
-**只看实战，不改进度。** 关闭该工程的 Unity 编辑器，在工程根目录运行 `pwsh -NoProfile -File Tools/PreviewOrgans.ps1`，打开 `Logs/Organs.mp4`。需要本机 Unity 6000.3.30f1、Python、NumPy、SciPy 和 FFmpeg。脚本会尝试从换边试战中寻找真实空中闪避，再拍两场指定身体组合的对战。只在电脑视频移动镜头和慢放。正式玩法仍会自动存档。
-
-**先玩一轮。** 开场约 15 秒，碰光卵后选「跟小潮试战」。青色是小潮，绯色是对手。两边按各自的节奏观察和出手，能闪、能打空、也会相撞。结算选「领取胚胎」。有培养存档时先选继续，想重玩才选重新开始并二次确认。
-
-- 在左边自由塑形，点按或横拖大小卡片，按中间依次换六个部位。中间的技能工坊可以改变每类招式的起手方向、节奏与收招，左边循环，右边保存到下一项。
-- 在右边培养舱选样本，处理遭遇。看清环的方向，亮环对齐，红晶躲开。每段 18 次，六段破壳。可随时在段间试战。单机天梯打赢晋阶，练习场能换对手。战后从竞技场回实验室可再培养，最多九轮。
-- 用指尖、捏合或让头部正前方对准卡片约 1.55 秒。若本来就对准了，先移开再转回来。塑形、细调技能和覆盖确认只接受主动输入。中途退出后可从当前培养步骤继续，试游从该段起点重来。
-- 复测物理与存档运行下方 VerifyTides。需要关闭编辑器，快速检查可加 `-Quick`。当前为单机试玩，3,072 种可组合招式，每只最多携带 48 招，12 项候选属性里动态显示三项。实验室为星鲸形态，进场变为基因驱动的组合形态。未接线上榜单。
+- 用指尖引导白色光圈追逐金色光种。贴地走有利于长甲，抬高手让它跳起来能发展翅膀。中间高度的追逐会积累脉冲。看前沿六颗珠子和上方三项变化。暂停时不会生长。
+- 下方「立即试战」可以随时开打。也能选对手，六次蜕变后可以进单机天梯。结算点「精彩回放」，可以转动视角或重播。回到培养台继续。
+- 左侧返回，右侧暂停，点按或朝向按钮捏合。普通卡片仍支持停留。退出、放弃比赛或重新培育需要再确认。退出体验包会丢失本次进度。
+- 运行 `Tools/VerifyTides.ps1` 检查物理、体力和快照，可加 `-Quick`。3,072 套配方，每只最多携带 48 招。未接线上排名。
 
 ## 在电脑上看
 
-Unity Hub 打开本工程，用 Unity 6000.3.30f1 播放 `Assets/Scenes/FirstLight.unity`。点一下 Game 视图获得焦点。光卵出现后按一次空格。选项出现时按 1 选左、2 选右、3 选中间，试游可用方向键左、上、右，也可用鼠标点选。PICO Spatial Adapter 使用 Unconstrained 全空间模式，头部朝向由玩家控制。
+Unity Hub 打开本工程，用 Unity 6000.3.30f1 播放 `Assets/Scenes/FirstLight.unity`。点一下 Game 视图获得焦点。光卵出现后按一次空格。选项出现时按 1 选左、2 选右、3 选中间，在培养台按住鼠标左键移动引导光圈，T 试战，P 暂停，Esc 返回。PICO Spatial Adapter 使用 Unconstrained 全空间模式，头部朝向由玩家控制。
 
-主文档库打开 `artifacts/step-7/PhysX-Duel.mp4` 看两场战斗，或打开旧版 `artifacts/step-7/Forum.mp4` 看 Unity 脚本演示（六段试游跳时，结尾有天梯）。单看电影剪辑选 `Crest.mp4`，这个版本有独立镜头和人物插画。两版有相同配乐、主角、守护兽和 Logo。头显保留实时立体空间和自由转头。
+主文档库打开 `artifacts/step-7/Garden-Duel.mp4` 看 44 秒培养与对战，`Garden-Full.mp4` 含引导与首次战斗。
 
 ## 打包和复测
 
@@ -25,7 +19,7 @@ Unity Hub 打开本工程，用 Unity 6000.3.30f1 播放 `Assets/Scenes/FirstLig
 
 ```powershell
 pwsh -NoProfile -File Tools/VerifyTides.ps1
-pwsh -NoProfile -File Tools/BuildShoal.ps1 -Capture
+pwsh -NoProfile -File Tools/BuildShoal.ps1 -Practice -Capture
 pwsh -NoProfile -File Tools/PreviewPrelude.ps1 -EncodeOnly
 ```
 
@@ -40,19 +34,19 @@ pico-cli device list --format json
 模拟器在线时，核对列表中的模拟器编号，替换下面的示例文件名和编号。脚本会比对构建时记录的哈希和设备类型。
 
 ```powershell
-pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Builds/Android/Shoal-实际时间戳.apk'
+pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Builds/Android/Practice-实际时间戳.apk'
 ```
 
 应用名 LumaReef，包名 `com.reefworkshop.lumareef`。头显安装将更新同包名应用并切换到独占空间，先确认设备和时机。进入系统菜单后若画面停住，回到应用再试。开发包的性能不代表发布版。
 
-验证导出的文字需要对构建出的实际 APK 运行 `python Tools/CheckSpatialLabels.py Builds/Android/Shoal-实际时间戳.apk`。预期检查 9 组 280 个文字面片的材质与纹理坐标。还要在模拟器的自由塑形页面核对「身体长度」下方的第一项为「冲刺速度」，技能工坊的起手说明和选中卡片相符，试游能看到段数。这个检查不会启动设备。
+用 `python Tools/CheckSpatialLabels.py Builds/Android/Practice-实际时间戳.apk` 检查 11 组 324 个文字面片。再用模拟器检查按键、回放和暂停的实际位置。
 
 ## 游戏源码和复现
 
 - `Assets/Editor/ForumMaker.cs` 与 `AnatomyMaker.cs` 烘焙斗兽场和部件。修改解说后先运行 `python Tools/Calls.py` 生成文字图集（Pillow、微软雅黑），再让 Unity 导入。每方 16 条的行序对应 `MatchDispatch.cs`。
 - `Assets/Reef/Anatomy.cs` 决定身体结构，`OrganDynamics.cs` 管刚体关节、触地、翼力和尾部，`AnatomyChecks.cs` 检查负载、换腿、换边和胜负。`Assets/Reef/PhysXArena.cs` 在独立 Unity 物理场景中使用 PhysX 刚体、复合碰撞体、接触冲量和球形查询。`CurrentPhysics.cs` 只留步态、场地尺寸和招式节奏。`GroundView.cs` 根据脚掌反求膝盖并更新场上姿态。`Assets/Editor/VerifyArena.cs` 和 `CurrentChecks.cs` 检查斜坡、偏撞、越界、起手、步态、存档及技能，输出 `Logs/PhysXChecks.log`。`Assets/Editor/VerifyTouchPaths.cs` 另查实际场景中的脚和小腿。
 
-- 培养流程、存档和天梯在 `Assets/Reef/Nursery.cs`，试游在 `CurrentRun.cs`，招式与克制在 `TideArts.cs`，三维运动和碰撞在 `PhysXArena.cs`。外观与战斗反馈看 `ResonanceView.cs`，场景烘焙看 `Assets/Editor/ResonanceMaker.cs`。
+- 培养流程、存档和天梯在 `Assets/Reef/Nursery.cs`，培养在 `TideGarden.cs`、导航在 `GardenControls.cs`、回放在 `GardenReplay.cs`，招式与克制在 `TideArts.cs`，三维运动和碰撞在 `PhysXArena.cs`。外观与战斗反馈看 `ResonanceView.cs`，场景烘焙看 `Assets/Editor/ResonanceMaker.cs`。
 
 - `Assets/Reef/FirstLight.cs` 处理开场，`TouchPaths.cs` 统一处理轻触、捏合与停留，`Passage.cs` 控制孵化、培育、挑战和结算，`Genome.cs` 写入 48 字节 v2 快照、兼容读 32 字节 v1，`TideDuel.cs` 每秒推进 60 步，双方自主判断距离与来袭方向，按三维轨迹判断脉冲或冲刺是否命中，至多 32 秒。预设与离线快照均在本地结算，未接线上服务。
 - 最高连胜刷新时写入应用数据目录 `best.pt`。要让另一份存档挑战它，复制为对方应用数据目录的 `challenger.pt`，重新开始，选择“外来回声”。同版本须通过校验和及属性检查。普通的游戏测试不需要这个文件。

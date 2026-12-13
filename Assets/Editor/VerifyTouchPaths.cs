@@ -107,38 +107,43 @@ public static class VerifyTouchPaths
         }
         Pick(0,FirstLight.Chapter.Fight);Wait(35);CheckStep(FirstLight.Chapter.Result);
         Pick(0,FirstLight.Chapter.Hub);
-        Pick(0,FirstLight.Chapter.Sculpt);
-        for(int k=0;k<6;k++){
-            Pick(1,FirstLight.Chapter.Sculpt);
-            Pick(2,k<5?FirstLight.Chapter.Sculpt:FirstLight.Chapter.Hub);
+        void Command(int key){
+            type.GetMethod("Key",flags).Invoke(c,new object[]{key,now});
+            Wait(.08f);
         }
-        Pick(2,FirstLight.Chapter.Forge);Pick(0,FirstLight.Chapter.Forge);
-        Pick(1,FirstLight.Chapter.Tune);
-        for(int k=0;k<3;k++){
-            Pick(0,FirstLight.Chapter.Tune);
-            Pick(1,k<2?FirstLight.Chapter.Tune:FirstLight.Chapter.Forge);
+        void Light(float x,float y)=>type.GetMethod("GuideLight",flags).Invoke(c,new object[]{x,y,true});
+        var deck=c.transform.Find("TideDesk");
+        void KeyVisible(int key){
+            var obj=deck.Find("Key"+key);
+            Require(obj.gameObject.activeInHierarchy && Call("Contact",obj.position,0f)==10+key,"Missing key "+key);
         }
-        Pick(2,FirstLight.Chapter.Hub);
-        for(int n=0;n<FirstLight.HatchRounds;n++){
-            Pick(1,FirstLight.Chapter.Feed);
-            RoundTrip(FirstLight.Chapter.Feed);
-            Pick(n%2,FirstLight.Chapter.Change);Wait(1.25f);
-            CheckStep(FirstLight.Chapter.Event);
-            Pick(n%2,FirstLight.Chapter.Course);
-            RoundTrip(FirstLight.Chapter.Course);
-            for(int j=0;j<18;j++){
-                Pick(j%3,FirstLight.Chapter.Course);
-                for(int tick=0;tick<61;tick++)Wait(.054f);
-            }
-            Wait(1);CheckStep(FirstLight.Chapter.Debrief);
-            RoundTrip(FirstLight.Chapter.Debrief);
-            if(n==1){
-                Pick(2,FirstLight.Chapter.Fight);Wait(35);CheckStep(FirstLight.Chapter.Result);
-                Pick(0,FirstLight.Chapter.Debrief);
-            }
-            Pick(1,FirstLight.Chapter.Hub);
+        KeyVisible(10);KeyVisible(11);KeyVisible(1);
+        RoundTrip(FirstLight.Chapter.Hub);
+        Command(1);KeyVisible(3);KeyVisible(6);
+        Command(6);KeyVisible(8);Command(7);Command(3);
+        Command(10);CheckStep(FirstLight.Chapter.Fight);Wait(.6f);
+        var spar=(TideDuel)type.GetField("duel",flags).GetValue(c);
+        Command(1);int tick=spar.Frames;Wait(10);
+        Require(tick==spar.Frames,"Pause advanced physics");
+        now-=10.16f;
+        Command(3);Command(0);KeyVisible(9);Command(9);
+        CheckStep(FirstLight.Chapter.Hub);
+        for(int f=0;f<11500 && c.Trial<6;f++){
+            Light(.372f*Mathf.Sin(f*.08f),.202f+.173f*Mathf.Cos(.052f*f));
+            Wait(.08f);
+            if(f==400)RoundTrip(FirstLight.Chapter.Hub);
         }
-        Pick(1,FirstLight.Chapter.League);
+        Require(c.Trial==6 && c.Cards==0,"No metamorphosis");
+        KeyVisible(12);
+        Command(10);CheckStep(FirstLight.Chapter.Fight);
+        for(int f=0;f<750 && c.Step==FirstLight.Chapter.Fight;f++)Wait(.05f);
+        CheckStep(FirstLight.Chapter.Result);KeyVisible(13);
+        Command(13);KeyVisible(15);Command(15);Command(14);
+        Pick(0,FirstLight.Chapter.Hub);
+        Command(11);CheckStep(FirstLight.Chapter.Match);
+        Command(0);CheckStep(FirstLight.Chapter.Hub);
+        Command(12);CheckStep(FirstLight.Chapter.Match);
+        Pick(2,FirstLight.Chapter.League);
         Pick(0,FirstLight.Chapter.Match);
         for(int k=0;k<8;k++)Pick(1,FirstLight.Chapter.Match);
         Pick(2,FirstLight.Chapter.League);Pick(1,FirstLight.Chapter.Match);
@@ -171,7 +176,7 @@ public static class VerifyTouchPaths
         }
         Wait(35);Require(c.Step==FirstLight.Chapter.Result,"Battle");
         Pick(0,FirstLight.Chapter.Hub);
-        Debug.Log("[TouchCheck] PASS: seated/standing egg height, shell, tap, held contact, edge, dwell, cards, tutorial, morph, tuning, six courses, save/resume, sparring, ladder and foot contact");
+        Debug.Log("[TouchCheck] PASS: seated/standing egg height, shell, tap, held contact, edge, dwell, cards, tutorial, pause, quit cancel, six garden molts, save/resume, practice, replay, ladder and foot contact");
     }
     public static void Check(){
         string path="Assets/Scenes/FirstLight.unity";

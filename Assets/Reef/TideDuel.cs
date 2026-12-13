@@ -39,7 +39,8 @@ namespace Luma
             public float Mass=>.87f+.0041f*gene.shell+.00081f*gene.width+.13f*Build;
             public Random brain;
             public int rethink,plans,rangedReady;
-            public float Bias=>gene.Boldness-.24f*Build;
+            // A learned habit biases only decisions. Cooldowns, cost and contact stay authoritative.
+            public float Bias=>gene.Boldness-.24f*Build+((gene.gifts&4)!=0?.16f:0)-((gene.gifts&16)!=0?.13f:0);
             public float Roll()=>(float)brain.NextDouble();
             public float prep,strokeAge,span,force,mute;
             public V shift,stroke;
@@ -237,7 +238,7 @@ namespace Luma
             // A light build can exploit a visible wind-up; a loaded body keeps its footing.
             if(me.grounded && me.defence<=0 && me.stamina>38 && me.wingRest<=0 &&
                other.wind>.09f && other.wind<.29f && other.kind==Form.Rush && dist<1.95f &&
-               me.anatomy.Lift>me.anatomy.totalMass*11.2f && me.Roll()<.68f && me.BeginFlap()){
+               me.anatomy.Lift>me.anatomy.totalMass*11.2f && me.Roll()<((g.gifts&1)!=0?.86f:.68f) && me.BeginFlap()){
                 me.defence=1.3f;me.intent=Intent.Evade;me.evades++;
                 return;
             }
@@ -246,7 +247,7 @@ namespace Luma
                 V across=Lateral(toward);
                 bool boxed=Min((me.pos+across*.72f).Length(),(me.pos-across*.72f).Length())>
                     CurrentPhysics.RingRadius-g.Radius-.03f;
-                bool armoured=g.Has(2) && g.shell>g.lift*.78f || me.Roll()<.23f+.2f*me.Build;
+                bool armoured=(g.gifts&16)!=0 && me.Roll()<.73f || g.Has(2) && g.shell>g.lift*.78f || me.Roll()<.23f+.2f*me.Build;
                 bool brace=boxed || me.chill>0 || (!line && (armoured && me.blocks<=me.evades+1 ||
                     rush && dist<1.12f || me.evades>me.blocks+1));
                 if(brace || me.stamina<13){

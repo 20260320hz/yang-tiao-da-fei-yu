@@ -21,12 +21,15 @@ def check(apk):
               'Answer0': (48, 60), 'Answer1': (48, 60),
               'Lesson': (72, 124), 'Selected': (0, 48),
               **{f'Metric{i}': (60, 72) for i in range(3)}}
+    if any(node.get('name') == 'TideDesk' for node in nodes):
+        groups.update(TideDesk=(0, 24), Notes=(0, 20))
     count = 0
     for key, bounds in groups.items():
         parent = next(node for node in nodes if node.get('name') == key)
         labels = {nodes[j]['name']: nodes[j] for j in parent['children']}
         for num in range(*bounds):
-            node = labels[f'Tag{num}']
+            prefix = 'Key' if key == 'TideDesk' else 'Tag'
+            node = labels[f'{prefix}{num}']
             primitive = scene['meshes'][node['mesh']]['primitives'][0]
             mat = scene['materials'][primitive['material']]['name']
             target = 'SkillType' if num < 60 else 'GrowthType'
@@ -38,8 +41,14 @@ def check(apk):
                 raise ValueError(f'{key} {num}: unexpected attribute')
             uv = [struct.unpack_from('<ff', buf, offset+i*view.get('byteStride', 8)) for i in range(4)]
             left, top = cell % 4 * 512, cell // 4 * 128 + 32
+            width, height = 512, 64
+            if key in ('TideDesk', 'Notes'):
+                target = 'Garden'
+                width, height = (512 if key == 'TideDesk' else 1024), 128
+                n = 2048 // width
+                left, top = num % n * width, num // n * height + (768 if key == 'Notes' else 0)
             corners = {(round(u*2048)-left, round(v*2048)-top) for u, v in uv}
-            if mat != target or corners != {(2, 2), (510, 2), (2, 62), (510, 62)}:
+            if mat != target or corners != {(x, y) for x in (2, width-2) for y in (2, height-2)}:
                 raise ValueError(f'{key} {num}: unexpected texture {mat} or cell {corners}')
             count += 1
     print(f'Checked {count} spatial labels across {len(groups)} scene groups.')

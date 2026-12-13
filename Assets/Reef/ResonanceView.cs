@@ -36,7 +36,7 @@ namespace Luma
             switch(Step){
                 case Chapter.Change:line=72+learned;break;
                 case Chapter.Course:line=118+challenge;break;
-                case Chapter.Hub:if(friend.Mass>0)line=78+TideArts.Level(friend);break;
+                case Chapter.Hub:break;
                 case Chapter.Debrief:
                     line=encounter==0?((friend.gifts&32)!=0?98:99):
                         encounter==4?((friend.gifts&1)!=0?100:101):
@@ -73,6 +73,7 @@ namespace Luma
             attribute[11]=g.arch/255f;
             for(int j=0;j<12;j++){
                 priority[j]=Abs(attribute[j]-prevValue[j])*2+attribute[j]*.23f;
+                if(Step==Chapter.Hub && afterGlow>0 && (j==(reaction==9?8:reaction==10?9:6)))priority[j]+=4;
                 if(Step==Chapter.Sculpt && j==ShapeMetric[parameter])priority[j]+=5;
                 if(Step==Chapter.Course && (j==0 || j==2 || j==1))priority[j]+=1;
                 if((j==0 && g.Has(1)) || (j==9 && g.Has(2)) || (j==6 && g.Has(4)))priority[j]+=.53f;
@@ -102,13 +103,14 @@ namespace Luma
             selected.localPosition=new V(0,eyeY+.41f,1.94f);
             selected.localScale=V.one*1.4f;
             ranks.localPosition=new V(-.56f,eyeY+.61f,1.94f);
+            bool nursery=Step==Chapter.Hub;
             for(int k=0;k<3;k++){
                 Show(metric[k],detail);
                 if(!detail)continue;
-                metric[k].localPosition=new V((k-1)*.45f,eyeY+.417f,1.93f);
+                metric[k].localPosition=new V((k-1)*.45f,eyeY+(nursery?.528f:.417f),1.93f);
                 metric[k].localScale=V.one*.837f;
                 var fill=gauges.GetChild(k*2);var rail=gauges.GetChild(k*2+1);
-                rail.localPosition=new V((k-1)*.457f-.16f,eyeY+.36f,1.95f);
+                rail.localPosition=new V((k-1)*.457f-.16f,eyeY+(nursery?.47f:.36f),1.95f);
                 rail.localScale=new V(.317f,.026f,.009f);
                 fill.localPosition=rail.localPosition-V.forward*.009f;
             }

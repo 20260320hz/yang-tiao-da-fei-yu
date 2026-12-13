@@ -15,7 +15,10 @@ namespace Luma
         readonly int[] announced=new int[2];
         void Call(int side,Cue moment,int priority){
             if(moment==Cue.FlyBy)confirmedFlyBy++;
+            // Keep ordinary exchanges quiet. Let the sound and body movement carry them.
+            if(moment==Cue.Ranged || moment==Cue.Sweep || moment==Cue.Limb)return;
             float age=Time-called;
+            if(priority<8 && cue!=Cue.Open && age<3.65f)return;
             if(priority<10 && ((age<.97f && priority<8 && cue!=Cue.Open) || (priority<=importance && age<1.53f) ||
                 (cue==moment && side==speaker && age<2.4f)))return;
             cue=moment;speaker=side;called=Time;importance=priority;cueCount++;

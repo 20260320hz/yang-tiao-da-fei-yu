@@ -13,9 +13,10 @@ namespace Luma
             public Transform[] legs=new Transform[Anatomy.MaxSupports],wheels=new Transform[Anatomy.MaxSupports],
                 faces=new Transform[Anatomy.MaxHeads],eyes=new Transform[Anatomy.MaxHeads],
                 wings=new Transform[Anatomy.MaxWings],belly=new Transform[3],links=new Transform[Anatomy.MaxHeads+Anatomy.MaxTails];
-            public Transform bar,bed;
+            public Transform bar,bed,armor,tailFan;
             public Sockets(Transform rig){
                 var node=rig.Find("Anatomy");
+                armor=node.Find("Carapace");tailFan=node.Find("PulseFan");
                 bar=node.Find("Stamina");bed=node.Find("Capacity");
                 for(int j=0;j<legs.Length;j++){
                     legs[j]=(j<4?rig:node).Find("Leg"+j);wheels[j]=node.Find("Wheel"+j);
@@ -43,11 +44,11 @@ namespace Luma
             if(v.sqrMagnitude>.000001f)part.localRotation=Quaternion.FromToRotation(V.up,v.normalized);
             part.localScale=new V(1,v.magnitude,1);
         }
-        void PoseRunner(int i,TideDuel.Swimmer u,float t,float fade){
-            var rig=runners[i];
+        void PoseRunner(int i,TideDuel.Swimmer u,float t,float fade,bool nursery=false){
+            var rig=nursery?cub:runners[i];
             Show(rig,fade>.01f);
             if(fade<=.01f)return;
-            var g=u.gene;var a=u.anatomy;var slots=sockets[i];
+            var g=u.gene;var a=u.anatomy;var slots=nursery?cubSockets:sockets[i];
             var f=ToScene(u.face);
             var yaw=Quaternion.LookRotation(f,V.up);
             var floor=ToScene(u.pos);
@@ -103,11 +104,22 @@ namespace Luma
                     side*Clamp(Atan2(d.y,Abs(d.x))*Rad2Deg,-48,66));
                 fan.localScale=V.one*part.scale;
             }
+            Show(slots.armor,g.shell>=12);
+            if(g.shell>=12){
+                slots.armor.localPosition=p;slots.armor.localRotation=rot;
+                slots.armor.localScale=new V(u.Width,1,u.Length)*(.91f+.0026f*g.shell);
+            }
+            Show(slots.tailFan,g.pulse>=15 && a.tails>0);
+            if(slots.tailFan.gameObject.activeSelf){
+                slots.tailFan.localPosition=plume.localPosition;
+                slots.tailFan.localRotation=rot*Quaternion.Euler(0,22*Sin(6*t),0);
+                slots.tailFan.localScale=V.one*(.68f+.005f*g.pulse+.108f*Sin(t*11));
+            }
             var shade=rig.GetChild(4);
             shade.localPosition=new V(floor.x,.004f,floor.z);shade.localRotation=yaw;
             shade.localScale=new V(.348f*u.Width,1,.586f*u.Length)*Clamp(1-floor.y*.6f,.44f,1);
             var dust=rig.GetChild(5);
-            if(footCount[i]!=a.steps){
+            if(!nursery && footCount[i]!=a.steps){
                 footCount[i]=a.steps;
                 if(u.grounded && (u.vel.LengthSquared()>3.5f || hurt>.1f || push>.2f)){
                     stamped[i]=t;
@@ -148,6 +160,7 @@ namespace Luma
                 print.localPosition=new V(foot.x,.006f,foot.z);
                 print.localScale=new V(.124f,1,.153f)*Clamp01(1-8*foot.y);print.localRotation=yaw;
             }
+            if(nursery){Show(slots.bar,false);Show(slots.bed,false);Show(dust,false);return;}
             // Thin gold gauge below HP. Coordinates are relative to the arena root.
             const float plane=1.12f,scale=plane/2.75f;
             float dir=i==0?-1:1;

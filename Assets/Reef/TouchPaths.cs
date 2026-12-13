@@ -80,6 +80,10 @@ namespace Luma
         }
         void OnApplicationPause(bool paused){
             if(!paused)return;
+            if(begun && !preview && !Frozen && (Step==Chapter.Fight || Step==Chapter.Hub)){
+                if(Step==Chapter.Hub)SaveLab(Step);
+                SetMenu(Desk.Pause,Time.time-start);
+            }
             postureTime=0;
             if(Step==Chapter.Shell)positioned=false;
             leftTip.Lost();rightTip.Lost();tap=default;wasReady=false;
@@ -89,10 +93,13 @@ namespace Luma
             hover=-1;held=0;
             if(meter)Show(meter,false);
         }
-        bool CanInteract()=>Step==Chapter.Shell || buttons>0;
+        bool CanInteract()=>!Frozen && (Step==Chapter.Shell || buttons>0);
 
         int Pick(Transform target){
             if(!target)return -1;
+            for(int j=0;j<keys.Length;j++)
+                if(keys[j].gameObject.activeSelf && target==keys[j])return j+KeyBase;
+            if(!CanInteract())return -1;
             if(Step==Chapter.Shell)
                 return target.IsChildOf(seed) || target.IsChildOf(hint)?0:-1;
             for(int i=0;i<buttons;i++)
@@ -101,6 +108,8 @@ namespace Luma
         }
         // All distances here are metres in the same scene space as GetHMDPose.
         int Contact(V tip,float extra){
+            int key=KeyAt(tip,extra);
+            if(key>=0 || !CanInteract())return key;
             if(Step==Chapter.Shell){
                 float r=.25f*seed.lossyScale.x+.022f+extra;
                 if((tip-seed.position).sqrMagnitude<r*r)return 0;
@@ -115,6 +124,8 @@ namespace Luma
             return Mathf.Abs(p.x)<x+extra && Mathf.Abs(p.y)<y+extra && Mathf.Abs(p.z)<z+extra;
         }
         int Aim(Pose head,bool pinch){
+            int key=pinch?KeyAim(head):-1;
+            if(key>=0 || !CanInteract())return key;
             V direction=head.rotation*V.forward;
             if(Step==Chapter.Shell){
                 if(pinch && V.Angle(direction,seed.position-head.position)<33)return 0;
@@ -148,6 +159,12 @@ namespace Luma
                 finger.Lost();return -1;
             }
             int near=Contact(tip.position,0);
+            if(near<0 && menu==Desk.Replay)Scrub(transform.InverseTransformPoint(tip.position));
+            if(near<0 && !Frozen && Step==Chapter.Hub){
+                var p=transform.InverseTransformPoint(tip.position);
+                if(p.z>.17f && p.z<1.3f && Mathf.Abs(p.x)<.57f)
+                    GuideLight(p.x*1.15f,(p.y-eyeY+.38f)*.98f);
+            }
             float gap=hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out var thumb)
                 ? V.Distance(thumb.position,tip.position):-1;
             return finger.Sample(gap,near,aim,Contact(tip.position,.038f)<0);
@@ -196,7 +213,12 @@ namespace Luma
                 bool end=touch.phase==Phase.Ended || s.phase==Phase.Ended;
                 int target=Pick(s.targetObject?s.targetObject.transform:null);
                 int point=s.currentPosition.sqrMagnitude>.0001f?Contact(s.currentPosition,.014f):-1;
-                if(Step==Chapter.Shell){
+                if(menu==Desk.Replay && point<0 && !cancel)Scrub(transform.InverseTransformPoint(s.currentPosition));
+                if(!Frozen && Step==Chapter.Hub && point<0 && !cancel && s.currentPosition.sqrMagnitude>.001f){
+                    var p=transform.InverseTransformPoint(s.currentPosition);
+                    GuideLight(p.x,p.y-eyeY+.32f);
+                }
+                if(Step==Chapter.Shell && !Frozen && target<KeyBase && point<KeyBase){
                     if(cancel || touch.time-touch.startTime>.28)continue;
                     if(target==0 || point==0 || (aim==0 && !s.targetObject && s.phase==Phase.Began))return 0;
                     continue;
@@ -233,6 +255,10 @@ namespace Luma
 #if UNITY_EDITOR
             var kb=Keyboard.current;
             if(kb!=null){
+                if(kb.escapeKey.wasPressedThisFrame)return KeyBase;
+                if(kb.pKey.wasPressedThisFrame && keys[1].gameObject.activeSelf)return KeyBase+1;
+                if(kb.tKey.wasPressedThisFrame && keys[10].gameObject.activeSelf)return KeyBase+10;
+                if(kb.spaceKey.wasPressedThisFrame && keys[2].gameObject.activeSelf)return KeyBase+2;
                 if(kb.spaceKey.wasPressedThisFrame || kb.digit1Key.wasPressedThisFrame)return 0;
                 if(kb.digit2Key.wasPressedThisFrame && buttons>=2)return 1;
                 if(kb.digit3Key.wasPressedThisFrame && buttons==3)return 2;
@@ -242,6 +268,13 @@ namespace Luma
                     if(kb.upArrowKey.wasPressedThisFrame)return 2;
                 }
             }
+            if(Mouse.current!=null && Step==Chapter.Hub && !Frozen && Mouse.current.leftButton.isPressed){
+                Ray ray=Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
+                var plane=new Plane(transform.forward,garden.position);
+                if(plane.Raycast(ray,out float d)){
+                    V p=garden.InverseTransformPoint(ray.GetPoint(d));GuideLight(p.x,p.y);
+                }
+            }
             if(Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame &&
                 Physics.Raycast(Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue()),out var hit))
                 return Pick(hit.transform);
@@ -249,24 +282,30 @@ namespace Luma
             return -1;
         }
         void ReadControls(float t){
-            if(t<TutorialAt || !CanInteract()){
-                if(wasReady){ResetHold();wasReady=false;leftTip.Lost();rightTip.Lost();tap=default;}
-                return;
-            }
             var head=Head();
-            int aim=Aim(head,false);
+            int aim=t<TutorialAt?-1:Aim(head,false);
             if(!wasReady || Step!=inputPage){
                 ResetHold();aimArmed=aim<0;inputPage=Step;wasReady=true;
                 leftTip.Lost();rightTip.Lost();tap=default;
             }
             int pointer=Aim(head,true);
+            if(Step==Chapter.Hub && !Frozen && Time.unscaledTime-lastHand>.55f && pointer<0){
+                var gaze=transform.InverseTransformDirection(head.rotation*V.forward);
+                if(gaze.z>.65f)GuideLight(gaze.x/gaze.z*1.34f,.34f+gaze.y/gaze.z*1.35f,false);
+            }
             int direct=Hands(pointer);
             int native=Spatial(pointer);
             int press=Desktop();
             if(tap.active){ResetHold();return;}
-            int dwell=Step==Chapter.Sculpt || Step==Chapter.Tune || Step==Chapter.Confirm ?-1:Hold(aim,Time.unscaledDeltaTime);
+            int dwell=Frozen || Step==Chapter.Sculpt || Step==Chapter.Tune || Step==Chapter.Confirm ?-1:Hold(aim,Time.unscaledDeltaTime);
             int choice=native>=0?native:direct>=0?direct:press>=0?press:dwell;
-            if(choice<0 || t-touched<.42f)return;
+            if(choice<0 || Time.unscaledTime-lastKey<.44f)return;
+            if(choice>=KeyBase){
+                int k=choice-KeyBase;
+                if(!keys[k].gameObject.activeSelf && k!=0)return;
+                lastKey=Time.unscaledTime;Key(k,t);tap=default;ResetHold();aimArmed=false;return;
+            }
+            if(Frozen || t<TutorialAt || t-touched<.42f)return;
             string kind=native>=0?"spatial":direct>=0?"hand":press>=0?"desktop":"head";
             Debug.Log($"[Crest] {Step} input {kind} side {choice}");
             Choose(choice,t);
