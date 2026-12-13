@@ -250,7 +250,7 @@ namespace Luma {
                         Debug.Log($"[Hunt] caught seed {prey} habit {mode} at {h.time:F2}");
 #endif
                     }
-                    FeedVisitor();LearnFromHunt(mode);
+                    FeedVisitor(mode);LearnFromHunt(mode);
                     h.work+=combo?.19f:.083f;
                     int sound=chain>=3?2:5;
                     source.PlayOneShot(music[sound],.48f);

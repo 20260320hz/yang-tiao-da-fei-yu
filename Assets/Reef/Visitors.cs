@@ -78,8 +78,15 @@ namespace Luma {
             starboard.localRotation=Quaternion.Euler(0,0,-beat);
             pennant.localRotation=Quaternion.Euler(10*Cos(s*4),23*Sin(3*s),0);
         }
-        void FeedVisitor(){
-            if(habitat.visitor==4 && habitat.visitClock>=1.25f)habitat.progress++;
+        // The second visit uses vertical movement as well as horizontal movement.
+        // Keep the same four rewards. A repeated rescue never stacks new passives.
+        static bool Encore(Habitat h)=>h.arrivals>4;
+        void FeedVisitor(int mode){
+            var h=habitat;
+            if(h.visitor!=4 || h.visitClock<1.25f)return;
+            if(!Encore(h)){h.progress++;return;}
+            if(mode<2)h.marks|=1<<mode;
+            h.progress=h.marks==3?2:h.marks==0?0:1;
         }
         void VisitorStep(float dt){
             var h=habitat;
@@ -107,6 +114,7 @@ namespace Luma {
             }
             Show(visitors,true);
             int k=h.visitor;
+            bool encore=Encore(h);
             h.visitClock+=dt;
             float s=h.visitClock,limit=VisitLength(k),d=h.companionSide;
             bool guiding=leadStar>=0 || interest>0;
@@ -124,7 +132,7 @@ namespace Luma {
             // comes close enough to follow, without ever moving the head camera.
             if(k==1 || k==4){
                 float opening=SmoothStep(0,1,s/2.45f);
-                float x=k==1?Route(s,d):d*.28f*Cos(s*.84f);
+                float x=k==1?(encore?.106f*Sin(1.49f*s):Route(s,d)):d*.28f*Cos(s*.84f);
                 float bank=.038f*Sin(s*2.24f);
                 V p=new V(x*.81f,.326f+bank*.54f,-.099f);
                 float approach=1-opening;
@@ -132,11 +140,16 @@ namespace Luma {
                 drifter.localScale=V.one*(.438f+1.24f*approach)*(k==1?1:.91f);
                 drifter.localRotation=Quaternion.Euler(14-11*Cos(1.7f*s),180+d*(18-22*Sin(s*.87f)),11*Sin(1.9f*s));
                 Wingbeat(s);
-                moonGate.localPosition=new V(x,.115f,.119f);
+                moonGate.localPosition=new V(x,encore && k==1?.294f:.115f,.119f);
                 moonGate.localScale=V.one*(k==1?.79f:.42f);
                 moonGate.localRotation=Quaternion.Euler(0,0,s*66);
-                if(k==1 && s>1.7f && Abs(petPos.x-x)<.145f && h.stimulus)h.followed+=dt;
-                if(k==1)h.progress=Min(2,(int)(h.followed/1.7f));
+                if(k==1){
+                    if(s>1.7f && Abs(petPos.x-x)<.152f && h.stimulus){
+                        if(encore && petPos.y>.153f)h.progress=2;
+                        else h.followed+=dt;
+                    }
+                    if(!encore)h.progress=Min(2,(int)(h.followed/1.7f));
+                }
                 done=h.progress>=2;
                 V start=drifter.localPosition;
                 V end=petPos+V.up*.122f;
@@ -149,7 +162,8 @@ namespace Luma {
             }else if(k==2){
                 // Two telegraphed landings. Escape laterally or vault the ring.
                 float beat=Repeat(s,4.9f);
-                if(beat<1.25f)h.targetX=petPos.x;
+                if(encore)h.targetX=(s<4.9f?d:-d)*.171f;
+                else if(beat<1.25f)h.targetX=petPos.x;
                 V p=new V(h.targetX,.012f,.025f);
                 cage.localPosition=p;
                 cage.localRotation=Quaternion.Euler(0,s*153,0);
@@ -161,15 +175,19 @@ namespace Luma {
                 int bit=s<4.9f?1:2;
                 if(beat>=4.04f && (h.marks&bit)==0){
                     h.marks|=bit;
-                    if(Abs(petPos.x-h.targetX)>.178f || petPos.y>.118f)h.progress++;
+                    bool clear=encore?petPos.x*Sign(h.targetX)<-.056f:
+                        Abs(petPos.x-h.targetX)>.178f || petPos.y>.118f;
+                    if(clear)h.progress++;
                     if(!preview)Play(2);
                 }
                 done=h.progress>=2;
             }else{
                 for(int j=0;j<3;j++){
                     float x=LanternX(j);
-                    torches[j].localPosition=new V(x,.002f,-.112f);
-                    if(h.stimulus && s>1 && Abs(x-petPos.x)<.085f && petPos.y<.077f && (h.marks&(1<<j))==0){
+                    bool high=encore && j==1;
+                    torches[j].localPosition=new V(x,high?.251f:.002f,-.112f);
+                    bool reach=high?petPos.y>.125f:petPos.y<.094f;
+                    if(h.stimulus && s>1 && Abs(x-petPos.x)<(high?.122f:.097f) && reach && (h.marks&(1<<j))==0){
                         h.marks|=1<<j;h.progress++;
                         if(!preview)Play(5);
                     }
@@ -185,7 +203,7 @@ namespace Luma {
                 }
                 done=h.progress==3;
             }
-            visitorLine=20+2*(k-1)+(h.progress>0?1:0);
+            visitorLine=encore?12+k:20+2*(k-1)+(h.progress>0?1:0);
             if(done || closing)FinishVisit(done && h.stimulus);
         }
     }

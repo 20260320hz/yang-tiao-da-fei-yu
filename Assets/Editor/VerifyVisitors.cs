@@ -45,11 +45,22 @@ public static class VerifyVisitors {
             }
             Assert(game.Trial==1,"Need lab");
             var snapshot=(string)Do("CheckpointJson",game.Step);
-            for(int k=1;k<=4;k++){
-                Do("ResumeCheckpoint",snapshot,t);Step();Do("BeginVisit",k);
+            foreach(bool encore in new[]{false,true})for(int k=1;k<=4;k++){
+                string name=(encore?"again":"")+k;
+                Do("ResumeCheckpoint",snapshot,t);Step();
+                var environment=Get("habitat");
+                if(encore)environment.GetType().GetField("arrivals").SetValue(environment,4);
+                Do("BeginVisit",k);
                 float direction=(int)H("companionSide");
                 for(int f=0;f<375 && (int)H("visitor")>0;f++){
                     float s=(float)H("visitClock");
+                    if(encore){
+                        Transform Star(int j)=>game.transform.Find("Garden/Fruit"+j);
+                        if(k==1 && (f==62 || f==220))Do("CallStar",Star(2));
+                        if(k==2 && (f==42 || f==160))Do("CallStar",Star((direction>0)==(f==42)?0:4));
+                        if(k==3 && (f==57 || f==147 || f==235))Do("CallStar",Star(f==57?0:f==147?4:2));
+                        if(k==4 && (f==57 || f==135))Do("CallStar",Star(f==57?0:2));
+                    }else{
                     if(k==1)Do("GuideLight",direction*(.34f-.68f*Mathf.Clamp01((s-2)/9)),.123f,true);
                     if(k==2)Do("GuideLight",Mathf.Repeat(s,4.9f)<1.5f?-.33f:.34f,.074f,true);
                     if(k==3)Do("GuideLight",s<2.65f?-.315f:s<4.7f?0f:.324f,.068f,true);
@@ -57,8 +68,9 @@ public static class VerifyVisitors {
                         var item=game.transform.Find("Garden/Fruit"+(f==36?0:f==118?4:2));
                         Do("CallStar",item);
                     }
+                    }
                     Step();
-                    if(f==18 || f==66)Shoot(k+"-"+f);
+                    if(f==18 || f==66)Shoot(name+"-"+f);
                     if(f==45){
                         var old=H("visitClock");Do("Key",1,t);Step(10);
                         Assert(old.Equals(H("visitClock")),"Pause ran event");
@@ -68,12 +80,12 @@ public static class VerifyVisitors {
                         Assert((int)H("visitor")==k,"Lost visit on restore");
                     }
                 }
-                Step();Shoot(k+"-end");
+                Step();Shoot(name+"-end");
                 for(int end=0;end<29;end++)Step();
-                Shoot(k+"-leave");
+                Shoot(name+"-leave");
                 var g=(Genome)Get("friend");
-                Debug.Log($"VisitorCheck kind={k} wins={H("rescues")} place={game.Step} gifts={g.gifts} bytes={g.Pack().Length}");
-                Assert((int)H("rescues")==1 && (g.gifts & new[]{0,1,2,8,16}[k])!=0,"No reward "+k);
+                Debug.Log($"VisitorCheck kind={name} wins={H("rescues")} place={game.Step} gifts={g.gifts} bytes={g.Pack().Length}");
+                Assert((int)H("rescues")==1 && (g.gifts & new[]{0,1,2,8,16}[k])!=0,"No reward "+name);
             }
             Do("ResumeCheckpoint",snapshot,t);Step();Do("BeginVisit",1);
             for(int f=0;f<360;f++)Step();
