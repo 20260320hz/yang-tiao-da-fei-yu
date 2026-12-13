@@ -163,6 +163,31 @@ namespace Luma
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(scene);
         }
+        public static void UpgradeTouchTargets()
+        {
+            var scene=SceneManager.GetActiveScene();
+            if(EditorApplication.isPlaying || scene.isDirty || scene.path!="Assets/Scenes/FirstLight.unity")
+                throw new System.Exception("Save FirstLight and exit Play first");
+            AddTouchTargets(Object.FindFirstObjectByType<FirstLight>().transform);
+            EditorSceneManager.MarkSceneDirty(scene);
+        }
+        static void AddTouchTargets(Transform root)
+        {
+            root.Find("Seed").GetComponent<SphereCollider>().radius=.25f;
+            var label=root.Find("Dialogue/Line4");
+            if(!label.TryGetComponent<BoxCollider>(out var box))box=label.gameObject.AddComponent<BoxCollider>();
+            box.size=new V(.93f,.19f,.075f);
+            for(int i=0;i<2;i++){
+                var b=root.Find("Voyage/Option"+i).GetComponent<BoxCollider>();
+                b.size=new V(.55f,.405f,.115f);b.center=new V(0,.04f,0);
+            }
+            var meter=root.Find("HoldProgress");
+            if(!meter){
+                var bar=root.Find("Voyage/Health0");
+                meter=Object.Instantiate(bar,root,false);meter.name="HoldProgress";
+            }
+            meter.gameObject.SetActive(false);
+        }
         static void Crest(Transform root)
         {
             if(!Object.FindFirstObjectByType<AudioListener>())
@@ -182,6 +207,7 @@ namespace Luma
             row.GetComponent<MeshFilter>().sharedMesh=temp.GetComponent<MeshFilter>().sharedMesh;
             Object.DestroyImmediate(temp.gameObject);
             MakeVoyage(root);
+            AddTouchTargets(root);
         }
         static void Transparent(Material m)
         {

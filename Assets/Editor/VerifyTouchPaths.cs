@@ -1,0 +1,88 @@
+using System;
+using System.IO;
+using System.Reflection;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Luma;
+using Object=UnityEngine.Object;
+using V=UnityEngine.Vector3;
+
+// Batch entry point for the saved, upgraded opening, independent of a running editor window.
+public static class VerifyTouchPaths
+{
+    static void Require(bool ok,string message){
+        if(!ok)throw new InvalidOperationException(message);
+    }
+    static void Exercise(FirstLight c){
+        const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+        var type=typeof(FirstLight);
+        int Call(string key,params object[] args)=>(int)type.GetMethod(key,flags).Invoke(c,args);
+        var seed=c.transform.Find("Seed");
+        var tag=c.transform.Find("Dialogue/Line4");
+        c.preview=true;c.Bind();c.Seek(13);
+        c.Choose(0,13);
+        Require(c.Step==FirstLight.Chapter.Shell && !tag.gameObject.activeInHierarchy,"Logo input");
+        c.Seek(15.2f);
+        var head=new Pose(new V(0,1.52f,0),Quaternion.identity);
+        Require(Call("Aim",head,false)==-1,"Passive forward gaze should not hatch");
+        Require(Call("Pick",seed.GetChild(0))==0 && Call("Pick",tag)==0,"Target references");
+        Require(Call("Contact",seed.position,0f)==0 && Call("Contact",tag.position,0f)==0,"Reachable hit regions");
+        Require(Call("Contact",seed.position+V.right*.28f,0f)==-1,"Spurious contact");
+        head.rotation=Quaternion.LookRotation(tag.position-head.position);
+        Require(Call("Aim",head,false)==0,"Head target");
+        Call("Hold",-1,.05f);
+        for(int i=0;i<24;i++)Require(Call("Hold",0,.05f)==-1,"Early activation");
+        Call("Hold",-1,.05f);
+        for(int i=0;i<30;i++)Require(Call("Hold",0,.05f)==-1,"Interrupted hold");
+        Require(Call("Hold",0,.06f)==0,"Dwell failed");
+        var fingerType=type.GetNestedType("Finger",BindingFlags.NonPublic);
+        object finger=Activator.CreateInstance(fingerType);
+        int Sample(float gap,int id,bool away)=>(int)fingerType.GetMethod("Sample").Invoke(finger,new object[]{gap,id,0,away});
+        Require(Sample(.08f,-1,true)<0 && Sample(.08f,0,false)==0 && Sample(.08f,0,false)<0,"Poke and stay");
+        Require(Sample(.08f,-1,false)<0 && Sample(.08f,0,false)<0,"Contact jitter");
+        Require(Sample(.08f,-1,true)<0 && Sample(.021f,-1,true)==0 && Sample(.022f,-1,true)<0,"Pinch edge");
+        c.Choose(0,15.2f);
+        Require(c.Step==FirstLight.Chapter.Hatch,"One action must hatch");
+        c.Choose(0,15.3f);
+        c.Seek(16.91f);
+        Require(c.Step==FirstLight.Chapter.Feed,"Expected feed");
+        for(int i=0;i<2;i++){
+            var pad=c.transform.Find("Voyage/Option"+i);
+            Require(Call("Contact",pad.position,0f)==i && Call("Pick",pad)==i,"Choice region");
+            head.rotation=Quaternion.LookRotation(pad.position-head.position);
+            Require(Call("Aim",head,false)==i,"Choice dwell");
+        }
+        Require(Call("Contact",new V(0,1.363f,.576f),0f)==-1,"Overlap");
+        for(int i=0;i<3;i++){c.Choose(i%2,17+2*i);c.Seek(18.6f+2*i);}
+        Require(c.Step==FirstLight.Chapter.Match,"Growth");
+        c.Choose(0,23f);c.Seek(23.2f);
+        Require(c.Step==FirstLight.Chapter.Fight,"Match");
+        c.Seek(60f);Require(c.Step==FirstLight.Chapter.Result,"Battle");
+        c.Choose(0,61f);c.Seek(61.1f);
+        Require(c.Step==FirstLight.Chapter.Feed,"Return");
+        Debug.Log("[TouchCheck] PASS: shell, tap, held contact, edge, dwell, left/right, cycle");
+    }
+    public static void Check(){
+        string path="Assets/Scenes/FirstLight.unity";
+        Require(Application.isBatchMode,"Run with -batchmode only");
+        var scene=EditorSceneManager.OpenScene(path);
+        ReefMaker.UpgradeTouchTargets();
+        Require(EditorSceneManager.SaveScene(scene),"Save touch geometry");
+        var actor=Object.FindFirstObjectByType<FirstLight>();
+        Exercise(actor);
+        // Discard the preview before validating or building.
+        EditorSceneManager.OpenScene(path);
+        FlowerProjectCheck.Run();
+        Require(File.ReadAllText("Logs/FlowerCheck.txt").Contains("Android validation errors 0"),"Android validation");
+        var ears=Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None);
+        Require(ears.Length==1 && ears[0].enabled,"Audio listener");
+        var cam=Object.FindFirstObjectByType<ByteDance.PICO.SpatialAdapter.SpatialCamera>();
+        Require(cam && cam.Mode.ToString()=="Unconstrained","Full space");
+        var def=new SerializedObject(AssetDatabase.LoadMainAssetAtPath("Assets/Settings/SpatialAdapterRuntimeSettings.asset"))
+            .FindProperty("m_defaultSpatialCameraConfiguration").objectReferenceValue;
+        Require(def && new SerializedObject(def).FindProperty("mode").enumValueIndex==1,"Default spatial camera");
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-buildOutput")>=0)PreludeAndroid.Build();
+    }
+}

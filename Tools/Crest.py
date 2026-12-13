@@ -16,11 +16,15 @@ def atlas():
     logo=Image.open(io.BytesIO(vector(1760)))
     img.paste(logo,((2048-logo.width)//2,(1024-logo.height)//2))
     d=ImageDraw.Draw(img)
-    for j,text in enumerate(["看向光卵，捏合一次","再捏一次，回应它","它记住你了","看向它，捏合召回"]):
+    for j,text in enumerate(["轻碰光卵，或捏合","唤醒光卵","它记住你了","看向它，捏合召回"]):
         y=1152+256*j
         font=ImageFont.truetype("C:/Windows/Fonts/msyhbd.ttc",79)
         d.rounded_rectangle((441,y-88,1607,y+88),radius=88,fill=(5,11,30,216),outline='#88b3cd',width=3)
-        d.text((1024,y-4),text,font=font,anchor="mm",fill="#fff7d9")
+        if j==0:
+            d.text((1024,y-38),text,font=ImageFont.truetype("C:/Windows/Fonts/msyhbd.ttc",71),anchor="mm",fill="#fff7d9")
+            d.text((1024,y+41),"也可低头对准此处，等进度充满",font=ImageFont.truetype("C:/Windows/Fonts/msyhbd.ttc",51),anchor="mm",fill="#bfefff")
+        else:
+            d.text((1024,y-4),text,font=font,anchor="mm",fill="#fff7d9")
         for x in [537,1511]:d.polygon([(x-11,y),(x,y-23),(x+11,y),(x,y+23)],fill="#ffcb71")
     img.save(base/'Assets/Reef/Whispers.png')
     (out/'LumaReef.png').write_bytes(vector(2400))

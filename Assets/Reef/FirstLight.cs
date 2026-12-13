@@ -1,9 +1,5 @@
 using UnityEngine;
-using ByteDance.PICO.SpatialAdapter;
-using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.EnhancedTouch;
-using Phase=UnityEngine.InputSystem.TouchPhase;
-using Touch=UnityEngine.InputSystem.EnhancedTouch.Touch;
 using static UnityEngine.Mathf;
 using V=UnityEngine.Vector3;
 
@@ -33,7 +29,7 @@ namespace Luma
         public void Bind()
         {
             keeper=F("Keeper");scarfA=F("Keeper/Scarf0");scarfB=F("Keeper/Scarf1");
-            BindVoyage();
+            BindVoyage();BindControls();
             beast=F("Aster");wingL=F("Aster/WingL");wingR=F("Aster/WingR");eyes=F("Aster/Gaze");
             tail=F("Aster/Train");left=F("Aster/RibbonL");right=F("Aster/RibbonR");
             nova=F("Nova");gate=F("Rift");eye=F("Rift/Eye");fault=F("Rift/Fault");
@@ -60,46 +56,12 @@ namespace Luma
         void Update()
         {
             if(preview)return;
-            if(!begun){
-#if UNITY_ANDROID && !UNITY_EDITOR
-                var pose=new Pose(V.zero,Quaternion.identity);
-                SpatialAdapterRuntime.GetHMDPose(ref pose);
-                if(pose.position.y>.65f && pose.position.y<2.2f)eyeY=pose.position.y;
-                transform.position=new V(pose.position.x,0,pose.position.z);
-                transform.rotation=Quaternion.Euler(0,pose.rotation.eulerAngles.y,0);
-#endif
-                StartStory();
-            }
+            if(!begun){AlignStage();StartStory();}
             float t=Time.time-start;
-            if(t>=TutorialAt && t-touched>.35f && (answered<0 || t-answered>1.45f)){
-                int choice=Pressed();
-                if(choice>=0)Choose(choice,t);
-            }
+            // The initial tracking origin may not be ready on the first frame.
+            if(!positioned && t>=14.76f){AlignStage();positioned=true;}
             Seek(t);
-        }
-        int Pick(Transform target){
-            if(answered<0)return target.IsChildOf(seed)?0:-1;
-            if(target.IsChildOf(options[0]))return 0;
-            if(target.IsChildOf(options[1]))return 1;
-            return -1;
-        }
-        int Pressed()
-        {
-            foreach(var touch in Touch.activeTouches){
-                var s=SpatialInputSupport.GetInputState(touch);
-                if(s.phase==Phase.Began && s.targetObject)return Pick(s.targetObject.transform);
-            }
-#if UNITY_EDITOR
-            var kb=Keyboard.current;
-            if(kb!=null){
-                if(kb.spaceKey.wasPressedThisFrame || kb.digit1Key.wasPressedThisFrame)return 0;
-                if(kb.digit2Key.wasPressedThisFrame)return 1;
-            }
-            if(Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame &&
-                Physics.Raycast(Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue()),out var hit))
-                return Pick(hit.transform);
-#endif
-            return -1;
+            ReadControls(t);
         }
         static float E(float t,float a,float b)=>SmoothStep(0,1,(t-a)/(b-a));
         static float Bell(float t,float a,float b)=>Sin(PI*Clamp01((t-a)/(b-a)));
@@ -115,7 +77,11 @@ namespace Luma
                 for(int i=0;i<words.childCount;i++)words.GetChild(i).gameObject.SetActive(i==id);
                 caption=id;
             }
-            if(id>=0){
+            if(id==4){
+                words.localPosition=new V(0,eyeY-.238f,.54f);
+                words.localRotation=Quaternion.Euler(24,0,0);
+                words.localScale=V.one*.35f;
+            }else if(id>=0){
                 words.localPosition=new V(0,eyeY-.394f-.017f*(1-opacity),1.01f);
                 words.localRotation=Quaternion.Euler(21,0,0);
                 words.localScale=V.one*(.425f+.12f*opacity);
@@ -135,7 +101,7 @@ namespace Luma
             scarfA.localRotation=Quaternion.Euler(0,0,-9+7*Sin(elapsed*4));
             scarfB.localRotation=Quaternion.Euler(0,0,-12+10*Sin(elapsed*4+1.5f));
             bool logo=elapsed>=11.62f && elapsed<14.92f;
-            int id=logo ? 0 : elapsed<TutorialAt ? -1 : answered<0 ? (touched<0?4:5) : elapsed-answered<1.45f?6:-1;
+            int id=logo ? 0 : elapsed<TutorialAt ? -1 : answered<0 ? 4 : elapsed-answered<1.45f?6:-1;
             Say(id,1);
             if(logo){
                 words.localPosition=new V(0,y,1.65f);
@@ -206,9 +172,9 @@ namespace Luma
             float birth=E(elapsed,14.78f,15.02f);
             float beat=Pow(Max(0,Sin((t-25)*3.49f)),12);
             float response=Bell(elapsed,touched,touched+.62f);
-            seed.localPosition=new V(0,y-.032f+.035f*Sin(t*2),Lerp(3.2f,1.19f,birth)-.1f*response);
+            seed.localPosition=new V(0,y-.066f+.011f*Sin(t*2),Lerp(2f,.572f,birth)-.029f*response);
             seed.localRotation=Quaternion.Euler(0,17*Sin(1.65f*t),Sin(t)*6);
-            Scale(seed,birth*(1.17f+.1f*beat+.22f*response)*(1-E(elapsed,answered+.18f,answered+.48f)*(answered<0?0:1)));
+            Scale(seed,birth*(.55f+.033f*beat+.08f*response)*(1-E(elapsed,answered+.18f,answered+.48f)*(answered<0?0:1)));
             for(int i=0;i<stars.Length;i++){
                 float k=i*.618034f, a=k*PI*2;
                 float f=Repeat(k,1),speed=.45f+f;

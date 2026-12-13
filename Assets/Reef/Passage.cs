@@ -129,10 +129,9 @@ namespace Luma
             Debug.Log($"[Crest] {next} / round {round} / streak {score} / peak {peak}");
         }
         public void Choose(int side,float t){
-            if(side<0 || side>1 || t<TutorialAt || t-touched<.35f)return;
+            if(side<0 || side>1 || t<TutorialAt || t-touched<.42f || (Step==Chapter.Shell && side!=0))return;
             switch(Step){
             case Chapter.Shell:
-                if(touched<0){touched=t;Play(3);return;}
                 touched=answered=t;State(Chapter.Hatch,t);source.PlayOneShot(wake);break;
             case Chapter.Feed:
                 int a=friend.lift,b=friend.shell,c=friend.pulse;
@@ -241,7 +240,8 @@ namespace Luma
             title.localPosition=new V(0,eyeY+(fight?.71f:.46f),1.94f);
             title.localScale=V.one*1.14f;
             for(int i=0;i<2;i++){
-                options[i].localPosition=new V(i==0?-.31f:.31f,eyeY-.345f,1.41f);
+                options[i].localPosition=new V(i==0?-.135f:.135f,eyeY-.157f,.576f);
+                options[i].localScale=V.one*.43f;
                 options[i].localRotation=Quaternion.Euler(12,i==0?-9:9,0);
             }
             Scale(dais,fight?2.08f:.81f);

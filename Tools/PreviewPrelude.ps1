@@ -24,9 +24,8 @@ try{
     cam.targetTexture=rt;
     for(int i=0;i<1440;i++){
         float t=i/24f;
-        if(i==312 || i==388 || i==409 || i==471 || i==526 || i==585 || i==648 || i==finish+61 && finish>0)
+        if(i==312 || i==409 || i==471 || i==526 || i==585 || i==648 || i==finish+61 && finish>0)
             ctrl.Choose(i==526?1:0,t);
-        if(i==388)cues.Add(i+" heart");
         ctrl.Seek(t);
         if(ctrl.Step!=old){
             old=ctrl.Step;
