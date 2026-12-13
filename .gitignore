@@ -26,3 +26,7 @@ Assets/StreamingAssets/SpatialAdapterExport.meta
 *.user
 .env
 .env.*
+
+# Local Python caches
+__pycache__/
+*.pyc

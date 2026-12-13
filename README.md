@@ -1,24 +1,53 @@
-# FlowerSpatialDemo · 捏住花朵移动
+# LumaReef · 余光海
 
-用 Unity Hub 添加当前目录，以 Unity 6000.3.30f1 打开。安装 Android Build Support 和配套 SDK、NDK、OpenJDK，等待 Packages 完成解析。打开 Assets/Scenes/FlowerDemo.unity，切到 Android。播放后鼠标按住花心拖动，空格重播。PICO 上打开 FlowerSpatialDemo，捏住花，移动后松开。
+当前体验是独立序章《第一次心跳》。在星海里等守护兽游近，看到胚胎后看向它，轻捏一下。等出现重看提示，再捏一次。这个版本到此结束。
 
-## 每次迭代
+## 在电脑上看
 
-1. 先读 AGENTS.md 和主工作区 docs/step-5-handoff.md。确定一个用户能看到的变化和验收动作，检查 git status。只编辑相关文件。动画、手势、场景生成分别在 Assets/Flower/Scripts/FlowerBloom.cs、FlowerDrag.cs 和 Assets/Flower/Editor/Garden.cs。
-2. 在编辑器验证，退出播放并保存 FlowerDemo。PowerShell 7 在本目录执行下列命令。需要本机已配置 Unity CLI、Unity Pipeline 与 PICO CLI。
-3. 先用模拟器，再按用户指定的头显测试**同一文件**。每个阶段单独运行。下方带 -VerifyOnly 的命令仅核对包和设备，实际安装时去掉该参数。安装会更新同包名应用并打开它。模拟器编号要以列表为准。
+用 Unity Hub 添加本目录，打开 Unity 6000.3.30f1，等待包解析完成。打开 `Assets/Scenes/FirstLight.unity`，点击播放，点一下 Game 视图让它获得键盘焦点。约 29 秒后按空格或单击胚胎，3 秒后可以重播。场景使用 PICO Spatial Adapter 的 Unconstrained 空间相机，剧情不会主动移动视点。
+
+## 打包和复测
+
+使用 Windows、PowerShell 7、Android Build Support、PICO CLI 和 Unity CLI，保持本工程在 Unity 内打开，切换 Android。退出播放并保存 FirstLight 后，在工程根目录执行以下命令。
 
 ```powershell
-./Tools/Flower.ps1 Check
-./Tools/Flower.ps1 Build
+pwsh -NoProfile -File Tools/Prelude.ps1 Check
+pwsh -NoProfile -File Tools/Prelude.ps1 Build
 pico-cli device list --format json
-$apk = Read-Host '粘贴 Built 后面的完整路径'
-./Tools/Flower.ps1 Emulator -Apk $apk -Device emulator-5554 -VerifyOnly
-$headset = Read-Host '输入已确认的 real-device 编号'
-./Tools/Flower.ps1 Headset -Apk $apk -Device $headset -VerifyOnly
 ```
 
-Build 调用正在打开的 Unity，输出 Builds/Android/Flower-时间.apk 和同名 .sha256 校验文件。脚本检查场景、项目设置、设备类型和进程。构建失败看 Logs/FlowerCheck.txt 和 Unity 的 Editor.log。不要把校验文件当成签名，只使用自己构建的包。
+模拟器在线时，核对列表中的模拟器编号，替换下面的示例文件名和编号。脚本会比对构建时记录的哈希和设备类型。
 
-4. 检查是否看见花、能抓住、移动、松手停留、再抓。分别留存模拟器与真机结果。应用内日志有 [Flower] Grabbed 和 Released。Windows 直连预览曾报 SpatialAdapterClient 加载错误，安卓启动曾报 PxrPlatform 加载错误，当前走 APK 实测流程。
-5. 更新主工作区记录，审查 git diff --cached 后提交源码。提交号和测试证据写进主文档。不要提交 Library、Logs、Builds 或本机凭据。本仓库未单独授予第三方资源许可。
+```powershell
+pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Builds/Android/Prelude-实际时间戳.apk'
+```
+
+应用名 LumaReef，包名 `com.reefworkshop.lumareef`。头显安装将更新同包名应用并切换到独占空间，先确认设备和时机。进入系统菜单后若画面停住，回到应用再试。开发包的性能不代表发布版。
+
+## 文件位置
+
+- `Assets/Reef/FirstLight.cs` 控制时间轴、手势、音效和循环。开头 2 秒用于定位，时间轴第 26.5 秒开始接受输入。
+- `Assets/Editor/FirstLightMaker.cs` 和 `ReefMaker.cs` 生成三维模型与场景。模型与素材已提交，可直接运行。重新生成会覆盖 FirstLight 与同名美术文件，先保护手工改动。
+- `Tools/Overture.py`、`Horizon.py` 和 `Bake.py` 生成配乐、字幕、星空和基础资源。需要 Python、NumPy、SciPy、Pillow、Windows 微软雅黑。修改字幕或底乐后运行 Overture、CutScore 并刷新资源。重建时从已保存的 Reef 或 FirstLight 场景调用 `Luma.ReefMaker.MakePrelude()`，核对后保存新场景。
+- `Tools/PreviewPrelude.ps1` 在 FirstLight 播放时运行，用 FFmpeg 输出 `Logs/FirstLight.mp4`。会覆盖上次导出，固定正面视角，第 27.7 秒模拟回应。完成后退出播放。
+- `Reef.unity` 是早期窗口实验，仅保留用作场景生成起点。原实验中的手动干预不再是玩法方向。花朵场景仅用作模板。仅 FirstLight 进入构建列表。
+
+## 星鲸模型与电影版
+
+`Tools/Aster.py` 构建三维网格，`Tools/Aster.meshbin` 与 `Assets/Reef/Opal.png` 供 Unity 生成器导入，游戏运行不依赖 Python。已生成的 Unity Mesh 在 `Assets/Reef/Art/Aster*.asset`。朝向为局部负 Z。变更网格后重跑 Aster 和 MakePrelude，保存后核对眼睛、翼根和碰撞体。Solstice 是生成的远景天空贴图。两种渲染共享几何和云海。游戏用烘焙着色，头显的视点由玩家控制。电影版用电脑上的独立三维渲染器，增加跟拍、景深、反射、泛光和粒子。它不会接管玩家头部。
+
+下面的命令只在修改美术和重做样片时运行。会改写生成资源和本地预览。使用 Python 3.12、Windows 宋体和 FFmpeg。测试过 NumPy 2.5.5、SciPy 1.18.1、Pillow 13.0.0、ModernGL 5.13.0 和 Intel Arc 130T。Logs 与其中的依赖均不提交。
+
+```powershell
+python -m pip install --target Logs/FilmTools moderngl numpy scipy pillow
+$env:PYTHONPATH = 'Logs/FilmTools'
+python Tools/Aster.py
+python Tools/CutScore.py
+python Tools/Cinema.py render
+python Tools/Cinema.py orbit
+ffmpeg -y -i Logs/Cut.mp4 -i Logs/Cut.wav -c:v copy -c:a aac -b:a 256k -movflags +faststart Logs/Aster.mp4
+```
+
+`Logs/Aster.mp4` 是 33 秒带字幕的电影预览，`Logs/Orbit.mp4` 是 10 秒无声模型展示。`Tools/PreviewPrelude.ps1` 是查看 Unity 机内视角的独立工具。
+
+后续只规划全空间实验室和天梯 1v1 自动战斗，等序章验收。状态、预算、验收记录和待办见主文档库 `docs/step-7-mr-companion.md`。
