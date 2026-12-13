@@ -22,12 +22,31 @@ namespace Luma {
         // A tap makes the cub pursue a particular moving seed. Looking away must
         // not cancel it. The cub still has to run and get within biting range.
         int leadStar=-1;
-        float pursueTime;
+        float pursueTime,practiceWindow,thinkTime;
+        bool copying;
+        int taught=-1;
+        void TryImitation(float dt){
+            practiceWindow=Max(0,practiceWindow-dt);thinkTime-=dt;
+            if(interest>0 || leadStar>=0 || completed || practiceWindow<=1 || taught<0 || thinkTime>0)return;
+            // Repeat the last demonstrated motion. Never self-renew the learning window.
+            int best=-1;
+            float wish=taught==0?.377f:taught==1?.086f:.218f;
+            float score=.117f;
+            for(int i=0;i<fruit.Length;i++){
+                if(picked[i]>0 || food[i].sqrMagnitude<.0001f)continue;
+                float cost=Abs(food[i].y-wish)+Abs(petPos.x-food[i].x)*.035f;
+                if(cost>=score)continue;
+                score=cost;best=i;
+            }
+            if(best<0)return;
+            copying=true;leadStar=best;pursueTime=2.6f;
+            interest=2.25f;thinkTime=3.6f;
+        }
         int CallStar(Transform hit){
             if(!hit || Step!=Chapter.Hub || Frozen || completed)return -1;
             for(int i=0;i<fruit.Length;i++){
                 if(hit!=fruit[i] || !hit.gameObject.activeInHierarchy || picked[i]>0)continue;
-                leadStar=i;pursueTime=3.8f;
+                copying=false;leadStar=i;pursueTime=3.8f;
                 pointerGoal=lastGoal=food[i];
                 interest=2.25f;
                 lastHand=Time.unscaledTime;
@@ -41,7 +60,7 @@ namespace Luma {
         int reaction=4,chain,which=-1;
         readonly float[] picked=new float[5];
         readonly V[] food=new V[5];
-        static readonly float[] Stages={18,66,84,100,114,126};
+        static readonly float[] Stages={18,72,94,110,126,144};
         void BindGarden(){
             garden=F("Garden");cub=garden.Find("Cub");cubSockets=new Sockets(cub);
             beacon=garden.Find("Beacon");reeds=garden.Find("LuminousReeds");bloomRing=garden.Find("MoltingHalo");
@@ -51,7 +70,7 @@ namespace Luma {
         }
         void ResetGarden(Habitat state){
             habitat=state??new Habitat();
-            leadStar=-1;pursueTime=0;
+            leadStar=-1;pursueTime=practiceWindow=thinkTime=0;taught=-1;copying=false;
             lastGarden=-1;interest=petition=jump=runSpeed=travel=afterGlow=joy=echoTime=nextMeal=0;
             mannequin=null;System.Array.Clear(food,0,food.Length);
             pointerGoal=lightPos=lastGoal=new V(0,.18f,0);petPos=V.zero;
@@ -59,9 +78,12 @@ namespace Luma {
             System.Array.Clear(picked,0,picked.Length);
         }
         void GuideLight(float x,float y,bool finger=true){
-            if(leadStar>=0)return;
-            if(finger)lastHand=Time.unscaledTime;
             V point=new V(Clamp(x,-.425f,.425f),Clamp(y,.043f,.437f),0);
+            if(leadStar>=0){
+                if(!copying || !finger || (lastGoal-point).sqrMagnitude<.0049f)return;
+                copying=false;leadStar=-1;
+            }
+            if(finger)lastHand=Time.unscaledTime;
             if((lastGoal-point).sqrMagnitude>.00065f){
                 travel+=Min(.12f,V.Distance(lastGoal,point));
                 lastGoal=point;interest=2.25f;
@@ -72,9 +94,10 @@ namespace Luma {
             if(completed)return 12;
             if(help)return 5;
             if(afterGlow>0)return reaction;
+            if(copying || practiceWindow>0 && interest<=0)return 19;
             if(habitat.work>=Stages[challenge] && habitat.bites<2)return 4;
             if(habitat.time<5)return 4;
-            if(interest<=0)return 19;
+            if(interest<=0)return 4;
             if(habitat.weather==0)return 5;
             return 5+habitat.weather;
         }
@@ -85,7 +108,7 @@ namespace Luma {
             if(mode==2)h.chase+=h.weather==3?1.55f:1;
             h.bites++;
             // Repeating one action soon stops paying out. Capture the habit even when the gene gains taper.
-            int gain=h.bites<=3 || h.bites%5==0?1:0;
+            int gain=h.bites<=3 || h.bites%11==0?1:0;
             if(mode==0){friend.lift=Min(100,friend.lift+gain);friend.fin=(byte)Min(255,friend.fin+3*gain);}
             if(mode==1){friend.shell=Min(100,friend.shell+gain);friend.width=(byte)Min(255,friend.width+3*gain);}
             if(mode==2){friend.pulse=Min(100,friend.pulse+gain);friend.tail=(byte)Min(255,friend.tail+3*gain);}
@@ -116,6 +139,7 @@ namespace Luma {
             challenge++;round=challenge;completed=challenge>=HatchRounds;
             if(completed)firstDuel=true;
             h.weather=1+(h.weather+rng.Next(2))%3;
+            practiceWindow=0;copying=false;leadStar=-1;interest=0;
             h.visit++;pupil=mannequin=null;
             Stats(friend);SaveLab(Chapter.Hub);Layout(lastGarden);Play(6);
         }
@@ -153,9 +177,10 @@ namespace Luma {
             var nearest=10f;int prey=-1;
             float wind=h.weather==1?Sin(now*1.64f)*.14f:0;
             reeds.localRotation=Quaternion.Euler(0,0,-wind*29);
+            TryImitation(dt);
             if(leadStar>=0){
                 pursueTime-=dt;
-                if(pursueTime<=0 || picked[leadStar]>0)leadStar=-1;
+                if(pursueTime<=0 || picked[leadStar]>0){leadStar=-1;copying=false;interest=0;}
                 else{pointerGoal=food[leadStar];interest=2.25f;}
             }
             lightPos=V.Lerp(lightPos,pointerGoal,1-Exp(-dt*16));
@@ -199,8 +224,9 @@ namespace Luma {
             float desired=180-Clamp(dx*326,-68,68);
             if(interest<=0)desired=180+16*Sin(now*1.72f);
             yawPet=MoveTowardsAngle(yawPet,desired,dt*196);
-            if(!completed && interest>0){
-                h.work+=dt*(led?1.08f:.73f);
+            if(!completed && (interest>0 || practiceWindow>0)){
+                // Time practising dominates rapid taps. Let the player watch without stalling.
+                h.work+=dt*(practiceWindow>0?.94f:led?.92f:.51f);
                 if(led && nextMeal<=0 && Abs(dx)<.102f && Abs(petPos.y+.116f-target.y)<.095f){
                     picked[prey]=4.7f;Scale(fruit[prey],0);
                     bool combo=joy>-.96f && which!=prey;
@@ -209,14 +235,16 @@ namespace Luma {
                     // Let actual low pursuit win over the last instant of a bobbing fruit.
                     int mode=lightPos.y>.254f && petPos.y>.038f?0:lightPos.y<.158f && petPos.y<.064f?1:2;
                     if(mode==2 && petition>0 && lightPos.y>=.158f && lightPos.y<=.254f)h.chase+=.42f;
+                    if(!copying){taught=mode;practiceWindow=13.2f;thinkTime=3.15f;}
                     if(leadStar==prey){
+                        copying=false;
                         leadStar=-1;interest=0;
 #if DEVELOPMENT_BUILD
                         Debug.Log($"[Hunt] caught seed {prey} habit {mode} at {h.time:F2}");
 #endif
                     }
                     LearnFromHunt(mode);
-                    h.work+=combo?1.28f:.64f;
+                    h.work+=combo?.19f:.083f;
                     int sound=chain>=3?2:5;
                     source.PlayOneShot(music[sound],.48f);
                 }

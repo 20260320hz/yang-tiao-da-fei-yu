@@ -18,7 +18,7 @@ public static class GardenJourneys {
         bool realtime=Array.IndexOf(args,"-realJourney")>=0;
         int index=Array.IndexOf(args,"-pilot");
         int first=index<0?0:int.Parse(args[index+1]);
-        int count=realtime || index>=0?1:4;
+        int count=realtime || index>=0?1:5;
         for(int i=first;i<first+count;i++)TryGarden(i,realtime);
     }
     static void TryGarden(int pilot,bool realtime){
@@ -79,7 +79,7 @@ public static class GardenJourneys {
                                 if(!item.gameObject.activeInHierarchy)continue;
                                 if((int)Do("CallStar",item)>=0){calls++;break;}
                             }
-                            wait=(pilot%4==0?2.35f:3.7f)+.96f*(float)random.NextDouble();
+                            wait=(pilot==4?11.6f:pilot%4==0?2.35f:3.7f)+.96f*(float)random.NextDouble();
                         }
                     }else{
                         if(wait<=0){

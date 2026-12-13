@@ -129,6 +129,11 @@ public static class VerifyTouchPaths
         Command(1);
         Require(Call("CallStar",c.transform.Find("Garden/Fruit0"))<0,"Pause accepted a seed");
         Command(3);
+        for(int i=0;i<360;i++)Wait(.05f);
+        Require(Bites()>before+1,"No imitation after one demonstration");
+        int afterPractice=Bites();
+        for(int i=0;i<240;i++)Wait(.05f);
+        Require(Bites()==afterPractice && c.Trial==0,"Unattended feeding loop");
         RoundTrip(FirstLight.Chapter.Hub);
         Command(1);KeyVisible(3);KeyVisible(6);
         Command(6);KeyVisible(8);Command(7);Command(3);

@@ -2,10 +2,21 @@
 
 **追光培养 · 2026-12-14**　新流程不再选水道。打开 LumaReef，点「跳过序幕」或等 15 秒。触碰光卵，左侧跟小潮试战，右侧直接培育。已有进度的正式版可以续养。体验包以 Practice 命名，不读写正式进度。
 
-- 用指尖引导白色光圈追逐金色光种。贴地走有利于长甲，抬高手让它跳起来能发展翅膀。中间高度的追逐会积累脉冲。看前沿六颗珠子和上方三项变化。暂停时不会生长。
+- 点选金色光种让幼体追过去，或用指尖引导白色光圈。它会自己模仿刚才学的动作约 13 秒，再等你教下一次。贴地走有利于长甲，抬高手让它跳起来能发展翅膀。中间高度的追逐会积累脉冲。看前沿六颗珠子和上方三项变化。暂停时不会生长。
 - 下方「立即试战」可以随时开打。也能选对手，六次蜕变后可以进单机天梯。结算点「精彩回放」，可以转动视角或重播。回到培养台继续。
 - 左侧返回，右侧暂停，点按或朝向按钮捏合。普通卡片仍支持停留。退出、放弃比赛或重新培育需要再确认。退出体验包会丢失本次进度。
 - 运行 `Tools/VerifyTides.ps1` 检查物理、体力和快照，可加 `-Quick`。3,072 套配方，每只最多携带 48 招。未接线上排名。
+
+## 复测不同操作节奏
+
+先关掉本工程的 Unity 窗口。在工程根目录的 PowerShell 7 运行下方命令。脚本默认在 Unity 中加速测五种玩法，含三次自动试战，不使用正式存档。看日志的 `Journey pilot=` 行及 `Logs/Journey0` 到 `Logs/Journey4` 中的 `trace.csv`。去掉 `-nographics` 并在参数最后加入 `-realJourney -pilot 4` 可按实际时间走一局并保存游戏画面。每次会覆盖同一编号的记录。
+
+```powershell
+$editor='D:/PICO/UnityEditors/6000.3.30f1/Editor/Unity.exe'
+$argsList='-batchmode -nographics -quit -projectPath D:/PICO/UnityProjects/LumaReef -buildTarget Android -executeMethod GardenJourneys.Run -logFile Logs/JourneyCheck.log'
+Start-Process -WindowStyle Hidden -FilePath $editor -ArgumentList $argsList -Wait
+Select-String -Path Logs/JourneyCheck.log -Pattern 'Journey pilot=|Exception:|error CS'
+```
 
 ## 在电脑上看
 
