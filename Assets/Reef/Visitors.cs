@@ -37,7 +37,7 @@ namespace Luma {
             h.targetX=petPos.x;h.marks=0;h.stimulus=false;help=false;
             h.nextVisit=h.work+30+7*friend.Allele(507+h.arrivals);
             visitorLine=20+(kind-1)*2;
-            if(!preview)Play(kind==2?2:6);
+            Signal(kind==2?12:kind==3?13:11,kind==2?.46f:.60f);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             Debug.Log($"[Tide] guest {kind} phase {challenge} visit {h.arrivals}");
 #endif
@@ -59,7 +59,7 @@ namespace Luma {
                 if(k==4)friend.shell=Min(100,friend.shell+3);
                 friend.Express();pupil=null;mannequin=null;
                 Stats(friend);echoTime=1.52f;
-                if(!preview)Play(6);
+                Signal(13,.66f);
             }
             releasing=k==1 || k==4;
             if(releasing){
@@ -178,7 +178,7 @@ namespace Luma {
                     bool clear=encore?petPos.x*Sign(h.targetX)<-.056f:
                         Abs(petPos.x-h.targetX)>.178f || petPos.y>.118f;
                     if(clear)h.progress++;
-                    if(!preview)Play(2);
+                    Signal(12,.42f);
                 }
                 done=h.progress>=2;
             }else{
@@ -189,7 +189,7 @@ namespace Luma {
                     bool reach=high?petPos.y>.125f:petPos.y<.094f;
                     if(h.stimulus && s>1 && Abs(x-petPos.x)<(high?.122f:.097f) && reach && (h.marks&(1<<j))==0){
                         h.marks|=1<<j;h.progress++;
-                        if(!preview)Play(5);
+                        Signal(10,.52f);
                     }
                     bool active=(h.marks&(1<<j))!=0;
                     Show(lit[j],active);

@@ -29,6 +29,7 @@ namespace Luma {
             stand.gameObject.SetActive(false);
         }
         static void AddVisitors(Transform root){
+            BindScore(root.GetComponent<FirstLight>());
             Miniature(root.Find("Voyage/Forum"));
             for(int side=0;side<2;side++){
                 Telegraphs(root.Find("Voyage/Forum/Runner"+side),side);

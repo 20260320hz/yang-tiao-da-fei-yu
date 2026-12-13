@@ -65,8 +65,23 @@ namespace Luma
                 if(file.Exists && (file.Length==32 || file.Length==Genome.SnapshotSize))imported=ReadSnapshot(File.ReadAllBytes(file.FullName));
             }catch(Exception ex){ Debug.LogWarning(ex.Message); }
         }
+        int nurseryFrame;
+#if UNITY_EDITOR
+        public System.Action<string> previewSignal;
+#endif
+        void Signal(int id,float volume){
+#if UNITY_EDITOR
+            if(preview){previewSignal?.Invoke(music[id].name);return;}
+#endif
+            source.PlayOneShot(music[id],volume);
+        }
         void SetTrack(int id){
-            source.Stop();source.clip=music[id];source.loop=true;source.volume=.74f;source.Play();
+            if(preview)return;
+            if(source.isPlaying && source.clip==music[id])return;
+            if(source.clip==music[0])nurseryFrame=source.timeSamples;
+            source.Stop();source.clip=music[id];source.loop=true;source.volume=.74f;
+            if(id==0 && nurseryFrame>0 && nurseryFrame<music[id].samples)source.timeSamples=nurseryFrame;
+            source.Play();
         }
         void Play(int id)=>source.PlayOneShot(music[id],.81f);
         static void Show(Transform obj,bool state){

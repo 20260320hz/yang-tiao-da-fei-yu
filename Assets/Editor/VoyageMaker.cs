@@ -51,13 +51,20 @@ namespace Luma
             MakeVoyage(Object.FindFirstObjectByType<FirstLight>().transform);
             AddTouchTargets(Object.FindFirstObjectByType<FirstLight>().transform);
         }
+        static void BindScore(FirstLight story){
+            string[] clips={"Nursery","Current","feed","heart","cast","hit","win","loss",
+                "CatchLow","CatchAir","CatchRun","Passing","Squall","Attune"};
+            story.music=new AudioClip[clips.Length];
+            for(int i=0;i<clips.Length;i++){
+                story.music[i]=AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Reef/"+clips[i]+".wav");
+                if(story.music[i]==null)throw new System.Exception("Missing audio: "+clips[i]);
+            }
+            EditorUtility.SetDirty(story);
+        }
         static void MakeVoyage(Transform root)
         {
             var story=root.GetComponent<FirstLight>();
-            string[] clips={"Nursery","Current","feed","heart","cast","hit","win","loss"};
-            story.music=new AudioClip[clips.Length];
-            for(int i=0;i<clips.Length;i++)
-                story.music[i]=AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Reef/"+clips[i]+".wav");
+            BindScore(story);
             var old=root.Find("Voyage");
             if(old)Object.DestroyImmediate(old.gameObject);
             var world=Node(root,"Voyage");

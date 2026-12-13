@@ -252,8 +252,7 @@ namespace Luma {
                     }
                     FeedVisitor(mode);LearnFromHunt(mode);
                     h.work+=combo?.19f:.083f;
-                    int sound=chain>=3?2:5;
-                    source.PlayOneShot(music[sound],.48f);
+                    Signal(mode==0?9:mode==1?8:10,chain>=3?.66f:.53f);
                 }
                 if(h.work>=Stages[challenge] && h.bites>=2 && jump<=0)Molt();
             }

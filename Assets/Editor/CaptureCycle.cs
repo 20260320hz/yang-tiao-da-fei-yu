@@ -31,7 +31,14 @@ public static class CaptureCycle
             int changed=0,duels=0;
             var key=typeof(FirstLight).GetMethod("Key",BindingFlags.NonPublic|BindingFlags.Instance);
             var guide=typeof(FirstLight).GetMethod("GuideLight",BindingFlags.NonPublic|BindingFlags.Instance);
-            for(int i=0;i<3200;i++){
+            var replay=typeof(FirstLight).GetMethod("DrawReplay",BindingFlags.NonPublic|BindingFlags.Instance);
+            var habitat=typeof(FirstLight).GetField("habitat",BindingFlags.NonPublic|BindingFlags.Instance);
+            var visitor=habitat.FieldType.GetField("visitor");
+            var rescues=habitat.FieldType.GetField("rescues");
+            int previous=0,earned=-1,stamp=0;
+            ctrl.previewSignal=n=>cues.Add(stamp+" "+n);
+            for(int i=0;i<4096;i++){
+                stamp=i;
                 float t=i/24f;
                 int age=i-changed;
                 int choice=-1;
@@ -40,11 +47,33 @@ public static class CaptureCycle
                     case FirstLight.Chapter.Guide: if(age==40)choice=0;break;
                     case FirstLight.Chapter.Result:if(age==42 && duels==1)choice=0;break;
                     case FirstLight.Chapter.Hub:
-                        guide.Invoke(ctrl,new object[]{.339f*Mathf.Sin(age*.044f),.21f+.151f*Mathf.Sin(age*.032f),true});
-                        if(age==512)key.Invoke(ctrl,new object[]{10,t});
+                        var h=habitat.GetValue(ctrl);
+                        int live=(int)visitor.GetValue(h);
+                        if(live!=previous){
+                            if(live!=0)cues.Add(i+" Visitor"+live);
+                            else{earned=i;cues.Add(i+" Departure");}
+                            previous=live;
+                        }
+                        float x=.332f*Mathf.Sin(age*.044f),y=.348f+.041f*Mathf.Sin(age*.032f);
+                        if(live!=0){
+                            float at=(float)habitat.FieldType.GetField("visitClock").GetValue(h);
+                            int d=(int)habitat.FieldType.GetField("companionSide").GetValue(h);
+                            if(live==1){x=d*(.34f-.68f*Mathf.Clamp01((at-2)/9));y=.112f;}
+                            if(live==2){x=Mathf.Repeat(at,4.9f)<1.5f?-.34f:.34f;y=.09f;}
+                            if(live==3){x=at<2.65f?-.315f:at<4.7f?0f:.324f;y=.078f;}
+                            if(live==4)y=.192f+.13f*Mathf.Sin(at*2.5f);
+                        }
+                        guide.Invoke(ctrl,new object[]{x,y,true});
+                        if(earned>0 && i-earned==102){
+                            if((int)rescues.GetValue(h)==0)throw new System.Exception("No visitor reward in preview");
+                            key.Invoke(ctrl,new object[]{10,t});
+                        }
                         break;
                 }
                 if(choice>=0){ctrl.Choose(choice,t);}
+                if(finish>=0 && i==finish+57){key.Invoke(ctrl,new object[]{13,t});cues.Add(i+" Replay");}
+                if(finish>=0 && i==finish+169)key.Invoke(ctrl,new object[]{15,t});
+                if(finish>=0 && i>finish+57)replay.Invoke(ctrl,new object[]{1f/24});
                 ctrl.Seek(t);
                 if(ctrl.Step!=old){
                     old=ctrl.Step;changed=i;
@@ -62,14 +91,15 @@ public static class CaptureCycle
                     tex.ReadPixels(new Rect(0,0,1280,800),0,0,false);
                     File.WriteAllBytes("Logs/Prologue/"+i.ToString("D4")+".jpg",tex.EncodeToJPG(93));
                 }
-                if(finish>0 && i==finish+54){cues.Add((i+1)+" end");break;}
+                if(finish>0 && i==finish+291){cues.Add((i+1)+" end");break;}
             }
         }finally{
             cam.targetTexture=target;RenderTexture.active=prev;RenderTexture.ReleaseTemporary(rt);
             if(Application.isPlaying)Object.Destroy(tex);else Object.DestroyImmediate(tex);
-            ctrl.preview=false;
+            ctrl.previewSignal=null;ctrl.preview=false;
         }
         if(finish<0 || ctrl.Step!=Luma.FirstLight.Chapter.Result)throw new System.Exception("No second result: "+ctrl.Step+" "+ctrl.Trial+" "+string.Join(",",cues)+"");
+        Debug.Log($"Captured two fights, a visit and replay. Frames {finish+292}");
         if(!dry)File.WriteAllLines("Logs/Prologue/cues.txt",cues);
     }
 }

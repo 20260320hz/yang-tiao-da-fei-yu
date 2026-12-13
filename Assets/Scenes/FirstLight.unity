@@ -33083,6 +33083,12 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 4d9eb4b836ed7a342a98ce44fb6ae4cb, type: 3}
   - {fileID: 8300000, guid: aefcec8342f2f894c8e544c43333172f, type: 3}
   - {fileID: 8300000, guid: a74f00d8e2f52d44d82ada20e322e5d3, type: 3}
+  - {fileID: 8300000, guid: c075bea3cc55cf24ca6e16a7adfe7d17, type: 3}
+  - {fileID: 8300000, guid: 5075adec378b7d34d8e2a2c20e806e86, type: 3}
+  - {fileID: 8300000, guid: fe42ddd1d9034aa4ab796e809bb64187, type: 3}
+  - {fileID: 8300000, guid: 70eccd5d624f5bf4ea3d32db2b50f546, type: 3}
+  - {fileID: 8300000, guid: 28169d7897fb761448bffc488f700f34, type: 3}
+  - {fileID: 8300000, guid: 6d7113935d691b34a94b8992adfb4bd7, type: 3}
 --- !u!82 &632477045
 AudioSource:
   m_ObjectHideFlags: 0

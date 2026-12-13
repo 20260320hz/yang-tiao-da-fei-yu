@@ -3,13 +3,13 @@
 **追光培养 · 2026-12-14**　新流程不再选水道。打开 LumaReef，点「跳过序幕」或等 15 秒。触碰光卵，左侧跟小潮试战，右侧直接培育。已有进度的正式版可以续养。体验包以 Practice 命名，不读写正式进度。
 
 - 点选金色光种让幼体追过去，或用指尖引导白色光圈。它会自己模仿刚才学的动作约 13 秒，再等你教下一次。贴地走有利于长甲，抬高手让它跳起来能发展翅膀。中间高度的追逐会积累脉冲。看前沿六颗珠子和上方三项变化。暂停时不会生长。
-- 下方「立即试战」可以随时开打。也能选对手，六次蜕变后可以进单机天梯。结算点「精彩回放」，可以转动视角或重播。回到培养台继续。
+- 下方「立即试战」可以随时开打。试战后会变成「再战老对手」。双方只根据刚打完的动作调整前九秒的走位与选招，这份记忆仅在本次游戏内保留，不带到天梯。也能选对手，六次蜕变后可以进单机天梯。结算点「精彩回放」，可以转动视角或重播。回到培养台继续。
 - 左侧返回，右侧暂停，点按或朝向按钮捏合。普通卡片仍支持停留。退出、放弃比赛或重新培育需要再确认。退出体验包会丢失本次进度。
 - 运行 `Tools/VerifyTides.ps1` 检查物理、体力和快照，可加 `-Quick`。3,072 套配方，每只最多携带 48 招。未接线上排名。
 
 ## 路过的访客
 
-第一次蜕变之后，留意跳出的邀请。跟上小鲸、在红圈落雷前躲开、跑过三朵花，或在小鲸经过时追到两颗光种。成功后分别能学到闪避残影、闪避恢复能量、开场更多能量或开场防守。错过后可以继续成长。暂停或临时试战都不会消耗事件时间。场景照片见 `Logs/GuestPlay-1-66.jpg` 到 `Logs/GuestPlay-4-66.jpg`。
+第一次蜕变之后，留意跳出的邀请。跟上小鲸、在红圈落雷前躲开、跑过三朵花，或在小鲸经过时追到两颗光种。成功后分别能学到闪避残影、闪避恢复能量、开场更多能量或开场防守。第二次有变化，例如跑过两侧花苞后要向上跳，用高处的光种引导。错过后可以继续成长。暂停或临时试战都不会消耗事件时间。场景照片见 `Logs/GuestPlay-1-66.jpg` 到 `Logs/GuestPlay-4-66.jpg`。
 
 使用下方同一条编辑器命令时，去掉 `-nographics` 并把入口换成 `VerifyVisitors.Suite`，可复查四种遭遇、存档恢复、回放和培养流程。只改文案运行 `python Tools/Arrival.py`。新建缺失的访客节点用 `VerifyVisitors.Bake`，该入口会保存场景。
 
@@ -23,6 +23,13 @@ $argsList='-batchmode -nographics -quit -projectPath D:/PICO/UnityProjects/LumaR
 Start-Process -WindowStyle Hidden -FilePath $editor -ArgumentList $argsList -Wait
 Select-String -Path Logs/JourneyCheck.log -Pattern 'Journey pilot=|Exception:|error CS'
 ```
+
+## 对战和声音
+
+- 战斗中地面会提示蓄力方向，碰撞发生后才会有碎光。持续遮挡时在场边显示后方伙伴，主视角不动。结算可看慢动作回放，沙盘自动选角，点「转动视角」切换。
+- 上方 Unity 命令将入口换成 `VerifyRivals.Run` 测试相同初始条件下的记忆差异。末尾加 `-longRivals` 测 480 组，每组首局、有记忆和无记忆两局重赛。查看日志的 `RivalCheck PASS`。
+- `python Tools/SeaScore.py` 重新生成两分钟培养曲、40 秒战斗曲和六个交互音效。重建原有全部文字时 `Tools/LabType.py` 也会调用它。更新培养提示或访客分别运行 `python Tools/Garden.py` 与 `python Tools/Arrival.py`。
+- 关闭工程运行 `pwsh -NoProfile -File Tools/BuildShoal.ps1 -Practice -Capture`，完成后运行 `pwsh -NoProfile -File Tools/PreviewPrelude.ps1 -EncodeOnly`，看 `Logs/Passage.mp4`。核对护送或躲雷等遭遇、第二战和转动回放。电脑录像按实际事件重混音效，声音与实机可能有差异。
 
 ## 在电脑上看
 
