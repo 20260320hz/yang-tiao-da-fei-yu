@@ -4,7 +4,32 @@ using static UnityEngine.Mathf;
 using V=UnityEngine.Vector3;
 namespace Luma {
     public static partial class ReefMaker {
+        static void Miniature(Transform arena){
+            if(arena.Find("ReplayStand"))return;
+            float r=CurrentPhysics.RingRadius*1.02f;
+            var stand=Node(arena,"ReplayStand");
+            var sand=new Shape();
+            sand.Surface(96,1,0,(u,v)=>new V(r*v*Cos(u*PI*2),0,r*v*Sin(u*PI*2)),
+                (u,v)=>new Vector2(.5f+.431f*v*Cos(u*PI*2),.5f+.431f*v*Sin(u*PI*2)));
+            var material=arena.Find("SunDisk").GetComponent<MeshRenderer>().sharedMaterial;
+            sand.Bake(stand,"Sand","ReplaySand",material);
+            var side=new Shape();
+            void Ring(float a,float b,float h,float y,int tint){
+                side.Surface(96,1,tint,(u,v)=>new V(Cos(u*PI*2)*Lerp(a,b,v),Lerp(h,y,v),Sin(u*PI*2)*Lerp(a,b,v)));
+            }
+            Ring(r,r+.048f,0,-.041f,2);
+            Ring(r+.048f,r-.036f,-.041f,-.174f,0);
+            Ring(r-.036f,r-.074f,-.174f,-.208f,3);
+            Ring(r-.074f,0,-.208f,-.233f,1);
+            for(int i=0;i<48;i++){
+                float a=i*PI/24,d=r+.026f;
+                side.Ball(i%4==0?8:2,d*Cos(a),-.093f,d*Sin(a),.021f,i%4==0?.052f:.024f,.021f,0,6);
+            }
+            side.Bake(stand,"Lip","ReplayLip");
+            stand.gameObject.SetActive(false);
+        }
         static void AddVisitors(Transform root){
+            Miniature(root.Find("Voyage/Forum"));
             var garden=root.Find("Garden");
             var desk=root.Find("TideDesk/Notes");
             if(!desk.Find("Tag20")){

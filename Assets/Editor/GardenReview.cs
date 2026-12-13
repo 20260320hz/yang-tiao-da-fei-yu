@@ -60,6 +60,8 @@ public static class GardenReview {
                 Advance();if(i==69)Shot("duel");
             }
             Advance(.61f);Shot("end");Command(13);Do("DrawReplay",2.1f);Shot("replay");
+            var moment=(float)type.GetField("cutAt",Flags).GetValue(c);
+            type.GetField("replayTime",Flags).SetValue(c,moment);Do("DrawReplay",0f);Shot("moment");
             Command(15);Do("DrawReplay",.5f);Shot("angle");Command(14);Advance(.65f);c.Choose(0,now);Advance();
             Shot("return");
             Debug.Log("GardenReview returned to "+c.Step);

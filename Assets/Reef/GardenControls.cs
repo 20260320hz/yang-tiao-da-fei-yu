@@ -133,7 +133,7 @@ namespace Luma {
                 case 12:if(completed)EnterMode(true,t);break;
                 case 13:OpenReplay(t);break;
                 case 14:CloseReplay(t);break;
-                case 15:replayYaw+=70;break;
+                case 15:OrbitPlayback();break;
                 case 16:scrubHold=replayTime=0;break;
                 case 17:SetMenu(Desk.Restart,t);break;
                 case 18:if(menu==Desk.Restart){SetMenu(Desk.Play,t);NewEgg(t);}break;
