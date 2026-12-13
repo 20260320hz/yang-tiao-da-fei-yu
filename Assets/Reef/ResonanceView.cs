@@ -162,9 +162,12 @@ namespace Luma
             float age=1-Clamp01(u.explode/.52f);
             var ring=effects[i,0];var flare=effects[i,1];
             ring.localPosition=flare.localPosition=Place(u.point);
-            Scale(ring,u.explode>0?(.26f+.52f*age)*Min(1,u.explode*8):0);
+            bool ram=u.impactSkill>=0 && TideArts.Shape(u.impactSkill)==Form.Rush;
+            float force=ram?1.32f:1;
+            float expansion=1-(1-age)*(1-age);
+            Scale(ring,u.explode>0?force*(.18f+.78f*expansion)*Min(1,u.explode*6):0);
             ring.localRotation=Quaternion.Euler(25*Sin(6*t),35*sign,t*237);
-            Scale(flare,u.explode>0?.59f*Min(1,u.explode*4):0);
+            Scale(flare,u.explode>0?force*(.51f+.42f*age)*Min(1,u.explode*4):0);
             flare.localRotation=Quaternion.Euler(t*81,t*114,t*96);
             var line=effects[i,2];var surge=effects[i,3];var lure=effects[i,4];
             bool lockOn=u.wind>0 && u.kind==Form.Ray;
@@ -180,11 +183,24 @@ namespace Luma
             }
             bool fan=fire && TideArts.Shape(u.last)==Form.Fan;
             bool mine=duel.sparks[i].life>0 && duel.sparks[i].form==Form.Mine;
-            Show(surge,fan || mine);
+            bool rush=u.dash>0 && !duel.Finished;
+            Show(surge,fan || mine || rush);
             if(fan){
                 surge.localPosition=Place(u.origin);
-                surge.localRotation=Quaternion.LookRotation(ToScene(u.heading))*Quaternion.Euler(0,-90,32*sign);
-                surge.localScale=V.one*(.55f+(.26f-u.beam)*3.57f);
+                // Sweep the crest through the actual approach vector, switching sides with the footwork.
+                float phase=Clamp01(1-u.beam/StrokeRecipe.For(u.last).life);
+                float swing=TideArts.Move(u.last)==TideArts.Motion.SlipLeft?-1:
+                    TideArts.Move(u.last)==TideArts.Motion.SlipRight?1:sign;
+                surge.localRotation=Quaternion.LookRotation(ToScene(u.heading))*
+                    Quaternion.Euler(0,-90+swing*Lerp(-54,49,phase),swing*Lerp(-28,34,phase));
+                float radius=(u.heavy?1.51f:1.29f)*(.38f+.62f*Sin(phase*2.12f));
+                surge.localScale=new V(radius,radius*.85f,1+phase);
+            }else if(rush){
+                var axis=ToScene(u.heading);
+                surge.localPosition=pos+axis*.11f;
+                surge.localRotation=Quaternion.LookRotation(axis)*Quaternion.Euler(0,-90,sign*12);
+                float width=.39f+.19f*Clamp01(u.vel.Length()/4);
+                surge.localScale=new V(width,width*.76f,1.45f);
             }else if(mine){
                 surge.localPosition=Place(duel.sparks[i].pos);
                 surge.localRotation=Quaternion.Euler(75,t*194,0);

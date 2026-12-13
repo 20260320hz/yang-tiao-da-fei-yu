@@ -19,6 +19,12 @@ namespace Luma
         int caption=-2;
         bool begun;
         public bool preview;
+        // Editor playback suppresses input. A practice build must keep live input and audio.
+#if LUMA_PRACTICE
+        bool Isolated=>true;
+#else
+        bool Isolated=>preview;
+#endif
         Transform F(string path)=>transform.Find(path);
         Transform[] Group(string path)
         {
@@ -49,7 +55,7 @@ namespace Luma
         {
             begun=true;start=Time.time;answered=-99;
             source.Stop();source.Play();
-            Debug.Log("[FirstLight] Begin 360 / "+eyeY);
+            Debug.Log("[FirstLight] Begin 360 / "+eyeY+" / melee / isolated="+Isolated);
         }
         public const float TutorialAt=15f;
         // At rest the centre is ~15 degrees below level. The caption is

@@ -57,8 +57,8 @@ namespace Luma
             friend=new Genome{seed=(uint)rng.Next()};friend.Express();
             round=score=duels=0;
             try{
-                rank=preview?0:Clamp(PlayerPrefs.GetInt(Slot+".rank",0),0,11);
-                if(preview){peak=0;best=imported=null;return;}
+                rank=Isolated?0:Clamp(PlayerPrefs.GetInt(Slot+".rank",0),0,11);
+                if(Isolated){peak=0;best=imported=null;return;}
                 best=ReadSnapshot(Convert.FromBase64String(PlayerPrefs.GetString(Record,"")));
                 peak=best==null?0:PlayerPrefs.GetInt(Record+".score",0);
                 var file=new FileInfo(Path.Combine(Application.persistentDataPath,"challenger.pt"));
@@ -95,11 +95,11 @@ namespace Luma
                 if(ladder && duel.Victory){
                     summit=rank==11;
                     rank=Min(11,rank+1);
-                    if(!preview){PlayerPrefs.SetInt(Slot+".rank",rank);PlayerPrefs.Save();}
+                    if(!Isolated){PlayerPrefs.SetInt(Slot+".rank",rank);PlayerPrefs.Save();}
                 }
                 if(ladder){
                     score=duel.Draw?score:duel.Victory?Min(999,score+1):0;
-                    if(!preview && score>peak){
+                    if(!Isolated && score>peak){
                         var bytes=friend.Pack();best=ReadSnapshot(bytes);peak=score;
                         PlayerPrefs.SetString(Record,Convert.ToBase64String(bytes));
                         PlayerPrefs.SetInt(Record+".score",score);PlayerPrefs.Save();
@@ -235,14 +235,14 @@ namespace Luma
                 bars[i].localPosition=new V(-dir*(1.35f-ratio*.53f)*scale,eyeY+.39f,plane);
                 V nose=pos+forward*.365f;
                 var s=duel.sparks[i];
-                Scale(orbs[i],s.life>0 && !duel.Finished?(s.charged?1.48f:.95f):0);
+                Scale(orbs[i],s.life>0 && !duel.Finished?(s.charged?1.79f:1.17f):0);
                 if(s.life>0){orbs[i].localPosition=Place(s.pos);if(s.vel.LengthSquared()>.001f)orbs[i].localRotation=Quaternion.LookRotation(ToScene(s.vel));}
                 Scale(guards[i],u.guard>0 && !duel.Finished?.92f+.11f*Cos(21*t):0);
                 guards[i].localPosition=nose;guards[i].localRotation=rot*Quaternion.Euler(0,0,87*t);
-                Scale(charges[i],u.wind>0 && !duel.Finished?(u.Charged?1.46f:.76f)*(1+.1f*Cos(39*t)):0);
+                Scale(charges[i],u.wind>0 && !duel.Finished?(u.Charged?1.64f:.72f+.49f*(1-u.wind/u.prep))*(1+.1f*Cos(39*t)):0);
                 charges[i].localPosition=nose;charges[i].localRotation=Quaternion.Euler(0,0,240*t);
                 bool fast=(u.trail>0 || u.dodge>0) && !duel.Finished;
-                Scale(trails[i],fast?.94f:0);
+                Scale(trails[i],fast?(u.dash>0?1.46f:1.04f):0);
                 if(fast && speed.sqrMagnitude>.0001f){
                     trails[i].localPosition=pos;
                     trails[i].localRotation=Quaternion.LookRotation(speed);
@@ -252,8 +252,10 @@ namespace Luma
             if(index>0){
                 var hit=duel.events[index-1];
                 float age=dt-hit.when;
-                Scale(nova,(hit.charged?.45f:hit.ram?.33f:.18f)*Bell(age,0,.32f));
-                Scale(shock,age>0 && age<.39f?age*1.73f:0);
+                float power=hit.blocked?.58f:hit.charged?1.5f:hit.ram?1.28f:1;
+                Scale(nova,.36f*power*Bell(age,0,.23f));
+                float burst=Clamp01(age/.37f);
+                Scale(shock,age>0 && age<.37f?power*(1-(1-burst)*(1-burst))*.96f:0);
                 shock.localPosition=nova.localPosition=Place(hit.point);
             }
             ReadDispatch();
@@ -262,7 +264,7 @@ namespace Luma
         void Voyage(float t){
             Show(world,true);
             float dt=t-entered;
-            if(Step==Chapter.Hatch && dt>=1.5f){State(!preview && PlayerPrefs.HasKey(Slot)?Chapter.Resume:Chapter.Guide,t);dt=0;}
+            if(Step==Chapter.Hatch && dt>=1.5f){State(!Isolated && PlayerPrefs.HasKey(Slot)?Chapter.Resume:Chapter.Guide,t);dt=0;}
             if(Step==Chapter.Change && dt>=1.45f){FinishRound(t);dt=0;}
             bool fight=Step==Chapter.Fight;
             bool grow=Step==Chapter.Change || Step==Chapter.Hatch;

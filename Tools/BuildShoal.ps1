@@ -1,5 +1,6 @@
 param(
     [switch]$Capture,
+    [switch]$Practice,
     [switch]$Rebuild,
     [string]$UnityPath='D:\PICO\UnityEditors\6000.3.30f1\Editor\Unity.exe'
 )
@@ -10,10 +11,12 @@ if (Test-Path -LiteralPath "$base/Temp/UnityLockfile") { throw 'Close the Unity 
 Push-Location -LiteralPath $base
 try {
     New-Item -ItemType Directory -Path 'Builds/Android','Logs' -Force | Out-Null
-    $apk="Builds/Android/Shoal-"+(Get-Date -Format 'yyyyMMdd-HHmmss')+".apk"
+    $prefix=if($Practice){"Practice"}else{"Shoal"}
+    $apk="Builds/Android/$prefix-"+(Get-Date -Format 'yyyyMMdd-HHmmss')+".apk"
     $log="Logs/ShoalBatch.log"
     if(Test-Path -LiteralPath $apk){throw "Output already exists: $apk"}
     $flags=@('-batchmode','-quit','-projectPath',"`"$base`"","-buildTarget","Android","-executeMethod","VerifyTouchPaths.Check")
+    if($Practice){ $flags+='-practiceReef' }
     if($Rebuild){ $flags+='-upgradeReef' }
     if($Capture){ $flags+='-captureReef' }
     $flags+=@('-buildOutput',$apk,'-logFile',"`"$base/$log`"")

@@ -36,6 +36,8 @@ public static class CurrentChecks
     }
     static string Footwork(){
         var rng=new Random(119);
+        int[] releases=new int[8],hits=new int[8];
+        int closeWins=0, total=0, landed=0;
         int ticks=0,steps=0,evaded=0,guards=0,atRail=0,struck=0;
         float span=0,peak=0;int airborne=0,timeouts=0;
         for(int n=0;n<72;n++){
@@ -45,11 +47,19 @@ public static class CurrentChecks
                 a.Inherit(n%6,null,rng);b.Inherit(rng.Next(6),null,rng);
             }
             using var d=new TideDuel(a,b);
+            int melee=0,casts=0;
+            int[] previousShots={0,0};
             while(!d.Finished){
                 d.Advance((d.Frames+1.01f)/60);
                 ticks++;
                 for(int k=0;k<2;k++){
                     var u=d.units[k];
+                    if(u.shots>previousShots[k]){
+                        releases[TideArts.Family(u.last)]++;casts++;
+                        if(TideArts.Shape(u.last)==Form.Rush || TideArts.Shape(u.last)==Form.Fan)melee++;
+                        previousShots[k]=u.shots;
+                    }
+                    Check(u.stamina>=0 && u.stamina<=100,"Stamina out of bounds");
                     var aBody=u.anatomy;
                     Check(float.IsFinite(u.pos.LengthSquared()) && u.pos.Y>-.14f && Math.Abs(u.face.Y)<.005f,"Ground or posture "+u.pos+" "+u.face);
                     float rim=new V(u.pos.X,0,u.pos.Z).Length();
@@ -65,11 +75,17 @@ public static class CurrentChecks
                     }
                 }
             }
+            if(melee*2>casts)closeWins++;
+            total+=casts;
+            foreach(var hit in d.events){hits[TideArts.Family(hit.skill)]++;landed++;}
             if(d.EndTime>=32)timeouts++;
             foreach(var u in d.units){
                 steps+=u.anatomy.steps;guards+=u.blocks;evaded+=u.evades;struck+=u.ramCount;
             }
         }
+        int close=releases[1]+releases[2], impacts=hits[1]+hits[2];
+        UnityEngine.Debug.Log($"ArenaCheck mix melee {close}/{total}, landed {impacts}/{landed}, majority {closeWins}/72, casts [{string.Join(",",releases)}], hits [{string.Join(",",hits)}]");
+        Check(close*3>=total*2 && impacts*2>landed && closeWins>=54 && total>close && timeouts<4,"Melee balance");
         Check(atRail>0 && guards>0 && evaded>0 && struck>0 && peak<1.6f && airborne>0 && airborne<ticks && span<.65f,"Ground behaviours "+peak+" "+airborne+" "+span);
         return $"72 duels, {ticks} ticks: support PASS, steps {steps}, evades {evaded}, blocks {guards}, rams {struck}, rail ticks {atRail}, peak {peak:F3}, airborne {airborne}/{ticks*2}, timeouts {timeouts}, max reach {span:F3}";
     }

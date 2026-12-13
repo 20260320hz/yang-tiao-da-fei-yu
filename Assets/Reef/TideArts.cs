@@ -31,8 +31,12 @@ namespace Luma
         public static readonly int[] Mastery={0,0,20,40,55,72,91,101};
         public static readonly float[] Reach={2.65f,1.45f,1.1f,2.45f,1.73f,3.1f,2.82f,2.4f};
         public static readonly float[] Windup={.16f,.24f,.2f,.24f,.16f,.31f,.53f,.65f};
-        public static readonly float[] Lockout={1.6f,2.1f,3.65f,3.5f,4.4f,4f,5.5f,6f};
-        public static readonly int[] Damage={11,15,13,14,15,14,16,24};
+        public static readonly float[] Lockout={1.6f,1.57f,1.72f,3.5f,4.4f,4f,5.5f,6f};
+        public static readonly int[] Damage={15,15,16,18,19,18,21,28};
+        // One shared recovery across all projectile / beam families prevents ranged cycling.
+        static readonly int[] effort={36,16,11,39,41,42,46,50};
+        public static int Cost(int id)=>effort[Family(id)];
+        public static bool IsMelee(int id)=>Shape(id)==Form.Rush || Shape(id)==Form.Fan;
         // A single matching vulnerability counts once. A defensive tag can offset it.
         static readonly Mark[] weak={
             Mark.Focus|Mark.Recovering, Mark.Guard|Mark.Armoured,

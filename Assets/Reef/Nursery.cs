@@ -40,7 +40,7 @@ namespace Luma
         }
         static string Encode(Genome g)=>g==null?"":Convert.ToBase64String(g.Pack());
         void SaveLab(Chapter screen){
-            if(preview || teaching || screen==Chapter.Hatch || screen==Chapter.Guide ||
+            if(Isolated || teaching || screen==Chapter.Hatch || screen==Chapter.Guide ||
                screen==Chapter.Fight || screen==Chapter.Result || screen==Chapter.Resume || screen==Chapter.Confirm || screen==Chapter.Change)return;
             PlayerPrefs.SetString(Slot,CheckpointJson(screen));PlayerPrefs.Save();
         }

@@ -38,7 +38,7 @@ namespace Luma
             public float HeadScale=>.93f+gene.width*.00055f+.11f*Build;
             public float Mass=>.87f+.0041f*gene.shell+.00081f*gene.width+.13f*Build;
             public Random brain;
-            public int rethink,plans;
+            public int rethink,plans,rangedReady;
             public float Bias=>gene.Boldness-.24f*Build;
             public float Roll()=>(float)brain.NextDouble();
             public float prep,strokeAge,span,force,mute;
@@ -67,6 +67,7 @@ namespace Luma
                 orbit=g.Allele(4)<.5f?-1:1;
                 attack=.3f+.38f*g.Allele(7)+Roll()*.51f;
                 if(Roll()<.35f)orbit*=-1;
+                rangedReady=(int)(Hz*(.37f+1.63f*g.Allele(27)));
                 energy=.12f+g.pulse*.003f+((g.gifts&8)!=0?.37f:0);
                 if((g.gifts&16)!=0)guard=.9f;
             }
@@ -159,7 +160,7 @@ namespace Luma
         static void Miss(Swimmer u){u.misses++;u.drought++;u.orbit*=-1;}
         // Rank legal moves. Memory is local to this bout, never read the opponent's
         // future input, hidden choice, random seed or cooldowns.
-        static float Cost(int id)=>TideArts.Family(id)==1?21:TideArts.Family(id)==7?24:12+TideArts.Family(id);
+
         static int PickMove(Swimmer a,Swimmer b,float dist,int frame){
             float best=float.NegativeInfinity;
             int choice=-1;
@@ -168,9 +169,14 @@ namespace Luma
             bool close=dist<1.32f;
             foreach(int id in a.deck){
                 int k=TideArts.Family(id);
-                if((!a.grounded && k==1) || a.stamina<Cost(id) || a.ready[k]>frame || (k==7 && !a.Charged))continue;
+                if((!a.grounded && k==1) || a.stamina<TideArts.Cost(id) || a.ready[k]>frame || (k==7 && !a.Charged))continue;
                 var form=(Form)k;
-                if((form==Form.Rush && dist>2.15f) || (form==Form.Fan && dist>1.52f))continue;
+                if(form==Form.Rush && (dist>1.64f || b.pos.Y>.32f) || form==Form.Fan && dist>1.28f)continue;
+                if(!TideArts.IsMelee(id)){
+                    if(frame<a.rangedReady || dist<1.12f)continue;
+                    // Keep a defence reserve except for a potential finishing blow.
+                    if(a.stamina<TideArts.Cost(id)+6 && b.hp>28)continue;
+                }
                 if(form==Form.Mine && (close || fleeing || dist>2.85f))continue;
                 Tone tone=(Tone)(id%6);
                 float score=2.6f-Abs(dist-TideArts.Reach[k])*.81f+
@@ -179,8 +185,8 @@ namespace Luma
                 if(TideArts.Family(a.last)==k && a.last>=0)score-=1.15f;
                 if(a.last>=0 && a.last%6==id%6)score-=.39f;
                 switch(form){
-                    case Form.Rush: score+=a.Bias+.18f*(a.anatomy.SupportPower-1)+(b.wind>0?.58f:0);break;
-                    case Form.Fan: score+=(b.dash>0 || a.hp*2<a.maximum)?1.35f:.53f;break;
+                    case Form.Rush: score+=1.18f+a.Bias+.18f*(a.anatomy.SupportPower-1)+(b.wind>0?.58f:0);break;
+                    case Form.Fan: score+=1.48f;score+=(b.dash>0 || a.hp*2<a.maximum)?1.35f:.53f;break;
                     case Form.Seek:score+=a.drought*.98f+Min(1,b.evades*.26f)+(fleeing?.48f:0);break;
                     case Form.Ray:score+=b.guard>0 || b.wind>0 || b.chill>0?1.12f:-.14f;break;
                     case Form.Curve:score+=b.blocks*.18f+(fleeing?.65f:.1f);break;
@@ -188,6 +194,8 @@ namespace Luma
                     case Form.Bloom:score+=2.8f;break;
                     case Form.Dart:score+=b.hp<16?1.7f:.04f;break;
                 }
+                if(!TideArts.IsMelee(id) && (dist>1.48f || b.dash>0 || !a.grounded))
+                    score+=1.3f-.63f*a.Bias;
                 if(tone==Tone.Stone)score+=Min(.75f,b.blocks*.16f);
                 if(tone==Tone.Frost && b.chill>0)score-=.9f;
                 if(tone==Tone.Echo && b.mark>0)score-=.7f;
@@ -223,6 +231,7 @@ namespace Luma
             bool threat=shot.life>0 && (shot.form==Form.Mine ? delta.LengthSquared()<.64f :
                 eta>0 && eta<.22f+g.lift*.0005f && near.LengthSquared()<.26f);
             bool rush=other.dash>0 && dist<1.87f && V.Dot(other.heading,-toward)>.52f;
+            bool sweep=other.wind>0 && other.wind<.19f && other.kind==Form.Fan && dist<1.22f;
             bool line=other.wind>0 && other.kind==Form.Ray && other.wind<.244f &&
                 V.Dot(other.heading,-toward)>.88f;
             // A light build can exploit a visible wind-up; a loaded body keeps its footing.
@@ -232,7 +241,7 @@ namespace Luma
                 me.defence=1.3f;me.intent=Intent.Evade;me.evades++;
                 return;
             }
-            if(me.grounded && (threat || rush || line) && me.stamina>=8 && me.defence<=0 && me.react<=0){
+            if(me.grounded && (threat || rush || line || sweep) && me.stamina>=8 && me.defence<=0 && me.react<=0){
                 me.react=.067f+g.Allele(14)*.069f;
                 V across=Lateral(toward);
                 bool boxed=Min((me.pos+across*.72f).Length(),(me.pos-across*.72f).Length())>
@@ -263,7 +272,7 @@ namespace Luma
             if(me.mute<=0 && me.attack<=0 && sparks[i].life<=0 && dist<3.7f && V.Dot(me.face,toward)>.62f){
                 int choice=PickMove(me,other,dist,Frames);
                 if(choice>=0){
-                    if(me.stamina>55 && me.anatomy.Lift>me.anatomy.totalMass*10 && dist>1.25f &&
+                    if(me.stamina>TideArts.Cost(choice)+23 && me.anatomy.Lift>me.anatomy.totalMass*10 && dist>1.25f &&
                        StrokeRecipe.For(choice).channel==Channel.Ball && me.Roll()<.77f)me.BeginFlap();
                     Prepare(me,other,choice);
                     return;
@@ -284,7 +293,7 @@ namespace Luma
             }
         }
         static void Prepare(Swimmer me,Swimmer other,int choice){
-            if(!me.Spend(Cost(choice)))return;
+            if(!me.Spend(TideArts.Cost(choice)))return;
             me.activeHead=me.shots%me.anatomy.heads;
             for(int n=1;n<me.anatomy.heads;n++){
                 int candidate=(me.shots+n)%me.anatomy.heads;
@@ -306,6 +315,7 @@ namespace Luma
             var spec=StrokeRecipe.For(id);
             var style=TideArts.Cast(id);
             a.last=id;a.shots++;a.flash=.22f;
+            if(!TideArts.IsMelee(id))a.rangedReady=Frames+(int)(Hz*(4.1f+1.35f*g.Boldness));
             a.ready[k]=Frames+(int)(TideArts.Lockout[k]*Hz);
             a.heavy=a.Charged;
             if(a.heavy){a.energy=0;a.echo=false;}
@@ -336,6 +346,8 @@ namespace Luma
                 // Inside paw plants to stop lateral momentum during the push.
                 var flank=Lateral(a.heading);
                 a.stroke-=flank*V.Dot(a.vel,flank)*a.Mass*.88f;
+                // Cancel part of the backward plant before the forward drive.
+                a.stroke+=a.heading*Max(0,-V.Dot(a.vel,a.heading))*.8f*a.Mass;
                 a.crossedBelow=false;a.contact=false;a.dash=spec.life;a.intent=Intent.Rush;
                 a.rest=0;a.trail=spec.life+.1f;
             }else if(spec.channel==Channel.Line || spec.channel==Channel.Arc){
@@ -358,7 +370,8 @@ namespace Luma
             // but never teleports a creature or changes the camera.
             float speed=g.Agility*(me.chill>0?.62f:1)*(me.momentum>0?1.27f:1);
             V lateral=Lateral(face);
-            float reach=(g.Range-.25f*me.Bias+.12f*(me.anatomy.heads-1))*(Time>21?.63f:1);
+            float reach=.84f-.16f*me.Bias+.055f*(me.anatomy.heads-1);
+            if(Frames>=me.rangedReady && me.stamina>=48 && me.attack<.54f && me.Bias<.56f)reach+=.94f;
             if(me.hp*3<me.maximum && me.attack>.22f)reach+=.65f;
             if(target.wind>0 && target.kind==Form.Fan)reach+=.76f;
             if(target.rest>0 && me.attack<=.25f)reach*=.61f;
@@ -372,11 +385,11 @@ namespace Luma
                 if(V.Dot(lateral*me.orbit,me.pos)>.36f)me.orbit*=-1;
                 desired-=me.pos*(edge-1.18f)*1.52f;
             }
-            if(me.stamina<18)desired=-face*.58f-me.pos*.38f;
+            if(me.stamina<11)desired=-face*.58f-me.pos*.38f;
             desired*=speed;
             if(me.dodge>0)desired=me.slip*(3.85f+g.lift*.009f);
             else if(me.guard>0)desired=V.Zero;
-            else if(me.wind>0)desired=me.shift*1.58f-face*(me.ramming?.77f:.18f);
+            else if(me.wind>0)desired=me.shift*(me.ramming?1.23f:1.58f)-face*(me.ramming?.43f:.18f);
             else if(me.rest>0){desired=-face*.45f;me.intent=Intent.Recover;}
             if(me.wind<=0 && me.guard<=0 && me.dodge<=0 && me.dash<=0 && desired.Length()>1.85f){
                 if(me.stamina<32 || me.attack<.48f || !me.Spend(3.8f*Tick))desired=Unit(desired)*1.38f;
@@ -463,7 +476,7 @@ namespace Luma
             Form form=TideArts.Shape(id);Tone tone=TideArts.Element(id);
             bool block=b.guard>0 && V.Dot(b.face,Unit(a.pos-b.pos))>.1f,ram=form==Form.Rush;
             int counter=TideArts.Counter(tone,b.State);
-            int amount=ram?Math.Clamp((int)MathF.Round(impulse*3.6f),2,31):
+            int amount=ram?Math.Clamp((int)MathF.Round(impulse*4.2f),4,36):
                 TideArts.Damage[TideArts.Family(id)]+a.gene.pulse/17;
             amount+=Math.Max(0,a.gene.lift-26)/24;
             amount+=Math.Max(0,Math.Max(a.gene.lift,Math.Max(a.gene.pulse,a.gene.shell))-45)/12;
