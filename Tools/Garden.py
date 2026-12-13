@@ -11,7 +11,7 @@ def plate(x,y,w,text,accent,size):
     face=ImageFont.truetype("C:/Windows/Fonts/msyhbd.ttc",size)
     assert draw.textlength(text,font=face)<w-84,text
     draw.text((x+w//2,y+60),text,anchor="mm",font=face,fill=ink)
-buttons=["‹  返回","Ⅱ  暂停","跳过序幕","继续游戏","回实验室","重新居中","退出游戏","取消","确认退出","结束本场","立即试战","选择对手","单机天梯","精彩回放","回到结算","转动视角","重播","重新培育","确认重开","新手试战","回到引导","培养提示","收起提示","换只对手"]
+buttons=["‹  返回","Ⅱ  暂停","跳过序幕","继续游戏","回实验室","重新居中","退出游戏","取消","确认退出","结束本场","立即试战","选择对手","单机天梯","精彩回放","回到结算","转动视角","重播","重新培育","确认重开","新手试战","回到引导","培养提示","收起提示","再战老对手"]
 for i,label in enumerate(buttons):
     plate(i%4*512,i//4*128,512,label,2 if i in [6,8,9,18] else 1 if i in [3,10,12,13,19] else 0,57)
 messages=[

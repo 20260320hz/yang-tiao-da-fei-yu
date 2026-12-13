@@ -62,15 +62,17 @@ namespace Luma {
                     Button(0,-.302f,.094f,.56f,.87f);
                 if(Step==Chapter.Hub){
                     message=GardenMessage();
-                    Button(10,-.207f,-.258f);Button(11,0,-.258f);
+                    Button(KnowsRival?23:10,-.207f,-.258f);Button(11,0,-.258f);
                     if(visitorLine<0 || completed)Button(completed?12:help?22:21,.207f,-.258f);
                     if(completed)Button(17,-.303f,-.046f,.56f,.84f);
                 }
+                if(Step==Chapter.Result)message=scoutingNote;
                 if(Step==Chapter.Result && bestFrameCount>1)Button(13,0,-.283f);
             }
             for(int i=0;i<keys.Length;i++)Show(keys[i],(mask&(1<<i))!=0);
             Row(notes,message,ref note);
             notes.localPosition=new V(0,eyeY+(menu==Desk.Play?.176f:menu==Desk.Replay?.31f:.064f),menu==Desk.Play?1.23f:.92f);
+            if(menu==Desk.Play && Step==Chapter.Result)notes.localPosition=new V(0,eyeY+.235f,1.23f);
             notes.localScale=V.one*(menu==Desk.Play?.98f:.80f);
             if(Frozen){
                 Show(beast,false);Show(world,menu==Desk.Replay);
@@ -126,8 +128,8 @@ namespace Luma {
                 case 7:SetMenu(menu==Desk.Quit?Desk.Pause:Desk.Play,t);break;
                 case 8:if(menu==Desk.Quit && !preview){if(Step==Chapter.Hub)SaveLab(Step);Application.Quit();}break;
                 case 9:if(menu==Desk.Abandon){SetMenu(Desk.Play,t);GoHome(t);}break;
-                case 10:
-                    trial=true;ladder=teaching=false;enemy=Opponent(1);
+                case 10:case 23:
+                    trial=true;ladder=teaching=false;enemy=KnowsRival?oldRival:Opponent(1);
                     State(Chapter.Fight,t);break;
                 case 11:EnterMode(false,t);break;
                 case 12:if(completed)EnterMode(true,t);break;

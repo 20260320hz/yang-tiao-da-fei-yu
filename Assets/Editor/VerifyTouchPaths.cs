@@ -172,7 +172,13 @@ public static class VerifyTouchPaths
         Command(16);movie.Invoke(c,new object[]{0f});
         Require((float)type.GetField("replayTime",flags).GetValue(c)==0,"Replay did not rewind");
         Command(14);
+        var prior=(Genome)type.GetField("enemy",flags).GetValue(c);
+        var faceRead=TideDuel.Observed(finished.units[1]);
         Pick(0,FirstLight.Chapter.Hub);
+        KeyVisible(23);Command(23);
+        var rematch=(TideDuel)type.GetField("duel",flags).GetValue(c);
+        Require(rematch.units[1].gene.seed==prior.seed && rematch.units[0].reading==faceRead,"Lost exhibition opponent");
+        Command(0);Command(9);CheckStep(FirstLight.Chapter.Hub);
         Command(11);CheckStep(FirstLight.Chapter.Match);
         Command(0);CheckStep(FirstLight.Chapter.Hub);
         Command(12);CheckStep(FirstLight.Chapter.Match);
@@ -182,6 +188,8 @@ public static class VerifyTouchPaths
         Pick(2,FirstLight.Chapter.League);Pick(1,FirstLight.Chapter.Match);
         Pick(1,FirstLight.Chapter.Match);Pick(0,FirstLight.Chapter.Fight);
         Wait(1);
+        var ranked=(TideDuel)type.GetField("duel",flags).GetValue(c);
+        Require(ranked.units[0].reading==TideDuel.Habit.Unknown && ranked.units[1].reading==TideDuel.Habit.Unknown,"Scouting leaked to ladder");
         var ring=c.transform.Find("Voyage");
         Require(c.Step==FirstLight.Chapter.Fight && ring.Find("Health0").localPosition.z<1.2f &&
             ring.Find("Health1").localPosition.z<1.2f && ring.Find("Title").localPosition.z<1.2f,

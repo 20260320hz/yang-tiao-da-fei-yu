@@ -88,11 +88,11 @@ namespace Luma
             case Chapter.Change:header=12+trait;break;
             case Chapter.Fight:
                 header=16;SetTrack(1);ResetReplay();
-                duel?.Dispose();duel=new TideDuel(friend,enemy,rng.Next());index=0;
+                duel?.Dispose();duel=new TideDuel(friend,enemy,rng.Next());index=0;RecallOpening();
                 Show(nova,false);Show(shock,false);
                 break;
             case Chapter.Result:
-                SetTrack(0);duels++;
+                SetTrack(0);duels++;RememberSparring();
                 Play(duel.Draw?3:duel.Victory?6:7);
                 if(!teaching && !trial)firstDuel=false;
                 if(ladder && duel.Victory){

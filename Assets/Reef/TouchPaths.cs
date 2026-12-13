@@ -259,6 +259,7 @@ namespace Luma
             if(kb!=null){
                 if(kb.escapeKey.wasPressedThisFrame)return KeyBase;
                 if(kb.pKey.wasPressedThisFrame && keys[1].gameObject.activeSelf)return KeyBase+1;
+                if(kb.tKey.wasPressedThisFrame && keys[23].gameObject.activeSelf)return KeyBase+23;
                 if(kb.tKey.wasPressedThisFrame && keys[10].gameObject.activeSelf)return KeyBase+10;
                 if(kb.spaceKey.wasPressedThisFrame && keys[2].gameObject.activeSelf)return KeyBase+2;
                 if(kb.spaceKey.wasPressedThisFrame || kb.digit1Key.wasPressedThisFrame)return 0;

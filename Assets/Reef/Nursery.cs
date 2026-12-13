@@ -32,6 +32,7 @@ namespace Luma
             return g;
         }
         void NewEgg(float t){
+            ForgetSparring();
             teaching=trial=ladder=firstDuel=completed=false;
             friend=new Genome{seed=(uint)rng.Next()};
             // Same basic silhouette on hatch. Still vary colour traits, rhythm and temperament by seed.

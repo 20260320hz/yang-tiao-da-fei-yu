@@ -43,7 +43,7 @@ public static class GardenJourneys {
         Directory.CreateDirectory(folder);
         using var log=new StreamWriter(folder+"/trace.csv",false);
         log.AutoFlush=true;
-        log.WriteLine("elapsed,stage,place,calls,bites,armor,wing,pulse,memory,secondsIdle");
+        log.WriteLine("elapsed,stage,place,calls,bites,armor,wing,pulse,memory,secondsIdle,event,completed,gifts");
         float now=15.2f;
         void Key(int code)=>Do("Key",code,now);
         var stars=(Transform[])Read("fruit");
@@ -56,6 +56,8 @@ public static class GardenJourneys {
             object habitat=Read("habitat");
             FieldInfo bites=habitat.GetType().GetField("bites");
             int Bites()=>(int)bites.GetValue(habitat);
+            int Field(string name)=>(int)habitat.GetType().GetField(name).GetValue(habitat);
+            int encounter=0;
             int previous=0,phase=0;
             timer.Start();
             while(run<1420 && game.Trial<6){
@@ -104,21 +106,23 @@ public static class GardenJourneys {
                 }
                 previous=current;phase=game.Trial;
                 if(realtime)view.Render();
-                if(report<=0 || grew || section!=game.Step){
+                int visit=Field("visitor");
+                bool entering=visit!=encounter;encounter=visit;
+                if(report<=0 || grew || entering || section!=game.Step){
                     var g=(Genome)Read("friend");
-                    log.WriteLine(FormattableString.Invariant($"{run:F2},{phase},{game.Step},{calls},{hits},{g.shell},{g.lift},{g.pulse},{g.memory},{gap:F2}"));
-                    if(realtime && (grew || block<=run || section!=game.Step)){
+                    log.WriteLine(FormattableString.Invariant($"{run:F2},{phase},{game.Step},{calls},{hits},{g.shell},{g.lift},{g.pulse},{g.memory},{gap:F2},{visit},{Field("rescues")},{g.gifts}"));
+                    if(realtime && (grew || entering || block<=run || section!=game.Step)){
                         RenderTexture.active=output;photo.ReadPixels(new Rect(0,0,960,600),0,0,false);
                         File.WriteAllBytes($"{folder}/scene-{images++:D3}.jpg",photo.EncodeToJPG(89));
-                        block=run+15;
+                        block=run+(entering && visit!=0?3:15);
                     }
                     report=5;
                 }
             }
             var subject=(Genome)Read("friend");
             var bytes=subject.Pack();
-            Debug.Log($"Journey pilot={pilot} real={realtime} seconds={run:F1} molts={game.Trial} calls={calls} bites={hits} dry={peak:F1} spar={numDuels} armor={subject.shell} wing={subject.lift} pulse={subject.pulse} bytes={bytes.Length}");
-            if(bytes.Length>2048 || (game.Trial!=6 || numDuels!=3) && !Array.Exists(Environment.GetCommandLineArgs(),arg=>arg=="-survey"))throw new Exception("Journey unfinished");
+            Debug.Log($"Journey pilot={pilot} real={realtime} seconds={run:F1} molts={game.Trial} calls={calls} bites={hits} dry={peak:F1} spar={numDuels} armor={subject.shell} wing={subject.lift} pulse={subject.pulse} visits={Field("arrivals")} learned={Field("rescues")} bytes={bytes.Length}");
+            if(bytes.Length>2048 || (game.Trial!=6 || numDuels!=3 || Field("arrivals")<6) && !Array.Exists(Environment.GetCommandLineArgs(),arg=>arg=="-survey"))throw new Exception("Journey unfinished");
         }finally{
             if(realtime){view.targetTexture=null;RenderTexture.active=before;RenderTexture.ReleaseTemporary(output);Object.DestroyImmediate(photo);}
             Object.DestroyImmediate(sky);EditorSceneManager.OpenScene(path);

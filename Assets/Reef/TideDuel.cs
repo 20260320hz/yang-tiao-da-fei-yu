@@ -58,7 +58,8 @@ namespace Luma
                 (rest>0?Mark.Recovering:0)|(chill>0?Mark.Slow:0)|(mark>0?Mark.Tagged:0)|
                 (fracture>0?Mark.Exposed:0)|(dash>0?Mark.Pursuit:0);
             public readonly int maximum;
-            public int hp,shots,evades,blocks,misses,damage,ramCount;
+            public int hp,shots,evades,blocks,misses,damage,ramCount,sweeps;
+            public Habit reading;
             public bool Charged=>energy>=.999f || echo;
             public Swimmer(Genome g,int side,int seed=0){
                 brain=new Random(unchecked(seed*397 ^ (int)g.seed ^ (side==0?35171:801317)));
@@ -159,7 +160,7 @@ namespace Luma
             if(me.wind>0 && (me.wind-=Tick)<=0)Strike(i);
         }
         static void Miss(Swimmer u){u.misses++;u.drought++;u.orbit*=-1;}
-        // Rank legal moves. Memory is local to this bout, never read the opponent's
+        // Rank legal moves. Only use observed patterns. Never read the opponent's
         // future input, hidden choice, random seed or cooldowns.
 
         static int PickMove(Swimmer a,Swimmer b,float dist,int frame){
@@ -183,6 +184,7 @@ namespace Luma
                 float score=2.6f-Abs(dist-TideArts.Reach[k])*.81f+
                     TideArts.Counter(tone,profile)*1.14f+
                     Min(1,TideArts.Affinity(a.gene,id%6)*.008f)+.26f*a.gene.Allele(30+id);
+                score+=HabitScore(a,form,tone,dist,frame);
                 if(TideArts.Family(a.last)==k && a.last>=0)score-=1.15f;
                 if(a.last>=0 && a.last%6==id%6)score-=.39f;
                 switch(form){
@@ -316,6 +318,7 @@ namespace Luma
             var spec=StrokeRecipe.For(id);
             var style=TideArts.Cast(id);
             a.last=id;a.shots++;a.flash=.22f;
+            if(a.kind==Form.Fan)a.sweeps++;
             if(!TideArts.IsMelee(id))a.rangedReady=Frames+(int)(Hz*(4.1f+1.35f*g.Boldness));
             a.ready[k]=Frames+(int)(TideArts.Lockout[k]*Hz);
             a.heavy=a.Charged;
@@ -378,8 +381,14 @@ namespace Luma
             if(target.rest>0 && me.attack<=.25f)reach*=.61f;
             if(me.drought>1)reach*=.77f;
             float dist=dif.Length();
+            float startBias=Max(0,1-Frames/(9f*Hz));
+            if(me.reading==Habit.Charge)reach+=.24f*startBias;
+            if(me.reading==Habit.Slip)reach-=.12f*startBias;
+            if(me.reading==Habit.Sweep)reach+=.28f*startBias;
             float gap=dist-reach;
             float circle=(Abs(gap)<.23f && me.attack>.5f)?.12f:.65f;
+            if(me.reading==Habit.Charge)circle+=.36f*startBias;
+            if(me.reading==Habit.Brace)circle+=.27f*startBias;
             var desired=face*Clamp(gap*1.68f,1.5f)+lateral*me.orbit*circle;
             float edge=me.pos.Length();
             if(edge>1.18f){
