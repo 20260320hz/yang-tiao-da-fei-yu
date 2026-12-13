@@ -30,6 +30,10 @@ namespace Luma {
         }
         static void AddVisitors(Transform root){
             Miniature(root.Find("Voyage/Forum"));
+            for(int side=0;side<2;side++){
+                Telegraphs(root.Find("Voyage/Forum/Runner"+side),side);
+                BroadcastMedal(root.Find("Voyage"),side);
+            }
             var garden=root.Find("Garden");
             var desk=root.Find("TideDesk/Notes");
             if(!desk.Find("Tag20")){

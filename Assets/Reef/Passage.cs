@@ -87,7 +87,7 @@ namespace Luma
                 BeginLab();SetTrack(0);friend=Starter();break;
             case Chapter.Change:header=12+trait;break;
             case Chapter.Fight:
-                header=16;SetTrack(1);ResetReplay();
+                header=16;SetTrack(1);ResetReplay();ClearCutaway();signs[0].at=signs[1].at=-2;
                 duel?.Dispose();duel=new TideDuel(friend,enemy,rng.Next());index=0;RecallOpening();
                 Show(nova,false);Show(shock,false);
                 break;
@@ -117,7 +117,7 @@ namespace Luma
             }
             bool fight=next==Chapter.Fight;
             if(!fight){
-                Show(portraits[0],false);Show(portraits[1],false);
+                Show(portraits[0],false);Show(portraits[1],false);Show(medals[0],false);Show(medals[1],false);
                 Row(dispatch,-1,ref dispatchId);
             }
             Label(title,header);
@@ -220,6 +220,7 @@ namespace Luma
             duel.Advance(dt);
             while(index<duel.events.Count){
                 var hit=duel.events[index++];
+                signs[hit.side].last=hit;signs[hit.side].at=hit.when;
                 if(dt-hit.when<.21f)Play(hit.charged||hit.ram?4:5);
             }
             for(int i=0;i<2;i++){
@@ -229,7 +230,7 @@ namespace Luma
                 float fade=u.hp<=0?1-E(dt-duel.EndTime,.04f,.77f):1;
                 var rot=Quaternion.LookRotation(-forward,V.up);
                 FightView(i,u,pos,t);
-                PoseRunner(i,u,t,fade);
+                PoseRunner(i,u,t,fade);ShowIntent(i,u,dt);
                 float ratio=(float)u.hp/u.maximum;
                 // Keep both bars on the near side of the arena. Scale
                 // with depth to retain the same apparent width and anchor.

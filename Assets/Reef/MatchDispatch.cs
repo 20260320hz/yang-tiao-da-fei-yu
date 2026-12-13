@@ -39,11 +39,12 @@ namespace Luma
     {
         Transform dispatch;
         int dispatchId=-2;
-        readonly Transform[] portraits=new Transform[2];
+        readonly Transform[] portraits=new Transform[2],medals=new Transform[2];
         readonly Transform[][] features=new Transform[2][];
         void BindDispatch(){
             dispatch=world.Find("Dispatch");
             for(int i=0;i<2;i++){
+                medals[i]=world.Find("Medal"+i);
                 var panel=portraits[i]=world.Find("Closeup"+i);
                 var source=runners[i];var parts=features[i]=new Transform[panel.childCount];
                 for(int j=0;j<parts.Length;j++){
@@ -51,6 +52,25 @@ namespace Luma
                     parts[j]=source.Find(name)??source.Find("Anatomy/"+name);
                 }
             }
+        }
+        float occludedAt=-1,portraitStart=-5;
+        int farSide=-1,occludedSide=-1;
+        void ClearCutaway(){
+            occludedAt=-1;portraitStart=-5;farSide=occludedSide=-1;
+        }
+        // The same close-up meshes as commentary, activated by sustained
+        // overlap from this player's eyes. Do not turn the player's camera.
+        void ObserveOverlap(){
+            var eye=Head().position;
+            Vector3 one=features[0][0].position-eye,two=features[1][0].position-eye;
+            float a=one.magnitude,b=two.magnitude;
+            int back=a>b?0:1;
+            float aperture=Mathf.Clamp(.281f/Mathf.Max(.84f,Mathf.Min(a,b)),.041f,.192f);
+            bool blocked=Mathf.Abs(a-b)>.34f && Vector3.Dot(one,two)>a*b*Mathf.Cos(aperture);
+            if(!blocked){occludedAt=-1;return;}
+            if(occludedAt<0 || back!=occludedSide){occludedSide=back;occludedAt=duel.Time;}
+            if(duel.Time-occludedAt<.115f || duel.Time-portraitStart<1.98f)return;
+            farSide=back;portraitStart=duel.Time;
         }
         void ReadDispatch(){
             int side=duel.speaker;
@@ -67,13 +87,25 @@ namespace Luma
             dispatch.localScale=Vector3.one*(final?1.19f:1);
             bool focus=!final && age<1.46f && (cue==TideDuel.Cue.Flight || cue==TideDuel.Cue.FlyBy ||
                 cue==TideDuel.Cue.Block || cue==TideDuel.Cue.Rush || cue==TideDuel.Cue.Lead);
-            for(int i=0;i<2;i++)Show(portraits[i],focus && side==i);
+            if(!final)ObserveOverlap();
+            float insetAge=duel.Time-portraitStart;
+            if(!final && farSide>=0 && insetAge<1.14f && (!focus || occludedAt>=0)){
+                focus=true;side=farSide;sign=side==0?-1:1;
+                age=insetAge*(1.46f/1.14f);
+            }
+            for(int i=0;i<2;i++){
+                Show(medals[i],focus && side==i);Show(portraits[i],focus && side==i);
+            }
             if(!focus)return;
             var panel=portraits[side];var coat=features[side][0];
             var facing=Quaternion.LookRotation(ToScene(duel.units[side].face),Vector3.up);
             var local=Quaternion.Inverse(facing);
             panel.localPosition=new Vector3(sign*.734f,eyeY-.014f,1.25f);
+            var medal=medals[side];Vector3 away=new Vector3(sign*.734f,-.014f,1.25f).normalized;
+            medal.localPosition=panel.localPosition+away*.114f;
+            medal.localRotation=Quaternion.LookRotation(away,Vector3.up)*Quaternion.Euler(0,0,age*33);
             panel.localScale=Vector3.one*(.363f*Mathf.SmoothStep(0,1,Mathf.Min(age/.14f,(1.46f-age)/.16f)));
+            medal.localScale=Vector3.one*panel.localScale.x*2.76f;
             panel.localRotation=Quaternion.Euler(6,180+sign*(50+age*9),0);
             for(int j=0;j<features[side].Length;j++){
                 var source=features[side][j];var target=panel.GetChild(j);

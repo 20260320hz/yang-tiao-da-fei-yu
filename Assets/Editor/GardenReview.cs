@@ -56,9 +56,22 @@ public static class GardenReview {
             }
             Command(1);Shot("pause");Command(6);Shot("quit");Command(7);Command(3);
             Command(10);
+            bool sawWard=false,sawWind=false,sawBlow=false,sawCover=false,sawSide=false;
+            bool Has(string name){
+                for(int team=0;team<2;team++)if(c.transform.Find("Voyage/Forum/Runner"+team+"/Signs/"+name).gameObject.activeInHierarchy)return true;
+                return false;
+            }
             for(int i=0;i<710 && c.Step==FirstLight.Chapter.Fight;i++){
                 Advance();if(i==69)Shot("duel");
+                float occlusion=(float)type.GetField("portraitStart",Flags).GetValue(c);
+                var duel=(TideDuel)type.GetField("duel",Flags).GetValue(c);
+                if(!sawCover && occlusion>=0 && duel.Time>occlusion+.2f){Shot("inset");sawCover=true;}
+                if(!sawSide && (Has("Drive") || Has("Sweep")) && Mathf.Abs(duel.units[0].pos.X-duel.units[1].pos.X)>.85f){Shot("sweep");sawSide=true;}
+                if(!sawWind && (Has("Drive") || Has("Sweep"))){Shot("wind");sawWind=true;}
+                if(!sawWard && Has("Ward")){Shot("ward");sawWard=true;}
+                if(!sawBlow && Has("Splinters")){Advance(.09f);Shot("contact");sawBlow=true;}
             }
+            if(!sawWind || !sawWard || !sawBlow)throw new System.Exception($"Combat cues missing {sawWind} {sawWard} {sawBlow}");
             Advance(.61f);Shot("end");Command(13);Do("DrawReplay",2.1f);Shot("replay");
             var moment=(float)type.GetField("cutAt",Flags).GetValue(c);
             type.GetField("replayTime",Flags).SetValue(c,moment);Do("DrawReplay",0f);Shot("moment");

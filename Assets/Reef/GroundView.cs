@@ -36,6 +36,7 @@ namespace Luma
             for(int i=0;i<2;i++){
                 runners[i]=forum.Find("Runner"+i);
                 sockets[i]=new Sockets(runners[i]);
+                signs[i]=new Signs(runners[i].Find("Signs"));
             }
         }
         static void Bone(Transform part,V root,V end){
