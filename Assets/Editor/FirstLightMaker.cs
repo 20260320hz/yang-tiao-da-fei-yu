@@ -165,6 +165,8 @@ namespace Luma
         }
         static void Crest(Transform root)
         {
+            if(!Object.FindFirstObjectByType<AudioListener>())
+                Camera.main.gameObject.AddComponent<AudioListener>();
             if(!root.Find("Keeper"))ImportCast(root,"Keeper","Keeper");
             var hero=root.Find("Keeper");
             foreach(string scarf in new[]{"Scarf0","Scarf1"})

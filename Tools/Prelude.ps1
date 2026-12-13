@@ -53,6 +53,9 @@ if (s.isDirty || s.path != "Assets/Scenes/FirstLight.unity" || UnityEditor.Edito
     UnityEditor.EditorApplication.isCompiling || UnityEditor.EditorUtility.scriptCompilationFailed ||
     UnityEditor.BuildPipeline.isBuildingPlayer || UnityEngine.Application.identifier != "com.reefworkshop.lumareef")
     throw new System.Exception("Save FirstLight and check package, compilation and play mode.");
+var ears=UnityEngine.Object.FindObjectsByType<UnityEngine.AudioListener>(UnityEngine.FindObjectsSortMode.None);
+if(ears.Length!=1 || !ears[0].enabled)
+    throw new System.Exception("Expected one enabled AudioListener in FirstLight.");
 var settings = new UnityEditor.SerializedObject(UnityEditor.AssetDatabase.LoadMainAssetAtPath("Assets/Settings/SpatialAdapterRuntimeSettings.asset"));
 var def = settings.FindProperty("m_defaultSpatialCameraConfiguration").objectReferenceValue;
 if (!def || new UnityEditor.SerializedObject(def).FindProperty("mode").enumValueIndex != 1)
