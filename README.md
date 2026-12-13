@@ -1,6 +1,6 @@
 # LumaReef · 余光海
 
-**目前先审 91 秒故事片**。主文档库中打开 `artifacts/step-7/Dawn.mp4`。看过再确认是否将剧情和双击回应迁入 Unity。现有 APK 保留单次捏合和重播。
+**先看 28 秒无对白样片《回声》**。在主文档库打开 `artifacts/step-7/Thread.mp4`。主角视角与节奏待审。当前头显安装包仍保留旧序章的单次捏合和重播。
 
 当前头显体验是独立序章《第一次心跳》。在星海里等守护兽游近，看到胚胎后看向它，轻捏一下。等出现重看提示，再捏一次。这个版本到此结束。
 
@@ -34,7 +34,27 @@ pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Bui
 - `Tools/PreviewPrelude.ps1` 在 FirstLight 播放时运行，用 FFmpeg 输出 `Logs/FirstLight.mp4`。会覆盖上次导出，固定正面视角，第 27.7 秒模拟回应。完成后退出播放。
 - `Reef.unity` 是早期窗口实验，仅保留用作场景生成起点。原实验中的手动干预不再是玩法方向。花朵场景仅用作模板。仅 FirstLight 进入构建列表。
 
-## 新版故事样片《十二座城》
+## 28 秒样片《回声》
+
+2026-12-13。先看 9 秒处的手，再看 15 秒处伸手和正面的反打。用同一个红线手环和两次敲击串联闪回。全片无对白，有独立配乐和音效。主文档库的 Step 7 记录分镜和验收重点。
+
+`Tools/Thread.py` 复用 Dawn 的场景和 Cinema 的镜头，新增三维人物背影、手部、飘动的围巾和焦点切换。`Tools/Afterimage/` 里的 Look、Before、Reach 是为本片生成的三张原创静帧插画。它们用于表情特写，尚无可在头显里自由环视的面部模型。`Tools/ThreadScore.py` 从零合成声音，不需要旧版语音模型。
+
+在本工程根目录用 Windows PowerShell 运行。已使用 Python 3.12.10、FFmpeg、Windows 字体 STZHONGS.TTF 和支持 OpenGL 的显卡。已有 FilmTools 时可跳过安装。第一条 Thread 命令会生成四格预览 `Logs/Afterimage/check.jpg`。其余命令生成电脑样片，确认后复制到主文档库的 `artifacts/step-7/`。
+
+```powershell
+python -m pip install --target Logs/FilmTools moderngl numpy scipy pillow
+$env:PYTHONPATH='Logs/FilmTools'
+python Tools/Thread.py 35 245 372 517
+python Tools/Thread.py film
+python Tools/ThreadScore.py
+ffmpeg -y -i Logs/Afterimage/frames.mp4 -i Logs/Afterimage/thread.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -movflags +faststart Logs/Afterimage/Thread.mp4
+ffprobe -v error -show_entries stream=duration,nb_frames,channels,width,height -of compact Logs/Afterimage/Thread.mp4
+```
+
+应有 672 帧，视频和立体声音频各 28 秒。此流程不触发 Unity 构建。
+
+## 历史样片《十二座城》
 
 分镜和脚本见主文档库 `docs/reference/dawn-story.md`。复用下方的 FilmTools 环境和模型，另需 FFmpeg 与中文语音模型。Windows 本机已将 sherpa-onnx 2.0.4 放在 `Logs/VoiceKit`，其中的 `kokoro-int8-multi-lang-v1_1` 来自 [Sherpa ONNX 公开发布包](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_1.tar.bz2)。换机后在工程根目录运行 `python -m pip install --target Logs/VoiceKit sherpa-onnx==2.0.4`，将发布包按原目录结构解压至 `Logs/VoiceKit`。不把语音依赖放到手机或头显包。旧预览和新版审片各自维护。
 

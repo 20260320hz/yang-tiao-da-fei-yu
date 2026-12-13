@@ -27,9 +27,15 @@ void main(){ vec3 ray=basis*vec3((uv-.5)*2.*vec2(2.222222,1.),focal);o=vec4(sky(
 model=shader(common+'''in vec3 pos,nor,col,mt;uniform mat4 model;uniform float bend;
 out vec3 P,N,C;out vec2 M;
 void main(){
-vec3 v=pos;float s=max(0.,v.z-.36);
-v.x+=bend*s*.14*sin(3.*t-s*1.34);
-v.y+=bend*s*.126*cos(t*2.6-s*1.54)+bend*pow(abs(v.x),1.7)*.051*sin(t*3.-abs(v.x)*1.8);
+vec3 v=pos;
+if(bend<0.){
+ float w=-v.x;
+ v.y+=.14*w*sin(8.*w+7.*bend);
+ v.z+=.119*w*sin(5.*w+5.*bend);
+}
+float s=max(0.,v.z-.36);
+v.x+=max(0.,bend)*s*.14*sin(3.*t-s*1.34);
+v.y+=max(0.,bend)*s*.126*cos(t*2.6-s*1.54)+max(0.,bend)*pow(abs(v.x),1.7)*.051*sin(t*3.-abs(v.x)*1.8);
 P=(model*vec4(v,1.)).xyz;N=mat3(model)*nor;C=col;M=mt.xy;
 gl_Position=project(P);}''',common+'''in vec3 P,N,C;in vec2 M;out vec4 o;
 uniform float loss;
@@ -75,11 +81,11 @@ v=col;dep=gl_Position.w;}''','''in vec3 v;in float dep;out vec4 o;
 void main(){vec2 p=gl_PointCoord-.5;float r=dot(p,p);if(r>.247)discard;
 o=vec4(v*(exp(-r*27.)*.22+exp(-r*280.)*1.45),0.);}''')
 # Physically separated foreground, focal plane and distant clouds. Log response and halation.
-lens=shader(screen,'''in vec2 uv;out vec4 o;uniform sampler2D src;uniform float focus,flash,time,fade;
+lens=shader(screen,'''in vec2 uv;out vec4 o;uniform sampler2D src;uniform float focus,flash,time,fade,iris;
 vec3 tonemap(vec3 x){return (x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);}
 void main(){
 vec2 px=1./vec2(textureSize(src,0)); vec2 xy=(uv-.5)*2.; vec4 mid=textureLod(src,uv,0.);
-float coc=clamp(abs(1./max(.2,mid.w)-1./focus)*4.5,0.,3.8);
+float coc=clamp(abs(1./max(.2,mid.w)-1./focus)*iris,0.,3.8);
 vec3 c=textureLod(src,uv,coc).rgb;
 vec3 glow=vec3(0.);
 for(int j=2;j<=6;j++){
@@ -243,7 +249,7 @@ def render(t,orbit=None,scene=None):
     ctx.blend_func=gl.ONE,gl.ONE
     data=np.vstack(points).astype('f');db.write(data);dv.render(gl.POINTS,vertices=len(data))
     ctx.enable_only(0);src.build_mipmaps(0,7);src.use(0);final.use()
-    setp(lens,focus=np.linalg.norm(eye-target),time=t,fade=fade)
+    setp(lens,focus=getattr(scene,"fov_focus",None) or np.linalg.norm(eye-target),time=t,fade=fade,iris=getattr(scene,"iris",4.5))
     lv.render()
     return Image.frombytes('RGB',(W,H),final.read(components=3,alignment=1)).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
 def subtitle(im,t):
