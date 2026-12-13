@@ -19,6 +19,25 @@ namespace Luma {
         V pointerGoal=new V(0,.2f,0),lightPos,petPos,lastGoal;
         float lastHand=-2,lastGarden=-1,interest,petition,jump,stepPhase,breathe,nextMeal,afterGlow,joy;
         float yawPet=180,travel,runSpeed,echoTime;
+        // A tap makes the cub pursue a particular moving seed. Looking away must
+        // not cancel it. The cub still has to run and get within biting range.
+        int leadStar=-1;
+        float pursueTime;
+        int CallStar(Transform hit){
+            if(!hit || Step!=Chapter.Hub || Frozen || completed)return -1;
+            for(int i=0;i<fruit.Length;i++){
+                if(hit!=fruit[i] || !hit.gameObject.activeInHierarchy || picked[i]>0)continue;
+                leadStar=i;pursueTime=3.8f;
+                pointerGoal=lastGoal=food[i];
+                interest=2.25f;
+                lastHand=Time.unscaledTime;
+#if DEVELOPMENT_BUILD
+                Debug.Log($"[Hunt] called seed {i}");
+#endif
+                return i;
+            }
+            return -1;
+        }
         int reaction=4,chain,which=-1;
         readonly float[] picked=new float[5];
         readonly V[] food=new V[5];
@@ -32,6 +51,7 @@ namespace Luma {
         }
         void ResetGarden(Habitat state){
             habitat=state??new Habitat();
+            leadStar=-1;pursueTime=0;
             lastGarden=-1;interest=petition=jump=runSpeed=travel=afterGlow=joy=echoTime=nextMeal=0;
             mannequin=null;System.Array.Clear(food,0,food.Length);
             pointerGoal=lightPos=lastGoal=new V(0,.18f,0);petPos=V.zero;
@@ -39,6 +59,7 @@ namespace Luma {
             System.Array.Clear(picked,0,picked.Length);
         }
         void GuideLight(float x,float y,bool finger=true){
+            if(leadStar>=0)return;
             if(finger)lastHand=Time.unscaledTime;
             V point=new V(Clamp(x,-.425f,.425f),Clamp(y,.043f,.437f),0);
             if((lastGoal-point).sqrMagnitude>.00065f){
@@ -132,6 +153,11 @@ namespace Luma {
             var nearest=10f;int prey=-1;
             float wind=h.weather==1?Sin(now*1.64f)*.14f:0;
             reeds.localRotation=Quaternion.Euler(0,0,-wind*29);
+            if(leadStar>=0){
+                pursueTime-=dt;
+                if(pursueTime<=0 || picked[leadStar]>0)leadStar=-1;
+                else{pointerGoal=food[leadStar];interest=2.25f;}
+            }
             lightPos=V.Lerp(lightPos,pointerGoal,1-Exp(-dt*16));
             beacon.localPosition=lightPos+V.back*.117f;
             beacon.localRotation=Quaternion.Euler(0,0,-100*now);
@@ -146,18 +172,20 @@ namespace Luma {
                 }
                 if(food[j].sqrMagnitude<.0001f)food[j]=p;
                 float r=V.Distance(p,lightPos);
-                float pull=interest>0?1-SmoothStep(0,1,InverseLerp(.09f,.255f,r)):0;
+                float pull=leadStar>=0?0:interest>0?1-SmoothStep(0,1,InverseLerp(.09f,.255f,r)):0;
                 food[j]=V.Lerp(food[j],V.Lerp(p,lightPos,pull*.8f),1-Exp(-dt*6));
                 fruit[j].localPosition=food[j];
                 fruit[j].localRotation=Quaternion.Euler(0,0,83*now+j*101);
-                Scale(fruit[j],.74f+.35f*pull+.12f*Sin(phase*5));
+                Scale(fruit[j],(leadStar==j?1.48f:.97f)+.28f*pull+.095f*Sin(phase*5));
                 float d=V.Distance(food[j],lightPos);
                 if(d<nearest){nearest=d;prey=j;}
             }
-            bool led=interest>0 && prey>=0 && nearest<.166f;
+            if(leadStar>=0)prey=leadStar;
+            bool led=leadStar>=0 || (interest>0 && prey>=0 && nearest<.166f);
             V target=led?food[prey]:interest>0?lightPos:new V(.21f*Sin(now*.81f),.115f,.074f*Cos(now*.88f));
             if(h.weather==3 && interest>0)target.x+=Sin(now*6)*.04f;
             float glide=Max(.12f,.315f+friend.lift*.002f-friend.shell*.00084f);
+            if(leadStar>=0)glide=Max(.48f,glide);
             float prev=petPos.x;
             petPos.x=Clamp(MoveTowards(prev,target.x,dt*glide)+wind*dt*(1-.007f*friend.shell),-.39f,.39f);
             runSpeed=dt>0?Abs(petPos.x-prev)/dt:0;
@@ -174,13 +202,19 @@ namespace Luma {
             if(!completed && interest>0){
                 h.work+=dt*(led?1.08f:.73f);
                 if(led && nextMeal<=0 && Abs(dx)<.102f && Abs(petPos.y+.116f-target.y)<.095f){
-                    picked[prey]=4.7f;
+                    picked[prey]=4.7f;Scale(fruit[prey],0);
                     bool combo=joy>-.96f && which!=prey;
                     chain=combo?chain+1:1;which=prey;joy=.74f;
                     nextMeal=1.12f;
                     // Let actual low pursuit win over the last instant of a bobbing fruit.
                     int mode=lightPos.y>.254f && petPos.y>.038f?0:lightPos.y<.158f && petPos.y<.064f?1:2;
                     if(mode==2 && petition>0 && lightPos.y>=.158f && lightPos.y<=.254f)h.chase+=.42f;
+                    if(leadStar==prey){
+                        leadStar=-1;interest=0;
+#if DEVELOPMENT_BUILD
+                        Debug.Log($"[Hunt] caught seed {prey} habit {mode} at {h.time:F2}");
+#endif
+                    }
                     LearnFromHunt(mode);
                     h.work+=combo?1.28f:.64f;
                     int sound=chain>=3?2:5;

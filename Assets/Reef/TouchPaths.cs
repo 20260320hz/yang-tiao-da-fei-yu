@@ -211,7 +211,9 @@ namespace Luma
                 bool begin=touch.phase==Phase.Began;
                 bool cancel=s.phase==Phase.Canceled || touch.phase==Phase.Canceled;
                 bool end=touch.phase==Phase.Ended || s.phase==Phase.Ended;
-                int target=Pick(s.targetObject?s.targetObject.transform:null);
+                var hitObject=s.targetObject?s.targetObject.transform:null;
+                if(begin && !cancel && CallStar(hitObject)>=0)continue;
+                int target=Pick(hitObject);
                 int point=s.currentPosition.sqrMagnitude>.0001f?Contact(s.currentPosition,.014f):-1;
                 if(menu==Desk.Replay && point<0 && !cancel)Scrub(transform.InverseTransformPoint(s.currentPosition));
                 if(!Frozen && Step==Chapter.Hub && point<0 && !cancel && s.currentPosition.sqrMagnitude>.001f){
@@ -277,7 +279,10 @@ namespace Luma
             }
             if(Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame &&
                 Physics.Raycast(Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue()),out var hit))
+            {
+                if(CallStar(hit.transform)>=0)return -1;
                 return Pick(hit.transform);
+            }
 #endif
             return -1;
         }

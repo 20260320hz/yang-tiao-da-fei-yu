@@ -47,7 +47,7 @@ namespace Luma {
             }else if(menu==Desk.Pause){
                 message=0;
                 Button(3,-.099f,-.081f);Button(5,.099f,-.081f);
-                if(Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Resume && Step!=Chapter.Confirm)Button(4,-.099f,-.176f);
+                if(Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Resume && Step!=Chapter.Confirm && Step!=Chapter.Hub)Button(4,-.099f,-.176f);
                 Button(6,.099f,-.176f);
             }else if(menu==Desk.Replay){
                 message=highlightTitle;

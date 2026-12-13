@@ -31228,6 +31228,7 @@ GameObject:
   - component: {fileID: 635076903}
   - component: {fileID: 635076905}
   - component: {fileID: 635076904}
+  - component: {fileID: 635076906}
   m_Layer: 0
   m_Name: Fruit1
   m_TagString: Untagged
@@ -31307,6 +31308,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 635076902}
   m_Mesh: {fileID: 4300000, guid: aaefcd603b6291a4aaa5fb55c544eef4, type: 2}
+--- !u!65 &635076906
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 635076902}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.132, y: 0.128, z: 0.08}
+  m_Center: {x: 0.000010263175, y: -0.000020528212, z: -0.0020876639}
 --- !u!1 &635988278
 GameObject:
   m_ObjectHideFlags: 0
@@ -35610,6 +35632,7 @@ GameObject:
   - component: {fileID: 719606324}
   - component: {fileID: 719606326}
   - component: {fileID: 719606325}
+  - component: {fileID: 719606327}
   m_Layer: 0
   m_Name: Fruit3
   m_TagString: Untagged
@@ -35689,6 +35712,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 719606323}
   m_Mesh: {fileID: 4300000, guid: aaefcd603b6291a4aaa5fb55c544eef4, type: 2}
+--- !u!65 &719606327
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 719606323}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.132, y: 0.128, z: 0.08}
+  m_Center: {x: 0.000010263175, y: -0.000020528212, z: -0.0020876639}
 --- !u!1 &720360013
 GameObject:
   m_ObjectHideFlags: 0
@@ -46263,6 +46307,7 @@ GameObject:
   - component: {fileID: 953770424}
   - component: {fileID: 953770426}
   - component: {fileID: 953770425}
+  - component: {fileID: 953770427}
   m_Layer: 0
   m_Name: Fruit2
   m_TagString: Untagged
@@ -46342,6 +46387,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 953770423}
   m_Mesh: {fileID: 4300000, guid: aaefcd603b6291a4aaa5fb55c544eef4, type: 2}
+--- !u!65 &953770427
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 953770423}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.132, y: 0.128, z: 0.08}
+  m_Center: {x: 0.000010263175, y: -0.000020528212, z: -0.0020876639}
 --- !u!1 &958609441
 GameObject:
   m_ObjectHideFlags: 0
@@ -58233,6 +58299,7 @@ GameObject:
   - component: {fileID: 1197352863}
   - component: {fileID: 1197352865}
   - component: {fileID: 1197352864}
+  - component: {fileID: 1197352866}
   m_Layer: 0
   m_Name: Fruit0
   m_TagString: Untagged
@@ -58312,6 +58379,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1197352862}
   m_Mesh: {fileID: 4300000, guid: aaefcd603b6291a4aaa5fb55c544eef4, type: 2}
+--- !u!65 &1197352866
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1197352862}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.132, y: 0.128, z: 0.08}
+  m_Center: {x: 0.000010263175, y: -0.000020528212, z: -0.0020876639}
 --- !u!1 &1200175652
 GameObject:
   m_ObjectHideFlags: 0
@@ -81496,6 +81584,7 @@ GameObject:
   - component: {fileID: 1702952136}
   - component: {fileID: 1702952138}
   - component: {fileID: 1702952137}
+  - component: {fileID: 1702952139}
   m_Layer: 0
   m_Name: Fruit4
   m_TagString: Untagged
@@ -81575,6 +81664,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1702952135}
   m_Mesh: {fileID: 4300000, guid: aaefcd603b6291a4aaa5fb55c544eef4, type: 2}
+--- !u!65 &1702952139
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1702952135}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.132, y: 0.128, z: 0.08}
+  m_Center: {x: 0.000010263175, y: -0.000020528212, z: -0.0020876639}
 --- !u!1 &1708410159
 GameObject:
   m_ObjectHideFlags: 0

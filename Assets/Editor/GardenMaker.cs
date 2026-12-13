@@ -59,12 +59,20 @@ namespace Luma {
             }
             pattern.Bake(garden,"PoolVeins");
         }
+        static void StarTargets(Transform garden){
+            // The exposed hit area includes the moving halo. Bake it for PICO Spatial.
+            for(int j=0;j<5;j++){
+                var star=garden.Find("Fruit"+j);
+                if(!star.TryGetComponent<BoxCollider>(out var pad))pad=star.gameObject.AddComponent<BoxCollider>();
+                pad.size=new V(.132f,.128f,.08f);
+            }
+        }
         static void BakeGarden(Transform world){
             var root=world.parent;
             for(int i=0;i<2;i++)Mantle(world.Find("Forum/Runner"+i),i);
             if(root.Find("TideDesk")){
                 Mantle(root.Find("Garden/Cub"),0);
-                PoolPlants(root.Find("Garden"));
+                PoolPlants(root.Find("Garden"));StarTargets(root.Find("Garden"));
                 return;
             }
             var desk=Node(root,"TideDesk");
@@ -133,7 +141,7 @@ namespace Luma {
                 var light=new Shape();light.Ball(2,0,0,0,.011f,.009f,.011f,0,9);
                 light.Bake(garden,"Pearl"+i,"CyclePearl");
             }
-            PoolPlants(garden);garden.gameObject.SetActive(false);
+            PoolPlants(garden);StarTargets(garden);garden.gameObject.SetActive(false);
         }
     }
 }

@@ -118,6 +118,17 @@ public static class VerifyTouchPaths
             Require(obj.gameObject.activeInHierarchy && Call("Contact",obj.position,0f)==10+key,"Missing key "+key);
         }
         KeyVisible(10);KeyVisible(11);KeyVisible(1);
+        var star=c.transform.Find("Garden/Fruit2");
+        Require(star.GetComponent<BoxCollider>()!=null && Call("CallStar",star)==2,"Missing tap target");
+        var original=type.GetField("habitat",flags).GetValue(c);
+        int Bites()=> (int)original.GetType().GetField("bites").GetValue(original);
+        int before=Bites();
+        for(int i=0;i<90 && Bites()==before;i++){Light(-.392f,.043f);Wait(.05f);}
+        Require(Bites()==before+1 && !star.gameObject.activeSelf,"Tap lost the moving target");
+        Require(Call("CallStar",star)<0,"Could pick a hidden seed");
+        Command(1);
+        Require(Call("CallStar",c.transform.Find("Garden/Fruit0"))<0,"Pause accepted a seed");
+        Command(3);
         RoundTrip(FirstLight.Chapter.Hub);
         Command(1);KeyVisible(3);KeyVisible(6);
         Command(6);KeyVisible(8);Command(7);Command(3);
