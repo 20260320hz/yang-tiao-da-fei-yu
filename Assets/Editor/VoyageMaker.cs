@@ -68,6 +68,12 @@ namespace Luma
             }
             moon.Bake(world,"Moon");
         }
+        public static void RebuildVoyage(){
+            var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if(!Application.isBatchMode || scene.path!="Assets/Scenes/FirstLight.unity")throw new System.InvalidOperationException();
+            MakeVoyage(Object.FindFirstObjectByType<FirstLight>().transform);
+            AddTouchTargets(Object.FindFirstObjectByType<FirstLight>().transform);
+        }
         static void MakeVoyage(Transform root)
         {
             var story=root.GetComponent<FirstLight>();
@@ -89,6 +95,10 @@ namespace Luma
             }
             var title=Node(world,"Title");
             for(int i=9;i<20;i++)Text(title,i);
+            Text(title,31);
+            var profile=Node(world,"Profile");
+            for(int i=0;i<7;i++)Text(profile,i==6?27:20+i);
+            TraitGauges(world);
             var disc=new Shape();
             for(int i=0;i<5;i++){
                 float r=1-.055f*i;
@@ -113,10 +123,12 @@ namespace Luma
             else Object.DestroyImmediate(crimson);
             foreach(var r in rival.GetComponentsInChildren<MeshRenderer>(true))r.sharedMaterial=oldMat;
             for(int side=0;side<2;side++){
+                SpawnDetails(world,side);
                 var opt=Node(world,"Option"+side);
                 opt.gameObject.AddComponent<BoxCollider>().size=new V(.516f,.336f,.09f);
                 for(int i=0;i<9;i++)Text(opt,i);
-                Text(opt,26);
+                Text(opt,26);Text(opt,19);
+                for(int n=28;n<=30;n++)Text(opt,n);
                 var bar=new Shape();
                 bar.Ball(side==0?3:4,0,0,0,.53f,.023f,.023f);
                 bar.Bake(world,"Health"+side);

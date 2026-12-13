@@ -19,16 +19,72 @@ namespace Luma
             style = Dominant == 2 ? 1 : Dominant == 3 ? 2 : 0;
             color = Dominant == 2 ? 1 : Dominant == 3 ? 0 : 2;
         }
-        // Same sampler for every source. A favoured trait, plus one small mutation.
+        // Existing 32-byte specimens still express the same base stats. Modular
+        // traits, silhouette variation and temperament are reconstructed, not rolled on load.
+        public int Trait(int n)=>n==0?lift:n==1?shell:pulse;
+        public float Allele(int locus){
+            unchecked{
+                uint x=seed+(uint)(locus+1)*0x9e3779b9u;
+                x=(x^(x>>16))*0x7feb352du;
+                x=(x^(x>>15))*0x846ca68bu;
+                return ((x^(x>>16))&65535)/65535f;
+            }
+        }
+        public int Organs => (lift>=16?1:0) | (shell>=16?2:0) | (pulse>=16?4:0);
+        public bool Has(int mask)=>(Organs&mask)==mask;
+        public float Boldness=>.18f+.49f*Allele(1)+.002f*shell-.0013f*pulse;
+        public float Agility=>1.18f+.010f*lift-.002f*shell+.14f*Allele(2);
+        public float Range=>1.16f+.012f*pulse+.27f*(1-Boldness);
+        public float Radius=>.235f+.00057f*shell+.021f*Allele(3);
+        public int Pattern=>Organs==0 ? Dominant-1 : Organs==1?0:Organs==2?1:Organs==4?2:
+            Organs==3?3:Organs==5?4:Organs==6?5:6;
+
+        // Pure, paired and opponent-derived samples all pass through the same sampler.
+        public static readonly int[][] Recipes={
+            new[]{9,1,1},new[]{1,9,1},new[]{1,1,9},
+            new[]{6,6,1},new[]{6,1,6},new[]{1,6,6}
+        };
+        public void Inherit(int recipe,Genome donor,Random random){
+            if(recipe<0 || recipe>6 || (recipe==6 && donor==null))throw new ArgumentException("sample");
+            int[] w=recipe<6?Recipes[recipe]:new[]{donor.lift+1,donor.shell+1,donor.pulse+1};
+            Adopt(w,random);
+        }
         public void Adopt(int[] weights, Random random)
         {
-            int[] genes = {lift,shell,pulse};
-            int roll = random.Next(weights[0]+weights[1]+weights[2]);
-            int chosen = roll < weights[0] ? 0 : roll < weights[0]+weights[1] ? 1 : 2;
-            genes[chosen] += 25 + random.Next(9);
-            genes[random.Next(3)] += 4;
-            lift=Math.Min(100,genes[0]); shell=Math.Min(100,genes[1]); pulse=Math.Min(100,genes[2]);
-            Express();
+            if(weights==null || weights.Length!=3 || Array.Exists(weights,x=>x<0 || x>1000))
+                throw new ArgumentException("weights");
+            int[] genes={lift,shell,pulse};
+            if(Array.TrueForAll(genes,g=>g==100))return;
+            int Draw(int except){
+                int total=0;
+                var chances=new int[3];
+                for(int i=0;i<3;i++){
+                    if(i==except || genes[i]>=100)continue;
+                    // A nearly saturated channel cedes part of its weight to new growth.
+                    chances[i]=Math.Max(1,weights[i]*Math.Min(35,100-genes[i]));
+                    total+=chances[i];
+                }
+                if(total==0)return -1;
+                int roll=random.Next(total);
+                for(int i=0;i<3;i++)if((roll-=chances[i])<0)return i;
+                return -1;
+            }
+            int main=Draw(-1), minor=Draw(main);
+            bool pair=minor>=0 && weights[minor]>=3 && weights[minor]*3>=weights[main];
+            int share=minor<0?0:pair?random.Next(12,18):random.Next(3,8);
+            int budget=random.Next(33,39);
+            int Add(int locus,int value){
+                if(locus<0)return value;
+                int gain=Math.Min(value,100-genes[locus]);genes[locus]+=gain;
+                return value-gain;
+            }
+            int overflow=Add(main,budget-share)+Add(minor,share);
+            while(overflow>0){
+                int next=Draw(-1);
+                if(next<0)break;
+                overflow=Add(next,overflow);
+            }
+            lift=genes[0];shell=genes[1];pulse=genes[2];Express();
         }
         static uint Checksum(byte[] b)
         {

@@ -1,16 +1,29 @@
 # LumaReef · 余光海
 
-**先玩一轮。** 15 秒开场含游戏标志，结束后直接进入教程。捏合光卵两次，再从每轮两个样本中选一个，连续培养三轮。伙伴会长出不同的翼、躯干和尾羽。选对手后观看自动对战。结算时左边继续培养，右边原对手再战。第九轮后左边可唤醒新卵。连胜和最佳快照留在本机，当前伙伴退出后不会续养。
+**先玩一轮。** 15 秒开场含游戏标志，结束后直接进入教程。轻碰光卵或对准它捏合一次，再从每轮两个样本中选一个，连续培养三轮。伙伴会长出不同的翼、躯干和尾羽。选对手后观看自动对战。结算时左边继续培养，右边原对手再战。第九轮后左边可唤醒新卵。连胜和最佳快照留在本机，当前伙伴退出后不会续养。
+
+手势不方便时，稍微低头，**让视野中心停在光卵下方的文字条上**。进度条走满约 1.55 秒即可。后续每一张卡片也可以这样操作。若本来就对准了，先移开头再转回来。这里用头部朝向，没有读取眼球。真机手感待验收。
+
+- 开始选云羽、晶甲或星火，分别偏向机动、防御和远攻。第二轮起会出现双特征样本。三条色带显示各方向积累，达到阈值才长出对应器官。星鲸可以同时长翼、背甲和发光尾冠。
+- 选对手后全自动实时对战。我的伙伴是青色，敌方是红色。两边都能同时攻击，打空也可能发生。战后按左边返回，选“对手回响”，上局对手积累越多的特征越容易融合进来。每次新生长有随机性，不能直接选成品。
 
 ## 在电脑上看
 
-Unity Hub 打开本工程，用 Unity 6000.3.30f1 播放 `Assets/Scenes/FirstLight.unity`。点一下 Game 视图获得焦点。光卵出现后按两次空格，间隔至少 0.35 秒。选项出现时用 1 或 2，也可用鼠标点选。PICO Spatial Adapter 使用 Unconstrained 全空间模式，头部朝向由玩家控制。
+Unity Hub 打开本工程，用 Unity 6000.3.30f1 播放 `Assets/Scenes/FirstLight.unity`。点一下 Game 视图获得焦点。光卵出现后按一次空格。选项出现时用 1 或 2，也可用鼠标点选。PICO Spatial Adapter 使用 Unconstrained 全空间模式，头部朝向由玩家控制。
 
-主文档库打开 `artifacts/step-7/Passage.mp4` 看实际 Unity 场景的一轮脚本演示。单看电影剪辑选 `Crest.mp4`，这个版本有独立镜头和人物插画。两版有相同配乐、主角、守护兽和 Logo。头显保留实时立体空间和自由转头。
+主文档库打开 `artifacts/step-7/Shoal.mp4` 看实际 Unity 场景的一轮脚本演示。单看电影剪辑选 `Crest.mp4`，这个版本有独立镜头和人物插画。两版有相同配乐、主角、守护兽和 Logo。头显保留实时立体空间和自由转头。
 
 ## 打包和复测
 
-使用 Windows、PowerShell 7、Android Build Support、PICO CLI 和 Unity CLI，保持本工程在 Unity 内打开，切换 Android。退出播放并保存 FirstLight 后，在工程根目录执行以下命令。
+用 Windows 上的 PowerShell 7，在 Unity 工程根目录执行。**编辑器已关闭时**可以用下面的批处理。检查通关逻辑、全空间模式与声音监听器后，输出新的 Shoal 安装包及 SHA-256 文件。仅在需要重新导出画面时加 `-Capture`，再执行编码命令。检查和构建本身不会操作任何设备。
+
+```powershell
+pwsh -NoProfile -File Tools/VerifyTides.ps1
+pwsh -NoProfile -File Tools/BuildShoal.ps1 -Capture
+pwsh -NoProfile -File Tools/PreviewPrelude.ps1 -EncodeOnly
+```
+
+**编辑器已打开时**，使用 Android Build Support、PICO CLI 和 Unity CLI，切换 Android。退出播放并保存 FirstLight 后，在工程根目录执行以下命令。
 
 ```powershell
 pwsh -NoProfile -File Tools/Prelude.ps1 Check
@@ -21,17 +34,17 @@ pico-cli device list --format json
 模拟器在线时，核对列表中的模拟器编号，替换下面的示例文件名和编号。脚本会比对构建时记录的哈希和设备类型。
 
 ```powershell
-pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Builds/Android/Prelude-实际时间戳.apk'
+pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Builds/Android/Shoal-实际时间戳.apk'
 ```
 
 应用名 LumaReef，包名 `com.reefworkshop.lumareef`。头显安装将更新同包名应用并切换到独占空间，先确认设备和时机。进入系统菜单后若画面停住，回到应用再试。开发包的性能不代表发布版。
 
 ## 游戏源码和复现
 
-- `Assets/Reef/FirstLight.cs` 处理开场和输入，`Passage.cs` 控制孵化、培育、挑战和结算，`Genome.cs` 管基因及 32 字节快照，`TideDuel.cs` 生成独立于帧率的命中事件。对战中的空间移动是演出，命中由速度、护甲和脉冲计算。预设与离线快照均在本地结算，未接线上服务。
+- `Assets/Reef/FirstLight.cs` 处理开场，`TouchPaths.cs` 统一处理轻触、捏合与停留，`Passage.cs` 控制孵化、培育、挑战和结算，`Genome.cs` 管基因及 32 字节快照，`TideDuel.cs` 每秒推进 60 步，双方自主判断距离与来袭方向，按三维轨迹判断脉冲或冲刺是否命中，至多 32 秒。预设与离线快照均在本地结算，未接线上服务。
 - 最高连胜刷新时写入应用数据目录 `best.pt`。要让另一份存档挑战它，复制为对方应用数据目录的 `challenger.pt`，重新开始，选择“外来回声”。同版本须通过校验和及属性检查。普通的游戏测试不需要这个文件。
-- `Assets/Editor/FirstLightMaker.cs` 与 `VoyageMaker.cs` 烘焙全空间模型、材质与文字。初次运行无需再生成。修改后确保 FirstLight 已保存，退出播放，由 Unity CLI 调用 `Luma.ReefMaker.InstallCrest()`，检查后保存。仅在需要彻底重建时调用 `MakePrelude()`，它会用旧模板覆盖场景。旧的 Reef 窗口实验只作为模板，构建只启用 FirstLight。
-- 在工程根目录用 PowerShell 7 执行 `pwsh -NoProfile -File Tools/VerifyTides.ps1`，验证 300 组快照、损坏数据拒绝和对战重放。该测试仅读取规则代码。
+- `Assets/Editor/FirstLightMaker.cs`、`VoyageMaker.cs` 和 `MorphMaker.cs` 烘焙全空间模型、材质与文字。初次运行无需再生成。修改后确保 FirstLight 已保存，退出播放，由 Unity CLI 调用 `Luma.ReefMaker.InstallCrest()`，检查后保存。仅在需要彻底重建时调用 `MakePrelude()`，它会用旧模板覆盖场景。旧的 Reef 窗口实验只作为模板，构建只启用 FirstLight。
+- 在工程根目录用 PowerShell 7 执行 `pwsh -NoProfile -File Tools/VerifyTides.ps1`，验证 420 组快照、损坏数据拒绝和对战重放。该测试仅读取规则代码。
 - 播放时先不要碰卵，另开 PowerShell 7，运行 `pwsh -NoProfile -File Tools/PreviewPrelude.ps1`。它逐帧调用游戏逻辑与相机，在 `Logs/Prologue/` 生成过程帧和事件清单，按事件重混声音，最终输出 `Logs/Passage.mp4`。随机培育会影响时长。结束后退出播放。此预览不写最佳纪录，不验证手势。
 
 ## 15 秒开场与画面生成

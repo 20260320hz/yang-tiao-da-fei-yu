@@ -43,6 +43,14 @@ public static class VerifyTouchPaths
         Require(Sample(.08f,-1,true)<0 && Sample(.08f,0,false)==0 && Sample(.08f,0,false)<0,"Poke and stay");
         Require(Sample(.08f,-1,false)<0 && Sample(.08f,0,false)<0,"Contact jitter");
         Require(Sample(.08f,-1,true)<0 && Sample(.021f,-1,true)==0 && Sample(.022f,-1,true)<0,"Pinch edge");
+        var tapType=type.GetNestedType("PendingTap",BindingFlags.NonPublic);
+        object pending=Activator.CreateInstance(tapType);
+        int Tap(bool begin,bool cancel,bool end,int hit,int point)=>
+            (int)tapType.GetMethod("Sample").Invoke(pending,new object[]{4,begin,cancel,end,hit,point});
+        Require(Tap(true,false,false,0,0)<0 && Tap(false,false,false,0,1)<0 &&
+            Tap(false,false,true,0,-1)==1 && Tap(false,false,true,0,0)<0,"Stale press hit");
+        Require(Tap(true,false,false,1,1)<0 && Tap(false,true,true,1,1)<0,"Canceled press");
+        Require(Tap(true,false,true,1,-1)==1,"Short tap");
         c.Choose(0,15.2f);
         Require(c.Step==FirstLight.Chapter.Hatch,"One action must hatch");
         c.Choose(0,15.3f);
@@ -59,6 +67,11 @@ public static class VerifyTouchPaths
         Require(c.Step==FirstLight.Chapter.Match,"Growth");
         c.Choose(0,23f);c.Seek(23.2f);
         Require(c.Step==FirstLight.Chapter.Fight,"Match");
+        c.Seek(24f);
+        var ring=c.transform.Find("Voyage");
+        Require(c.Step==FirstLight.Chapter.Fight && ring.Find("Health0").localPosition.z<1.2f &&
+            ring.Find("Health1").localPosition.z<1.2f && ring.Find("Title").localPosition.z<1.2f,
+            "Fight readout needs to stay in front of swimmers");
         c.Seek(60f);Require(c.Step==FirstLight.Chapter.Result,"Battle");
         c.Choose(0,61f);c.Seek(61.1f);
         Require(c.Step==FirstLight.Chapter.Feed,"Return");
@@ -68,12 +81,18 @@ public static class VerifyTouchPaths
         string path="Assets/Scenes/FirstLight.unity";
         Require(Application.isBatchMode,"Run with -batchmode only");
         var scene=EditorSceneManager.OpenScene(path);
-        ReefMaker.UpgradeTouchTargets();
-        Require(EditorSceneManager.SaveScene(scene),"Save touch geometry");
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-upgradeReef")>=0){
+            ReefMaker.RebuildVoyage();
+            Require(EditorSceneManager.SaveScene(scene),"Save touch geometry");
+        }
         var actor=Object.FindFirstObjectByType<FirstLight>();
         Exercise(actor);
         // Discard the preview before validating or building.
         EditorSceneManager.OpenScene(path);
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-captureReef")>=0){
+            CaptureCycle.Run(Object.FindFirstObjectByType<FirstLight>());
+            EditorSceneManager.OpenScene(path);
+        }
         FlowerProjectCheck.Run();
         Require(File.ReadAllText("Logs/FlowerCheck.txt").Contains("Android validation errors 0"),"Android validation");
         var ears=Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None);

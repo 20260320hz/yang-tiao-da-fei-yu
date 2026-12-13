@@ -1,40 +1,64 @@
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 Add-Type -Path @('Assets/Reef/Genome.cs','Assets/Reef/TideDuel.cs')
-$rng = [Random]::new(810)
-$wins=0
-$skills=0
-$guards=0
-$shapes=[System.Collections.Generic.HashSet[int]]::new()
-foreach($i in 1..300){
-    $a=[Luma.Genome]::new()
-    $b=[Luma.Genome]::new()
-    $a.seed=$i
-    foreach($j in 1..3){
-        $w=[int[]]@(1,1,1)
-        $w[$rng.Next(3)]=8
-        $a.Adopt($w,$rng)
-        $b.Adopt([int[]]@(3,4,3),$rng)
+$rng=[Random]::new(22)
+$patterns=[System.Collections.Generic.HashSet[int]]::new()
+$cases=$unfinished=$skills=$misses=$guards=$rams=$overlaps=0
+foreach($recipe in 0..5){
+    $wins=$draws=$seconds=0
+    foreach($j in 1..70){
+        $a=[Luma.Genome]::new()
+        $b=[Luma.Genome]::new()
+        $a.seed=$rng.Next()
+        $b.seed=$rng.Next()
+        foreach($k in 1..3){
+            $a.Inherit($recipe,$null,$rng)
+            $b.Inherit($rng.Next(6),$null,$rng)
+        }
+        [void]$patterns.Add($a.Pattern)
+        $cases++
+        $copy=$null
+        $bytes=$a.Pack()
+        if($bytes.Length -ne 32 -or ![Luma.Genome]::TryRead($bytes,[ref]$copy)){throw "Snapshot $cases"}
+        $bytes[9]=$bytes[9] -bxor 1
+        $bad=$null
+        if([Luma.Genome]::TryRead($bytes,[ref]$bad)){throw "Corrupt $cases"}
+        $d=[Luma.TideDuel]::new($a,$b)
+        $replay=[Luma.TideDuel]::new($copy,$b)
+        if($d.events.Count -ne 0 -or $d.Finished){throw 'Future results at spawn'}
+        if($j -le 3){
+            foreach($f in 1..768){$d.Advance($f/24.0);if($d.Finished){break}}
+            foreach($f in 1..2880){$replay.Advance($f/90.0);if($replay.Finished){break}}
+        }else{
+            $d.Advance(32)
+            foreach($second in 1..32){$replay.Advance($second)}
+        }
+        if(!$d.Finished -or !$replay.Finished -or $d.events.Count -ne $replay.events.Count -or $d.EndTime -ne $replay.EndTime -or $d.Victory -ne $replay.Victory -or $d.Draw -ne $replay.Draw){throw "Finish $cases"}
+        $prev=0
+        for($i=0;$i -lt $d.events.Count;$i++){
+            $e=$d.events[$i]
+            if(!$e.Equals($replay.events[$i]) -or $e.when -lt $prev -or $e.damage -le 0){throw "Bad contact $cases/$i"}
+            $prev=$e.when
+            $skills+=[int]$e.charged
+            $guards+=[int]$e.blocked
+            $rams+=[int]$e.ram
+        }
+        foreach($u in $d.units){$misses+=$u.misses}
+        $overlaps+=[int]($d.ConcurrentTicks -gt 0)
+        $wins+=[int]$d.Victory
+        $draws+=[int]$d.Draw
+        $seconds+=$d.EndTime
+        $unfinished+=[int]($d.EndTime -ge 32)
     }
-    [void]$shapes.Add($a.Dominant)
-    $copy=$null
-    $bytes=$a.Pack()
-    if($bytes.Length -ne 32 -or ![Luma.Genome]::TryRead($bytes,[ref]$copy)){throw "Snapshot $i"}
-    $bytes[9]=$bytes[9] -bxor 1
-    $bad=$null
-    if([Luma.Genome]::TryRead($bytes,[ref]$bad)){throw "Corrupt snapshot $i"}
-    $a1=[Luma.TideDuel]::new($a,$b)
-    $a2=[Luma.TideDuel]::new($copy,$b)
-    if($a1.events.Count -ne $a2.events.Count -or $a1.events[-1].remaining -ne 0){throw "Finish $i"}
-    $prev=0
-    for($k=0;$k -lt $a1.events.Count;$k++){
-        $e=$a1.events[$k]
-        if(!$e.Equals($a2.events[$k]) -or $e.when -le $prev -or $e.damage -le 0){throw "Replay $i/$k"}
-        $prev=$e.when
-        $skills+=[int]$e.charged
-        $guards+=[int]$e.blocked
-    }
-    $wins+=[int]$a1.Victory
+    "$recipe / 70 : wins $wins, draws $draws, mean $([Math]::Round($seconds/70,2)) s"
 }
-if($shapes.Count -ne 3 -or $wins -eq 300 -or !$wins -or !$skills -or !$guards){throw 'Coverage'}
-"300 round trips, 300 corrupt rejects, 300 identical replays. Wins=$wins Charged=$skills Guards=$guards Shapes=$($shapes.Count)"
+$v=[System.Numerics.Vector3]
+if(![Luma.TideDuel]::Swept(-$v::UnitX,$v::UnitX,.1) -or [Luma.TideDuel]::Swept($v::UnitX,$v::UnitY,.1)){throw 'Swept contacts'}
+$hostPet=[Luma.Genome]::new()
+$donor=[Luma.Genome]::new()
+$donor.pulse=100
+$donor.Express()
+$hostPet.Inherit(6,$donor,[Random]::new(19))
+if($hostPet.pulse -le $hostPet.lift -or $hostPet.pulse -le $hostPet.shell){throw 'Fusion'}
+if($patterns.Count -ne 7 -or !$skills -or !$guards -or !$rams -or !$misses -or !$overlaps){throw 'Coverage'}
+"$cases round trips, corrupt rejects and identical replays. Patterns=$($patterns.Count) charged=$skills guarded=$guards rams=$rams misses=$misses simultaneous=$overlaps timeout=$unfinished"

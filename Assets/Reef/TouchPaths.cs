@@ -61,7 +61,7 @@ namespace Luma
         }
         void OnApplicationPause(bool paused){
             if(!paused)return;
-            leftTip.Lost();rightTip.Lost();wasReady=false;
+            leftTip.Lost();rightTip.Lost();tap=default;wasReady=false;
             ResetHold();
         }
         void ResetHold(){
@@ -146,21 +146,42 @@ namespace Luma
             int r=Hand(handSystem.rightHand,ref rightTip,aim);
             return r>=0?r:l;
         }
-        // When the platform supplies the target one update late, allow that
-        // same action to finish. No untargeted desktop or cancelled events.
+        // Target capture can precede the latest point. Track one gesture to
+        // release, letting a newer point on the other card correct the pick.
+        struct PendingTap {
+            public bool active;
+            int id,selection;
+            public int Sample(int pointer,bool begin,bool cancel,bool end,int target,int point){
+                if(begin && !active){active=true;id=pointer;selection=-1;}
+                if(!active || id!=pointer)return -1;
+                if(cancel){active=false;return -1;}
+                if(point>=0)selection=point;
+                else if(selection<0)selection=target;
+                if(!end)return -1;
+                active=false;
+                return selection;
+            }
+        }
+        PendingTap tap;
         int Spatial(int aim){
+            if(Touch.activeTouches.Count==0){tap=default;return -1;}
             foreach(var touch in Touch.activeTouches){
                 var s=SpatialInputSupport.GetInputState(touch);
-                if(s.phase==Phase.Canceled || touch.phase==Phase.Canceled)continue;
-                if(touch.time-touch.startTime>.28)continue;
-                if(s.phase==Phase.None && touch.phase!=Phase.Began)continue;
-                int choice=Pick(s.targetObject?s.targetObject.transform:null);
-                if(choice<0 && s.currentPosition.sqrMagnitude>.0001f)
-                    choice=Contact(s.currentPosition,.014f);
-                if(choice>=0)return choice;
-                // Some runtimes expose a pinch without a resolved scene target.
-                // Only the single, explicitly faced tutorial target is unambiguous.
-                if(Step==Chapter.Shell && aim==0 && !s.targetObject && s.phase==Phase.Began)return 0;
+                bool begin=touch.phase==Phase.Began;
+                bool cancel=s.phase==Phase.Canceled || touch.phase==Phase.Canceled;
+                bool end=touch.phase==Phase.Ended || s.phase==Phase.Ended;
+                int target=Pick(s.targetObject?s.targetObject.transform:null);
+                int point=s.currentPosition.sqrMagnitude>.0001f?Contact(s.currentPosition,.014f):-1;
+                if(Step==Chapter.Shell){
+                    if(cancel || touch.time-touch.startTime>.28)continue;
+                    if(target==0 || point==0 || (aim==0 && !s.targetObject && s.phase==Phase.Began))return 0;
+                    continue;
+                }
+                int chosen=tap.Sample(touch.touchId,begin,cancel,end,target,point);
+#if DEVELOPMENT_BUILD
+                if(begin || end || cancel)Debug.Log($"[Crest] {Step} {touch.phase} target {target} point {point} selection {chosen}");
+#endif
+                if(chosen>=0)return chosen;
             }
             return -1;
         }
@@ -179,19 +200,20 @@ namespace Luma
         }
         void ReadControls(float t){
             if(t<TutorialAt || !CanInteract()){
-                if(wasReady){ResetHold();wasReady=false;leftTip.Lost();rightTip.Lost();}
+                if(wasReady){ResetHold();wasReady=false;leftTip.Lost();rightTip.Lost();tap=default;}
                 return;
             }
             var head=Head();
             int aim=Aim(head,false);
             if(!wasReady || Step!=inputPage){
                 ResetHold();aimArmed=aim<0;inputPage=Step;wasReady=true;
-                leftTip.Lost();rightTip.Lost();
+                leftTip.Lost();rightTip.Lost();tap=default;
             }
             int pointer=Aim(head,true);
             int direct=Hands(pointer);
             int native=Spatial(pointer);
             int press=Desktop();
+            if(tap.active){ResetHold();return;}
             int dwell=Hold(aim,Time.unscaledDeltaTime);
             int choice=native>=0?native:direct>=0?direct:press>=0?press:dwell;
             if(choice<0 || t-touched<.42f)return;
