@@ -59,8 +59,29 @@ namespace Luma
             transform.SetPositionAndRotation(new V(p.position.x,0,p.position.z),
                 Quaternion.Euler(0,p.rotation.eulerAngles.y,0));
         }
+        float postureTime,postureY;
+        // Re-anchor only after a sustained change in seated/standing height.
+        // Head pitch and small movements must not move a target under a finger.
+        void CheckPosture(float height,float dt){
+            if(!(height>.45f && height<2.45f) || Mathf.Abs(height-eyeY)<.12f){
+                postureTime=0;
+                return;
+            }
+            if(postureTime==0 || Mathf.Abs(postureY-height)>.035f){
+                postureY=height;
+                postureTime=0;
+            }
+            postureTime+=Mathf.Min(dt,.08f);
+            if(postureTime<.45f)return;
+            eyeY=height;
+            postureTime=0;
+            wasReady=false;
+            ResetHold();
+        }
         void OnApplicationPause(bool paused){
             if(!paused)return;
+            postureTime=0;
+            if(Step==Chapter.Shell)positioned=false;
             leftTip.Lost();rightTip.Lost();tap=default;wasReady=false;
             ResetHold();
         }

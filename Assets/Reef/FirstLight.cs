@@ -52,6 +52,9 @@ namespace Luma
             Debug.Log("[FirstLight] Begin 360 / "+eyeY);
         }
         public const float TutorialAt=15f;
+        // At rest the centre is ~15 degrees below level. The caption is
+        // angled toward the eyes and set slightly back, clear of the shell.
+        const float EggDrop=.156f, EggReach=.572f, HintDrop=.335f, HintReach=.61f;
         float touched=-99;
         void Update()
         {
@@ -60,6 +63,7 @@ namespace Luma
             float t=Time.time-start;
             // The initial tracking origin may not be ready on the first frame.
             if(!positioned && t>=14.76f){AlignStage();positioned=true;}
+            if(positioned && Step==Chapter.Shell)CheckPosture(Head().position.y,Time.unscaledDeltaTime);
             Seek(t);
             ReadControls(t);
         }
@@ -78,8 +82,8 @@ namespace Luma
                 caption=id;
             }
             if(id==4){
-                words.localPosition=new V(0,eyeY-.238f,.54f);
-                words.localRotation=Quaternion.Euler(24,0,0);
+                words.localPosition=new V(0,eyeY-HintDrop,HintReach);
+                words.localRotation=Quaternion.Euler(Atan2(HintDrop,HintReach)*Rad2Deg,0,0);
                 words.localScale=V.one*.35f;
             }else if(id>=0){
                 words.localPosition=new V(0,eyeY-.394f-.017f*(1-opacity),1.01f);
@@ -172,7 +176,7 @@ namespace Luma
             float birth=E(elapsed,14.78f,15.02f);
             float beat=Pow(Max(0,Sin((t-25)*3.49f)),12);
             float response=Bell(elapsed,touched,touched+.62f);
-            seed.localPosition=new V(0,y-.066f+.011f*Sin(t*2),Lerp(2f,.572f,birth)-.029f*response);
+            seed.localPosition=new V(0,y-EggDrop+.007f*Sin(t*2),Lerp(2f,EggReach,birth)-.029f*response);
             seed.localRotation=Quaternion.Euler(0,17*Sin(1.65f*t),Sin(t)*6);
             Scale(seed,birth*(.55f+.033f*beat+.08f*response)*(1-E(elapsed,answered+.18f,answered+.48f)*(answered<0?0:1)));
             for(int i=0;i<stars.Length;i++){

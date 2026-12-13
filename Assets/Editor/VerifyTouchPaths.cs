@@ -25,6 +25,23 @@ public static class VerifyTouchPaths
         c.Choose(0,13);
         Require(c.Step==FirstLight.Chapter.Shell && !tag.gameObject.activeInHierarchy,"Logo input");
         c.Seek(15.2f);
+        var posture=type.GetMethod("CheckPosture",flags);
+        void Measure(float height,int ticks){
+            for(int j=0;j<ticks;j++)posture.Invoke(c,new object[]{height,.05f});
+            c.Seek(15.2f);
+        }
+        float baseline=seed.position.y;
+        Measure(0,12);Measure(1.46f,15);Measure(1.1f,6);
+        Require(Mathf.Abs(baseline-seed.position.y)<.001f,"Tracking gap or brief lean moved egg");
+        foreach(float height in new[]{1.10f,1.76f,1.52f}){
+            Measure(height,12);
+            var eyes=new V(0,height,0);
+            float down=height-seed.position.y;
+            Require(down>=.148f && down<=.164f && V.Distance(eyes,seed.position)<.6f,"Shell height/reach");
+            Require(height-tag.position.y>.32f && V.Angle(seed.position-eyes,tag.position-eyes)>11,
+                "Hint below egg");
+            Require(Call("Contact",seed.position,0f)==0 && Call("Contact",tag.position,0f)==0,"Posture contact");
+        }
         var head=new Pose(new V(0,1.52f,0),Quaternion.identity);
         Require(Call("Aim",head,false)==-1,"Passive forward gaze should not hatch");
         Require(Call("Pick",seed.GetChild(0))==0 && Call("Pick",tag)==0,"Target references");
@@ -75,7 +92,7 @@ public static class VerifyTouchPaths
         c.Seek(60f);Require(c.Step==FirstLight.Chapter.Result,"Battle");
         c.Choose(0,61f);c.Seek(61.1f);
         Require(c.Step==FirstLight.Chapter.Feed,"Return");
-        Debug.Log("[TouchCheck] PASS: shell, tap, held contact, edge, dwell, left/right, cycle");
+        Debug.Log("[TouchCheck] PASS: seated/standing egg height, shell, tap, held contact, edge, dwell, left/right, cycle");
     }
     public static void Check(){
         string path="Assets/Scenes/FirstLight.unity";
