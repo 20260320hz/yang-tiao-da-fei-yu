@@ -12,7 +12,7 @@ namespace Luma
         public enum Chapter { Shell, Hatch, Feed, Change, Match, Fight, Result, Guide, Resume, Confirm, Hub, Sculpt, Forge, Tune, Event, Course, Debrief, League, Sanctum }
         public Chapter Step {get;private set;}
         public AudioClip[] music;
-        Transform world,title,dais,rival,finA,finB,lab,stadium,moon,records;
+        Transform world,title,dais,rival,finA,finB,lab,records;
         readonly Transform[] mantle=new Transform[2], trains=new Transform[2];
         readonly Transform[] options=new Transform[3], halos=new Transform[2], bars=new Transform[2];
         readonly int[] labels=new int[3], samples=new int[2];
@@ -28,10 +28,10 @@ namespace Luma
         const string Record="crest.record";
         void BindVoyage()
         {
-            world=F("Voyage");BindResonance();BindCourse();options[2]=world.Find("Option2");profile=world.Find("Profile");gauges=world.Find("Traits");
+            world=F("Voyage");BindResonance();BindForum();BindCourse();options[2]=world.Find("Option2");profile=world.Find("Profile");gauges=world.Find("Traits");
             title=world.Find("Title");dais=world.Find("Dais");rival=world.Find("Rival");
             finA=rival.Find("WingL");finB=rival.Find("WingR");
-            lab=world.Find("Atrium");stadium=world.Find("Stadium");moon=world.Find("Moon");
+            lab=world.Find("Atrium");
             records=world.Find("Records");
             for(int i=0;i<2;i++){
                 var model=i==0?F("Aster"):rival;
@@ -172,7 +172,7 @@ namespace Luma
             }
         }
         static V ToScene(System.Numerics.Vector3 p)=>new V(p.X,p.Y,p.Z);
-        V Place(System.Numerics.Vector3 p)=>new V(p.X,eyeY+p.Y,3.28f+p.Z);
+        V Place(System.Numerics.Vector3 p)=>new V(p.X,eyeY-FloorDrop+Chest+p.Y,CourtDepth+p.Z);
         void Swim(int who,Genome gene,V pos,float size,Quaternion rotation,float t){
             var actor=who==0?beast:rival;
             Scale(actor,size);
@@ -219,19 +219,17 @@ namespace Luma
                 var u=duel.units[i];
                 float dir=i==0?1:-1;
                 V pos=Place(u.pos),forward=ToScene(u.face),speed=ToScene(u.vel);
-                float size=(.202f+.021f*u.gene.Allele(3))*(u.hp<=0?1-E(dt-duel.EndTime,.04f,.77f):1);
-                float bank=Clamp(V.Dot(speed,V.Cross(forward,V.up))*-14,-42,42)+17*dir*Bell(u.impact,0,.29f);
-                bank+=Clamp(ToScene(u.body.spin).z*8,-32,32);
-                var rot=Quaternion.LookRotation(-forward,V.up)*Quaternion.Euler(0,0,bank);
+                float fade=u.hp<=0?1-E(dt-duel.EndTime,.04f,.77f):1;
+                var rot=Quaternion.LookRotation(-forward,V.up);
                 FightView(i,u,pos,t);
-                Swim(i,u.gene,pos,size,rot,t+i);
+                PoseRunner(i,u,t,fade);
                 float ratio=(float)u.hp/u.maximum;
-                // Keep both bars on the near side of diving swimmers. Scale
+                // Keep both bars on the near side of the arena. Scale
                 // with depth to retain the same apparent width and anchor.
                 const float plane=1.12f, scale=plane/2.75f;
                 bars[i].localScale=new V(Max(.001f,ratio),1,1)*scale;
                 bars[i].localPosition=new V(-dir*(1.35f-ratio*.53f)*scale,eyeY+.39f,plane);
-                V nose=pos+forward*(size*1.32f);
+                V nose=pos+forward*.365f;
                 var s=duel.sparks[i];
                 Scale(orbs[i],s.life>0 && !duel.Finished?(s.charged?1.48f:.95f):0);
                 if(s.life>0){orbs[i].localPosition=Place(s.pos);if(s.vel.LengthSquared()>.001f)orbs[i].localRotation=Quaternion.LookRotation(ToScene(s.vel));}
@@ -263,15 +261,19 @@ namespace Luma
             if(Step==Chapter.Change && dt>=1.45f){FinishRound(t);dt=0;}
             bool fight=Step==Chapter.Fight;
             bool grow=Step==Chapter.Change || Step==Chapter.Hatch;
-            Show(lab,!fight);Show(stadium,fight);Show(moon,fight);
-            lab.localPosition=stadium.localPosition=new V(0,eyeY,0);
-            moon.localPosition=new V(0,eyeY+1.9f,11.4f);
-            moon.localRotation=Quaternion.Euler(0,0,t*6);
+            Show(lab,!fight);
+            Show(forum,fight);
+            if(fight){
+                forum.localPosition=new V(0,eyeY-FloorDrop,CourtDepth);
+                Show(beast,false);Show(rival,false);
+                for(int k=0;k<2;k++){Show(spines[k],false);Show(morphs[k],false);Show(halos[k],false);}
+            }
+            lab.localPosition=new V(0,eyeY,0);
             // Keep the readout inside the front rim of the dais (z=1.15).
             records.localPosition=new V(0,eyeY-.565f,1.06f);
             records.localRotation=Quaternion.Euler(28,0,0);
             records.localScale=V.one*.87f;
-            if(sky)sky.SetColor("_BaseColor",fight?new Color(.46f,.19f,.36f,1):new Color(.54f,.68f,.94f,1));
+            if(sky)sky.SetColor("_BaseColor",fight?new Color(.87f,.63f,.53f,1):new Color(.54f,.68f,.94f,1));
             Readout(fight);
             for(int i=0;i<buttons;i++){
                 int sign=i==2?0:i==0?-1:1;
@@ -279,7 +281,7 @@ namespace Luma
                 options[i].localScale=V.one*(buttons==3?.356f:.43f);
                 options[i].localRotation=Quaternion.Euler(12,sign*(buttons==3?16:9),0);
             }
-            Scale(dais,fight?2.08f:.81f);
+            Scale(dais,fight?0:.81f);
             dais.localPosition=new V(0,eyeY-(fight?.72f:.47f),fight?3.12f:1.96f);
             dais.localRotation=Quaternion.Euler(90,t*14,0);
             float bloom=grow?Bell(dt,.1f,1.42f):0;

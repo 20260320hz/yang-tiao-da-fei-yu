@@ -1,21 +1,23 @@
 # LumaReef · 余光海
 
+**斗兽场陆战版。** 小潮教学、孵化中的试战、练习和单机天梯都使用四足地面规则。身体落地、格挡要正对来袭、遇到场边会刹车，退步和横移靠摩擦力完成。水道与开头保留星鲸。已有培养记录，选继续，段末中间「试游」就能打。不要为看新场地覆盖存档。
+
 **先玩一轮。** 开场约 15 秒，碰光卵后选「跟小潮试战」。青色是小潮，绯色是对手。两边同时思考，能闪、能打空、也会相撞。结算选「领取胚胎」。有培养存档时先选继续，想重玩才选重新开始并二次确认。
 
 - 在左边自由塑形，点按或横拖大小卡片，按中间依次换六个部位。中间的技能工坊可以改变每类招式的起手方向、节奏与收招，左边循环，右边保存到下一项。
 - 在右边培养舱选样本，处理遭遇。看清环的方向，亮环对齐，红晶躲开。每段 18 次，六段破壳。可随时在段间试战。单机天梯打赢晋阶，练习场能换对手。战后从竞技场回实验室可再培养，最多九轮。
 - 用指尖、捏合或让头部正前方对准卡片约 1.55 秒。若本来就对准了，先移开再转回来。塑形、细调技能和覆盖确认只接受主动输入。中途退出后可从当前培养步骤继续，试游从该段起点重来。
-- 复测物理与存档运行下方 VerifyTides。当前为单机试玩，3,072 种可组合招式，每只最多携带 48 招，12 项候选属性里动态显示三项。体型以星鲸为基础。未接线上榜单。
+- 复测物理与存档运行下方 VerifyTides。当前为单机试玩，3,072 种可组合招式，每只最多携带 48 招，12 项候选属性里动态显示三项。实验室为星鲸形态，进场变为基因驱动的四足形态。未接线上榜单。
 
 ## 在电脑上看
 
 Unity Hub 打开本工程，用 Unity 6000.3.30f1 播放 `Assets/Scenes/FirstLight.unity`。点一下 Game 视图获得焦点。光卵出现后按一次空格。选项出现时按 1 选左、2 选右、3 选中间，试游可用方向键左、上、右，也可用鼠标点选。PICO Spatial Adapter 使用 Unconstrained 全空间模式，头部朝向由玩家控制。
 
-主文档库打开 `artifacts/step-7/Resonance.mp4` 看 Unity 脚本演示（六段试游跳时，结尾有天梯）。单看电影剪辑选 `Crest.mp4`，这个版本有独立镜头和人物插画。两版有相同配乐、主角、守护兽和 Logo。头显保留实时立体空间和自由转头。
+主文档库打开 `artifacts/step-7/Forum.mp4` 看 Unity 脚本演示（六段试游跳时，结尾有天梯）。单看电影剪辑选 `Crest.mp4`，这个版本有独立镜头和人物插画。两版有相同配乐、主角、守护兽和 Logo。头显保留实时立体空间和自由转头。
 
 ## 打包和复测
 
-用 Windows 上的 PowerShell 7，在 Unity 工程根目录执行。**编辑器已关闭时**可以用下面的批处理。检查通关逻辑、全空间模式与声音监听器后，输出新的 Shoal 安装包及 SHA-256 文件。改了界面字样先运行 `python Tools/Resonance.py`（依赖 Pillow 和微软雅黑），改生成器则在构建命令追加 `-Rebuild` 重建场景。仅在需要重新导出画面时加 `-Capture`，再执行编码命令。检查和构建本身不会操作任何设备。
+用 Windows 上的 PowerShell 7，在 Unity 工程根目录执行。**编辑器已关闭时**可以用下面的批处理。检查通关逻辑、全空间模式与声音监听器后，输出新的 Shoal 安装包及 SHA-256 文件。重做场地贴图用 `python Tools/Forum.py`，改了界面字样先运行 `python Tools/Resonance.py`（依赖 Pillow 和微软雅黑），改生成器则在构建命令追加 `-Rebuild` 重建场景。仅在需要重新导出画面时加 `-Capture`，再执行编码命令。检查和构建本身不会操作任何设备。
 
 ```powershell
 pwsh -NoProfile -File Tools/VerifyTides.ps1
@@ -42,6 +44,8 @@ pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Bui
 验证导出的文字需要对构建出的实际 APK 运行 `python Tools/CheckSpatialLabels.py Builds/Android/Shoal-实际时间戳.apk`。预期检查 9 组 280 个文字面片的材质与纹理坐标。还要在模拟器的自由塑形页面核对「身体长度」下方的第一项为「冲刺速度」，技能工坊的起手说明和选中卡片相符，试游能看到段数。这个检查不会启动设备。
 
 ## 游戏源码和复现
+
+- `Assets/Editor/ForumMaker.cs` 烘焙双层斗兽场和四足模型。`Assets/Reef/CurrentPhysics.cs` 计算地面运动、冲量、圆形边界和脚掌的支点。`GroundView.cs` 根据脚掌反求膝盖并更新场上姿态。`Tools/CurrentChecks.cs` 检查对局每个模拟步的着地、伸展和越界。`Assets/Editor/VerifyTouchPaths.cs` 另查实际场景中的脚和小腿。
 
 - 培养流程、存档和天梯在 `Assets/Reef/Nursery.cs`，试游在 `CurrentRun.cs`，招式与克制在 `TideArts.cs`，三维运动和碰撞在 `CurrentPhysics.cs`。外观与战斗反馈看 `ResonanceView.cs`，场景烘焙看 `Assets/Editor/ResonanceMaker.cs`。
 

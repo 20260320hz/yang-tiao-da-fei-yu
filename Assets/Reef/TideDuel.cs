@@ -16,6 +16,9 @@ namespace Luma
         {
             public Genome gene;
             public CurrentPhysics.Body body;
+            public readonly GroundPaws feet=new GroundPaws();
+            public float Length=>.85f+.3f*gene.length/255;
+            public float Width=>.83f+.32f*gene.width/255;
             public float prep,strokeAge,span,force,mute;
             public V shift,stroke;
             public V pos,vel,face,previous,heading,slip;
@@ -36,9 +39,9 @@ namespace Luma
             public bool Charged=>energy>=.999f || echo;
             public Swimmer(Genome g,int side){
                 body=new CurrentPhysics.Body{mass=.87f+.0041f*g.shell+.00081f*g.width,radius=g.Radius};
-                gene=g;deck=TideArts.Learn(g);maximum=hp=169+(g.hp-92)*3/5+g.lift/12;
-                pos=new V((side==0?-1:1)*1.17f,side==0?-.08f:.12f,side==0?-.31f:.31f);
-                previous=pos;face=Unit(-pos);
+                gene=g;deck=TideArts.Learn(g);maximum=hp=169+(g.hp-92)*3/5+g.lift/9;
+                pos=new V((side==0?-1:1)*1.17f,0,side==0?-.31f:.31f);
+                previous=pos;face=Unit(-pos);feet.Tick(pos,face,V.Zero,Length,Width,0);
                 orbit=g.Allele(4)<.5f?-1:1;
                 attack=.44f+.46f*g.Allele(7);
                 energy=.12f+g.pulse*.003f+((g.gifts&8)!=0?.37f:0);
@@ -166,30 +169,38 @@ namespace Luma
             V toward=Unit(dir);
             var shot=sparks[1-i];
             V delta=me.pos-shot.pos;
-            float eta=V.Dot(delta,shot.vel)/Max(.001f,shot.vel.LengthSquared());
+            V relative=shot.vel-me.vel;
+            float eta=V.Dot(delta,relative)/Max(.001f,relative.LengthSquared());
+            V near=delta-relative*eta;
+            if(shot.life>0)near.Y+=StrokeRecipe.For(shot.skill).gravity*eta*eta*.5f;
             bool threat=shot.life>0 && (shot.form==Form.Mine ? delta.LengthSquared()<.64f :
-                eta>0 && eta<.18f+g.lift*.0012f && (delta-shot.vel*eta).LengthSquared()<.26f);
-            bool rush=other.dash>0 && dist<1.65f && V.Dot(other.heading,-toward)>.52f;
+                eta>0 && eta<.22f+g.lift*.0005f && near.LengthSquared()<.26f);
+            bool rush=other.dash>0 && dist<1.87f && V.Dot(other.heading,-toward)>.52f;
             bool line=other.wind>0 && other.kind==Form.Ray && other.wind<.244f &&
                 V.Dot(other.heading,-toward)>.88f;
             if((threat || rush || line) && me.defence<=0 && me.react<=0){
                 me.react=.067f+g.Allele(14)*.069f;
-                bool brace=g.Has(2) && !line && (rush || g.shell>=g.lift || me.chill>0 || me.pos.Y>.48f);
+                V across=Lateral(toward);
+                bool boxed=Min((me.pos+across*.72f).Length(),(me.pos-across*.72f).Length())>
+                    CurrentPhysics.RingRadius-me.body.radius-.03f;
+                bool armoured=g.Has(2) && g.shell>g.lift*.78f;
+                bool brace=boxed || me.chill>0 || (!line && (armoured && me.blocks<=me.evades+1 ||
+                    rush && dist<1.12f || me.evades>me.blocks+1));
                 if(brace){
                     me.guard=.47f;me.defence=Max(1.42f,3.2f-g.shell*.008f);
                     me.intent=Intent.Guard;
                 }else{
-                    V lateral=Unit(V.Cross(toward,V.UnitY));
+                    V lateral=across;
                     if(V.Dot(me.pos,lateral*me.orbit)>.62f)me.orbit*=-1;
-                    me.slip=Unit(lateral*me.orbit+V.UnitY*(me.pos.Y>0?-.92f:.92f));
-                    me.dodge=.23f;me.defence=Max(1.7f,3.58f-.018f*g.lift);
+                    me.slip=Unit(lateral*me.orbit-me.pos*.26f);
+                    me.dodge=.212f;me.defence=Max(1.62f,2.74f-.009f*g.lift);
                     me.evades++;me.intent=Intent.Evade;
                     if(g.Has(5) || (g.gifts&2)!=0)me.energy=Min(1,me.energy+.24f);
                     if((g.gifts&1)!=0 || g.lift>=65){me.wake=.55f;me.decoy=me.pos;}
                 }
                 return;
             }
-            if(me.mute<=0 && me.attack<=0 && sparks[i].life<=0 && dist<3.7f){
+            if(me.mute<=0 && me.attack<=0 && sparks[i].life<=0 && dist<3.7f && V.Dot(me.face,toward)>.62f){
                 int choice=PickMove(me,other,dist,Frames);
                 if(choice>=0){
                     Prepare(me,other,choice);
@@ -204,8 +215,8 @@ namespace Luma
         }
         static V Motion(int id,V dir){
             switch(TideArts.Move(id)){
-                case TideArts.Motion.Rise:return V.UnitY;
-                case TideArts.Motion.Dive:return -V.UnitY;
+                case TideArts.Motion.Advance:return dir;
+                case TideArts.Motion.Retreat:return -dir;
                 case TideArts.Motion.SlipLeft:return Lateral(dir);
                 default:return -Lateral(dir);
             }
@@ -238,17 +249,21 @@ namespace Luma
             float speed=(spec.speed+g.pulse*.007f+(a.heavy?.5f:0))*power;
             float lead=Min(.65f,diff.Length()/Max(5,speed));
             if(spec.channel!=Channel.Line){
-                var delta=diff+(b.vel-a.vel*.64f)*lead*(.59f+g.Allele(5)*.29f);
+                var delta=spec.channel==Channel.Body?diff+b.vel*Min(.32f,.06f+diff.Length()*.155f):
+                    diff+(b.vel-a.vel*.64f)*lead*(.59f+g.Allele(5)*.29f);
                 delta.Y+=spec.gravity*lead*lead*.5f;
                 a.heading=Unit(delta);
             }
-            a.attack=Max(.72f,1.37f-g.lift*.0048f+.065f*Sin(3*a.shots+g.Allele(2)));
+            a.attack=Max(.72f,1.37f-g.lift*.0039f+.065f*Sin(3*a.shots+g.Allele(2)));
             a.rest=style==TideArts.Rhythm.Quick?.105f:style==TideArts.Rhythm.Hold?.34f:.20f;
             a.intent=Intent.Recover;
             a.stroke=(a.heading*spec.impulse+a.shift*.37f)*power;
             a.strokeAge=0;a.span=spec.span;
             a.origin=a.pos+a.heading*(g.Radius*.88f);
             if(spec.channel==Channel.Body){
+                // Inside paw plants to stop lateral momentum during the push.
+                var flank=Lateral(a.heading);
+                a.stroke-=flank*V.Dot(a.vel,flank)*a.body.mass*.88f;
                 a.contact=false;a.dash=spec.life;a.intent=Intent.Rush;
                 a.rest=0;a.trail=spec.life+.1f;
             }else if(spec.channel==Channel.Line || spec.channel==Channel.Arc){
@@ -266,52 +281,53 @@ namespace Luma
             var me=units[i];var target=units[1-i];var g=me.gene;
             V dif=target.pos-me.pos;
             V face=Unit(dif);
-            float speed=g.Agility*(me.chill>0?.65f:1)*(me.momentum>0?1.33f:1);
-            float phase=Time*(1.87f+.6f*g.Allele(8))+i*3.14f;
-            float radius=g.Range*(Time>21?.68f:1);
-            if(me.hp*3<me.maximum && me.attack>.24f)radius+=.9f;
-            if(target.wind>0 && target.kind==Form.Fan)radius+=1.05f;
-            if(target.rest>0 && me.attack<=.24f)radius*=.64f;
-            if(me.drought>1)radius*=.74f;
-            V desired=face*Clamp((dif.Length()-radius)*1.36f,1.28f);
-            desired+=Unit(V.Cross(face,V.UnitY))*me.orbit*(.55f+.33f*Sin(phase));
-            desired.X+=.58f*(i==0?-1:1)*Cos(phase*.67f);
-            if(Abs(dif.X)<.91f && me.dash<=0)
-                desired.X+=(me.pos.X>=target.pos.X?1:-1)*.91f;
-            desired.Y+=.86f*Sin(phase)+.37f*Cos(phase*.47f)-me.pos.Y*1.5f;
-            desired-=new V(me.pos.X*.23f,0,me.pos.Z*.63f);
+            // Keep space for the next move. The rail changes tactical choices,
+            // but never teleports a creature or changes the camera.
+            float speed=g.Agility*(me.chill>0?.62f:1)*(me.momentum>0?1.27f:1);
+            V lateral=Lateral(face);
+            float reach=g.Range*(Time>21?.63f:1);
+            if(me.hp*3<me.maximum && me.attack>.22f)reach+=.65f;
+            if(target.wind>0 && target.kind==Form.Fan)reach+=.76f;
+            if(target.rest>0 && me.attack<=.25f)reach*=.61f;
+            if(me.drought>1)reach*=.77f;
+            float dist=dif.Length();
+            float gap=dist-reach;
+            float circle=(Abs(gap)<.23f && me.attack>.5f)?.12f:.65f;
+            var desired=face*Clamp(gap*1.68f,1.5f)+lateral*me.orbit*circle;
+            float edge=me.pos.Length();
+            if(edge>1.18f){
+                if(V.Dot(lateral*me.orbit,me.pos)>.36f)me.orbit*=-1;
+                desired-=me.pos*(edge-1.18f)*1.52f;
+            }
             desired*=speed;
-            if(me.dodge>0)desired=me.slip*(4.73f+g.lift*.017f);
-            else if(me.guard>0 && me.wind<=0)desired*=.09f;
-            else if(me.wind>0){
-                // Load the tail and bank toward the selected launch side.
-                desired=me.shift*1.64f-face*(me.ramming?.71f:.31f);
-            }else if(me.rest>0){desired-=face*.71f;me.intent=Intent.Recover;}
+            if(me.dodge>0)desired=me.slip*(3.85f+g.lift*.009f);
+            else if(me.guard>0)desired=V.Zero;
+            else if(me.wind>0)desired=me.shift*1.58f-face*(me.ramming?.77f:.18f);
+            else if(me.rest>0){desired=-face*.45f;me.intent=Intent.Recover;}
             me.previous=me.pos;
             me.body.position=me.pos;me.body.velocity=me.vel;
-            bool free=me.stagger>0 || me.dash>0;
-            float thrust=me.strokeAge<me.span?CurrentPhysics.Stroke(me.strokeAge+Tick*.5f,me.span):0;
+            float thrust=CurrentPhysics.Stroke(me.strokeAge+Tick*.5f,me.span);
             me.strokeAge+=Tick;
-            float lift=15.9f+g.lift*.054f+g.fin*.008f;
-            float drive=14.3f+g.lift*.055f;
-            if(me.dodge>0){lift+=10;drive+=12;}
-            if(free){
-                // Inertial flight after takeoff; fins still support weight.
-                desired=me.vel;
-                drive=0;
-            }
-            float drag=(me.dash>0?.83f:.45f)+.14f*(1-g.Aspect);
-            V aim=Unit(V.Lerp(me.face,me.dash>0?me.heading:face,.16f));
-            CurrentPhysics.Fly(ref me.body,aim,desired,lift,drive,me.stroke*thrust,drag,Tick);
+            float grip=1.62f+.004f*g.lift+.0017f*g.fin;
+            if(me.dodge>0)grip+=1.45f;
+            if(me.guard>0)grip+=1.76f;
+            if(me.stagger>0 || me.dash>0){desired=V.Zero;grip=me.dash>0?.38f:.9f;}
+            CurrentPhysics.Plant(ref me.body,desired,grip,me.stroke*thrust,Tick);
             me.force=thrust*me.stroke.Length();
-            me.face=Unit(aim+V.Cross(me.body.spin,aim)*Tick);
+            V turn=me.dash>0?me.heading:face;
+            var side=V.Cross(V.UnitY,me.face);
+            float yaw=Atan2(V.Dot(side,turn),V.Dot(me.face,turn));
+            float radians=Clamp(yaw+me.body.spin.Y*Tick,(me.dash>0?3.2f:10.3f)*Tick);
+            me.face=Unit(me.face*Cos(radians)+side*Sin(radians));
         }
         void ContactStep(){
             var a=units[0];var b=units[1];
-            var touch=CurrentPhysics.Advance(ref a.body,ref b.body,Tick,a.guard>0||b.guard>0?.73f:.48f);
+            var touch=CurrentPhysics.Advance(ref a.body,ref b.body,Tick,a.guard>0||b.guard>0?.39f:.22f);
+            CurrentPhysics.Separate(ref a.body,ref b.body);
             for(int j=0;j<2;j++){
-                var u=units[j];CurrentPhysics.Contain(ref u.body);
+                var u=units[j];
                 u.pos=u.body.position;u.vel=u.body.velocity;
+                u.feet.Tick(u.pos,u.face,u.vel,u.Length,u.Width,Tick);
             }
             if(!touch.touched || touch.closing<.42f)return;
             for(int j=0;j<2;j++){
@@ -350,17 +366,17 @@ namespace Luma
             float radius=b.gene.Radius+spec.radius+(s.charged?.052f:0)+(b.guard>0?.13f:0);
             if((spec.brake<=0 || s.age>spec.delay) && Swept(prev-b.previous,s.pos-b.pos,radius)){
                 s.life=0;Hit(i,s.skill,s.charged);
-            }else if(s.life<=0 || Abs(s.pos.X)>2.5f || Abs(s.pos.Z)>1.85f || Abs(s.pos.Y)>1.46f){
+            }else if(s.life<=0 || s.pos.LengthSquared()>4.32f || s.pos.Y<-.265f){
                 s.life=0;Miss(a);
             }
         }
         void Hit(int i,int id,bool charged,float impulse=0,V contact=default){
             var a=units[i];var b=units[1-i];
             Form form=TideArts.Shape(id);Tone tone=TideArts.Element(id);
-            bool block=b.guard>0,ram=form==Form.Rush;
+            bool block=b.guard>0 && V.Dot(b.face,Unit(a.pos-b.pos))>.1f,ram=form==Form.Rush;
             int counter=TideArts.Counter(tone,b.State);
             int amount=ram?Math.Clamp((int)MathF.Round(impulse*3.6f),2,31):
-                TideArts.Damage[TideArts.Family(id)]+a.gene.pulse/15;
+                TideArts.Damage[TideArts.Family(id)]+a.gene.pulse/17;
             amount+=Math.Max(0,a.gene.lift-26)/24;
             amount+=Math.Max(0,Math.Max(a.gene.lift,Math.Max(a.gene.pulse,a.gene.shell))-45)/12;
             if(TideArts.Cast(id)==TideArts.Rhythm.Quick)amount=Math.Max(1,amount-2);
@@ -370,7 +386,13 @@ namespace Luma
             if(b.mark>0 && tone!=Tone.Echo){amount+=4;b.mark=0;}
             if(b.fracture>0)amount+=3;
             if(block){
-                b.blocks++;amount=Math.Max(2,amount*(tone==Tone.Stone || form==Form.Ray?87:charged?66:42)/100);
+                b.blocks++;
+                // Catch a strike with a planted guard, then exploit recovery.
+                if(b.wind<=0){
+                    b.guard=Min(b.guard,.125f);b.attack=Min(b.attack,.21f);
+                    b.energy=Min(1,b.energy+.07f);
+                }
+                amount=Math.Max(2,amount*(tone==Tone.Stone || form==Form.Ray?87:charged?66:42)/100);
                 if(b.gene.Has(6))b.echo=true;
                 b.energy=Min(1,b.energy+.17f);
             }
@@ -393,12 +415,13 @@ namespace Luma
             b.hp-=amount;a.damage+=amount;b.impact=.32f;
             bool strong=charged || ram || form==Form.Fan || form==Form.Ray;
             float push=block?.36f:strong?5.5f:2.9f;
-            V away=Unit(b.pos-a.pos+V.UnitY*(b.pos.Y>0?-.2f:.2f));
+            V away=Unit(b.pos-a.pos);
             if(!ram)b.vel+=away*(push/b.body.mass);
+            if(block)b.vel*=.45f;
             if(strong && !block)b.stagger=.13f;
             switch(TideArts.Effect(id)){
-                case TideArts.Finish.Repel:b.vel+=away*(1.8f/b.body.mass);break;
-                case TideArts.Finish.Draw:b.vel-=away*(4.7f/b.body.mass);break;
+                case TideArts.Finish.Repel:b.vel+=away*((block?.34f:1.8f)/b.body.mass);break;
+                case TideArts.Finish.Draw:b.vel-=away*((block?.73f:4.7f)/b.body.mass);break;
                 case TideArts.Finish.Silence:b.mute=Max(b.mute,.54f);break;
                 case TideArts.Finish.Rebound:a.vel-=away*(3.9f/a.body.mass);a.orbit*=-1;break;
             }

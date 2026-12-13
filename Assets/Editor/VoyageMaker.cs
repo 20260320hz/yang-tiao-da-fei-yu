@@ -9,7 +9,7 @@ namespace Luma
     {
         static void Chambers(Transform world){
             // Combine the fixed architecture of each room into one mesh.
-            var lab=new Shape();var arena=new Shape();
+            var lab=new Shape();
             for(int i=0;i<12;i++){
                 float a=(i+.5f)*PI/6;
                 float x=Sin(a),z=Cos(a);
@@ -27,25 +27,11 @@ namespace Luma
                     lab.Ball(7,center.x,y,center.z,.22f,.46f,.22f,0,8);
                     lab.Ball(3,center.x-x*.12f,y,center.z-z*.12f,.13f,.35f,.13f,0,7);
                 }
-                for(int j=0;j<6;j++){
-                    float ang=a+j*.052f-.13f;
-                    float top=2.1f+1.5f*Sin(ang*14)+Cos(ang*7);
-                    float r=9+.64f*j;
-                    arena.Surface(6,4,1,(u,v)=>{
-                        float w=.42f*(1-Pow(v,5));
-                        return Rad(ang,r+v*1.48f,-5+(top+5)*v)+
-                            new V(w*Sin(2*PI*u),0,w*Cos(2*PI*u));
-                    });
-                    var tip=Rad(ang,r+1.48f,top);
-                    arena.Ball(4,tip.x,tip.y,tip.z,.047f,.35f,.047f,0,6);
-                }
             }
             for(int j=0;j<4;j++){
                 float r=4.91f+.17f*j;
                 foreach(int sign in new[]{-1,1}){
                     lab.Surface(100,6,j%2==0?7:2,(u,v)=>Rad(u*2*PI,r+.032f*Cos(v*2*PI),sign*(2.38f+.09f*j)+.031f*Sin(v*2*PI)));
-                    arena.Surface(112,5,j%2==0?4:14,(u,v)=>Rad(u*2*PI,7+r+.019f*Cos(v*2*PI),
-                        sign*(3.2f+.24f*j)+.65f*Cos(u*PI*8)+.024f*Sin(v*2*PI)));
                 }
             }
             for(int side=-1;side<2;side+=2){
@@ -58,15 +44,6 @@ namespace Luma
                 }
             }
             lab.Bake(world,"Atrium");
-            arena.Bake(world,"Stadium");
-            var moon=new Shape();
-            moon.Ball(1,0,0,0,2.66f,2.66f,.38f,0,42);
-            for(int j=0;j<5;j++)moon.Ring(j%2==0?9:4,0,0,-.46f,2.69f+j*.106f,2.69f+j*.106f,.024f,0,360,120);
-            for(int j=0;j<48;j++){
-                float a=PI*j/24;
-                moon.Ball(j%4==0?2:9,3.37f*Cos(a),3.37f*Sin(a),-.37f,j%4==0?.25f:.1f,.022f,.024f,7.5f*j,6);
-            }
-            moon.Bake(world,"Moon");
         }
         public static void RebuildVoyage(){
             var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
@@ -168,7 +145,7 @@ namespace Luma
                     }
                 }
             }
-            AddResonance(world);
+            AddResonance(world);Forum(world);
             world.gameObject.SetActive(false);
         }
     }

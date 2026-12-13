@@ -61,7 +61,7 @@ namespace Luma
         void Stats(Genome g){
             attribute[0]=g.Agility/2.8f;
             attribute[1]=.33f+g.width/760f+g.shell*.0032f;
-            attribute[2]=(15.9f+.054f*g.lift+.008f*g.fin)/24f;
+            attribute[2]=(1.62f+.004f*g.lift+.0017f*g.fin)/2.46f;
             attribute[3]=.31f+.005f*g.pulse;
             attribute[4]=.23f+g.tail/430f;
             attribute[5]=g.eye/255f;

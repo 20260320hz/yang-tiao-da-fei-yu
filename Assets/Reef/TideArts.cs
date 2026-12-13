@@ -13,7 +13,7 @@ namespace Luma
     public static class TideArts
     {
         public const int Basics=48,Count=Basics*64;
-        public enum Motion { Rise, Dive, SlipLeft, SlipRight }
+        public enum Motion { Advance, Retreat, SlipLeft, SlipRight }
         public enum Rhythm { Quick, Hold, Riposte, Overdrive }
         public enum Finish { Repel, Draw, Silence, Rebound }
         public static Motion Move(int id)=>(Motion)((id/Basics)&3);
@@ -22,7 +22,7 @@ namespace Luma
         public static int Family(int id)=>id%Basics/6;
         public static float Prep(int id)=>Windup[Family(id)]*tempo[(int)Cast(id)];
         static readonly float[] tempo={.69f,1.4f,1.02f,1.15f};
-        public static readonly string[] Motions={"升空","俯冲","左切","右切"};
+        public static readonly string[] Motions={"踏进","撤步","左切","右切"};
         public static readonly string[] Rhythms={"快发","蓄势","反击","透支"};
         public static readonly string[] Finishes={"击退","牵引","缄默","回跃"};
 

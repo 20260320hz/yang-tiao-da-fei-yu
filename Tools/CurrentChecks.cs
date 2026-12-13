@@ -25,10 +25,11 @@ public static class CurrentChecks
         Check(!CurrentPhysics.Advance(ref a,ref b,.12f).touched,"Miss");
         Check(CurrentPhysics.Limit(V.Zero,0)==V.Zero,"Free flight");
         a=Ball(1,0,0,0);
-        CurrentPhysics.Fly(ref a,V.UnitZ,V.Zero,20,3,V.Zero,.1f,.1f);
-        Check(Close(a.velocity.Y,0),"Hover");
-        CurrentPhysics.Fly(ref a,V.UnitZ,V.Zero,2,3,V.Zero,.1f,.1f);
-        Check(a.velocity.Y<0,"Loss of lift");
+        CurrentPhysics.Plant(ref a,new V(5,8,0),1,V.Zero,.1f);
+        Check(a.velocity.Y==0 && a.velocity.X>0 && a.velocity.X<=.981f,"Traction");
+        a=Ball(1,1.9f,0,2);b=Ball(1,1.39f,0,0);
+        CurrentPhysics.Separate(ref a,ref b);
+        Check(a.position.X<=1.6901f && a.velocity.X<0 && V.Distance(a.position,b.position)>.498f,"Pin at rail");
         V p=V.Zero,v=new V(1,4,2);
         CurrentPhysics.Drop(ref p,ref v,-V.UnitY*9.81f,0,1);
         Check(Close(p.X,1)&&Close(p.Y,-.905f)&&Close(p.Z,2),"Ballistic drop");
@@ -60,6 +61,49 @@ public static class CurrentChecks
             Check(Genome.TryRead(sample.Pack(),out var g) && g.length==x && g.width==y && g.eye==y &&
                 g.tail==y && g.arch==x && g.fin==x && g.gifts==31 && g.memory==63,"Shape migration");
         }
+    }
+    static string Footwork(){
+        var rng=new Random(119);
+        int ticks=0,steps=0,evaded=0,guards=0,atRail=0,struck=0;
+        float span=0,worstOverlap=0;
+        for(int n=0;n<72;n++){
+            var a=new Genome{seed=(uint)rng.Next(),length=(byte)rng.Next(256),width=(byte)rng.Next(256)};
+            var b=new Genome{seed=(uint)rng.Next(),length=(byte)rng.Next(256),width=(byte)rng.Next(256)};
+            for(int j=0;j<6;j++){
+                a.Inherit(n%6,null,rng);b.Inherit(rng.Next(6),null,rng);
+            }
+            var d=new TideDuel(a,b);
+            var prev=new V[8];
+            for(int i=0;i<8;i++)prev[i]=d.units[i/4].feet.toe[i%4];
+            while(!d.Finished){
+                d.Advance((d.Frames+1.01f)/60);
+                ticks++;
+                for(int k=0;k<2;k++){
+                    var u=d.units[k];
+                    Check(u.pos.Y==0 && u.vel.Y==0 && u.face.Y==0,"Airborne");
+                    float rim=u.pos.Length()+u.body.radius;
+                    Check(rim<=CurrentPhysics.RingRadius+.0001f,"Outside ring");
+                    if(rim>CurrentPhysics.RingRadius-.01f)atRail++;
+                    int anchors=0;
+                    for(int j=0;j<4;j++){
+                        var p=u.feet.toe[j];
+                        Check(p.Y>=0 && p.Y<.1f,"Toe penetration");
+                        if(p.Y==0 && prev[4*k+j]==p)anchors++;
+                        prev[4*k+j]=p;
+                        var home=GroundPaws.Anchor(u.pos,u.face,j,u.Length,u.Width);
+                        span=Math.Max(span,V.Distance(home,p));
+                    }
+                    Check(anchors>=2,"Both diagonals moving");
+                }
+                var l=d.units[0];var r=d.units[1];
+                worstOverlap=Math.Max(worstOverlap,l.body.radius+r.body.radius-V.Distance(l.pos,r.pos));
+            }
+            foreach(var u in d.units){
+                steps+=u.feet.Steps;guards+=u.blocks;evaded+=u.evades;struck+=u.ramCount;
+            }
+        }
+        Check(atRail>0 && guards>0 && evaded>0 && struck>0 && worstOverlap<.006f && span<.32f,"Ground behaviours "+worstOverlap);
+        return $"72 duels, {ticks} ticks: support PASS, steps {steps}, evades {evaded}, blocks {guards}, rams {struck}, rail ticks {atRail}, max overlap {worstOverlap:F5}, max reach {span:F3}";
     }
     static string Mirrored(){
         // Same specimen on both sides against each opponent. A draw counts for half.
@@ -113,9 +157,9 @@ public static class CurrentChecks
                     var d=new TideDuel(restored,y);
                     var a=d.units[0];var b=d.units[1];
                     float gap=scene==0?.62f:scene==1?.33f:1.14f;
-                    a.pos=new V(-gap,0,0);b.pos=new V(gap,scene==2?.57f:0,0);
-                    if(scene==1)b.vel=V.Zero;
-                    if(scene==2){b.vel=new V(-.6f,0,.52f);a.vel=new V(.25f,.7f,0);}
+                    a.pos=new V(-gap,0,0);b.pos=new V(gap,0,scene==2?.57f:0);
+                    if(scene==1){b.vel=V.Zero;b.guard=1.6f;}
+                    if(scene==2){b.vel=new V(-.6f,0,.52f);a.vel=new V(.25f,0,-.7f);}
                     b.attack=10;b.defence=10;a.energy=scene==1?1:.7f;
                     prepare.Invoke(null,new object[]{a,b,id});
                     int hash=17;
@@ -136,6 +180,6 @@ public static class CurrentChecks
         Check(outcomes.Count>=2048 && touches==seen.Count,"Effective skill diversity");
         Check(TideArts.Counter(Tone.Stone,Mark.Guard)>0 && TideArts.Counter(Tone.Stone,Mark.Nimble)<0 &&
               TideArts.Counter(Tone.Stone,Mark.Guard|Mark.Nimble)==0,"Modifiers");
-        return Mirrored()+"\nMisses by form "+string.Join(",",misses)+". Physics PASS. Recipes built, restored, released: "+seen.Count+" / contact in any of 3 setups: "+touches+" / observed outcome fingerprints: "+outcomes.Count;
+        return Footwork()+"\n"+Mirrored()+"\nMisses by form "+string.Join(",",misses)+". Physics PASS. Recipes built, restored, released: "+seen.Count+" / contact in any of 3 setups: "+touches+" / observed outcome fingerprints: "+outcomes.Count;
     }
 }

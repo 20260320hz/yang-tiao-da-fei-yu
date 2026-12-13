@@ -35,16 +35,6 @@ namespace Luma
             body.velocity/=1+drag*dt;
             body.spin/=1+dt*5.1f;
         }
-        public static void Fly(ref Body body,V forward,V targetSpeed,float lift,float drive,V stroke,float drag,float dt){
-            // Dynamic lift includes hovering. A limited thrust budget yields
-            // altitude loss in a turn when the creature is heavy or exhausted.
-            V gravity=-V.UnitY*(9.81f*body.mass);
-            V delta=targetSpeed-body.velocity;
-            float up=Min(lift,Max(0,body.mass*(9.81f+delta.Y*7.3f)));
-            V push=Limit(new V(delta.X,0,delta.Z)*body.mass*6.3f,drive);
-            Drive(ref body,gravity+V.UnitY*up+push,V.Zero,drag,dt);
-            body.Impulse(stroke*dt,-forward*body.radius*.55f);
-        }
         public static void Drop(ref V pos,ref V vel,V acceleration,float drag,float dt){
             // Closed-form linear drag and uniform acceleration.
             if(drag<.0001f){pos+=vel*dt+acceleration*(dt*dt*.5f);vel+=acceleration*dt;return;}
@@ -82,18 +72,90 @@ namespace Luma
             a.position+=a.velocity*(dt-t);b.position+=b.velocity*(dt-t);
             return contact;
         }
-        static void Wall(ref float pos,ref float vel,float extent){
-            if(Abs(pos)<=extent)return;
-            if(pos*vel>0)vel*=-.42f;
-            pos=Min(extent,Max(-extent,pos));
+        // Ground constraint. The contact patch supplies up to mu * m*g of
+        // lateral force. A planted push adds a short muscular impulse.
+        public const float RingRadius=1.94f;
+        public static void Plant(ref Body b,V target,float grip,V stroke,float dt){
+            b.velocity.Y=0;b.position.Y=0;
+            target.Y=0;stroke.Y=0;
+            var traction=Limit((target-b.velocity)*(b.mass*9.6f),grip*b.mass*9.81f);
+            Drive(ref b,traction+stroke,V.Zero,.42f,dt);
+            b.velocity=Limit(b.velocity,4.85f);
         }
-        public static void Contain(ref Body body){
-            Wall(ref body.position.X,ref body.velocity.X,1.59f);
-            Wall(ref body.position.Y,ref body.velocity.Y,.63f);
-            Wall(ref body.position.Z,ref body.velocity.Z,.86f);
+        public static void Rail(ref Body b){
+            float limit=RingRadius-b.radius;
+            float distance=b.position.Length();
+            if(distance<=limit)return;
+            V n=b.position/distance;
+            b.position=n*limit;
+            float outward=V.Dot(n,b.velocity);
+            if(outward>0){
+                b.velocity-=n*(1.17f*outward);
+                b.velocity*=.81f;
+            }
+        }
+        public static void Separate(ref Body a,ref Body b){
+            // Simultaneous wall and body constraints, including the corner case
+            // where one combatant is pinned between the other and the parapet.
+            for(int j=0;j<8;j++){
+                Rail(ref a);Rail(ref b);
+                V delta=b.position-a.position;
+                float d=delta.Length(),pen=a.radius+b.radius-d;
+                if(pen<=.0001f)return;
+                V n=d<.0001f?V.UnitX:delta/d;
+                float fraction=b.mass/(a.mass+b.mass);
+                a.position-=n*(pen*fraction);b.position+=n*(pen*(1-fraction));
+            }
+            Rail(ref a);Rail(ref b);
         }
     }
 
+    // One pair of paws supports weight while the opposite diagonal steps.
+    // Anchors are world positions, independent of the render frame rate.
+    public sealed class GroundPaws {
+        public readonly V[] toe=new V[4];
+        readonly V[] launch=new V[4];
+        int pair;
+        float phase,duration;
+        bool started;
+        public float Bob {get;private set;}
+        public int Steps {get;private set;}
+        public bool Swing(int i)=>duration>0 && ((i==0 || i==3)?0:1)==pair;
+        public static V Anchor(V center,V f,int i,float length,float width){
+            V right=V.Cross(V.UnitY,f);
+            return center+f*((i<2?.178f:-.178f)*length)+right*((i%2==0?-1:1)*.127f*width);
+        }
+        public void Tick(V p,V f,V vel,float length,float width,float dt){
+            float error=0;
+            for(int i=0;i<4;i++){
+                var home=Anchor(p,f,i,length,width);
+                if(!started)toe[i]=home;
+                error=Max(error,V.Distance(home,toe[i]));
+            }
+            started=true;
+            float speed=vel.Length();
+            if(duration<=0 && (speed>.16f || error>.088f)){
+                pair=1-pair;phase=0;
+                duration=Min(.158f,Max(.033f,.185f/(.7f+speed)));
+                for(int i=0;i<4;i++)launch[i]=toe[i];
+            }
+            if(duration<=0){Bob=0;return;}
+            // Shorten a stride under sudden recoil or a sharp turn.
+            duration=Min(duration,.182f/(.68f+speed));
+            if(error>.188f)duration=dt;
+            else if(error>.143f)duration=Min(duration,.036f);
+            phase=Min(1,phase+dt/duration);
+            float s=phase*phase*(3-2*phase);
+            Bob=4*phase*(1-phase);
+            for(int i=0;i<4;i++){
+                if(!Swing(i))continue;
+                V home=Anchor(p,f,i,length,width);
+                V plant=home+CurrentPhysics.Limit(vel*duration*.41f,.085f);
+                toe[i]=V.Lerp(launch[i],plant,s)+V.UnitY*(Bob*(.044f+Min(.052f,speed*.014f)));
+            }
+            if(phase>=1){duration=0;Steps++;}
+        }
+    }
     // A skill combines a finite impulse, hit channel, steering and an on-hit tone.
     // Numbers are body-relative, so adding a variant needs no timeline clip.
     public enum Channel { Body, Ball, Arc, Line }

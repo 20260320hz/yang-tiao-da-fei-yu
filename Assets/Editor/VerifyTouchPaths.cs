@@ -148,9 +148,26 @@ public static class VerifyTouchPaths
         Require(c.Step==FirstLight.Chapter.Fight && ring.Find("Health0").localPosition.z<1.2f &&
             ring.Find("Health1").localPosition.z<1.2f && ring.Find("Title").localPosition.z<1.2f,
             "Fight readout needs to stay in front of swimmers");
+        for(int frame=0;frame<80;frame++){
+            Wait(.025f);
+            var court=ring.Find("Forum");
+            Require(court.gameObject.activeInHierarchy && !ring.Find("Dais").gameObject.activeSelf,"Arena floor");
+            for(int i=0;i<2;i++){
+                var runner=court.Find("Runner"+i);
+                int grounded=0;
+                for(int j=0;j<4;j++){
+                    var leg=runner.Find("Leg"+j);
+                    var toe=leg.Find("Paw");
+                    float y=toe.localPosition.y;
+                    if(y<.0001f)grounded++;
+                    Require(y>=0 && y<=.1f && leg.Find("Shin").localScale.y<.285f,"Paw clearance");
+                }
+                Require(grounded>=2,"Weight bearing");
+            }
+        }
         Wait(35);Require(c.Step==FirstLight.Chapter.Result,"Battle");
         Pick(0,FirstLight.Chapter.Hub);
-        Debug.Log("[TouchCheck] PASS: seated/standing egg height, shell, tap, held contact, edge, dwell, cards, tutorial, morph, tuning, six courses, save/resume, sparring and ladder");
+        Debug.Log("[TouchCheck] PASS: seated/standing egg height, shell, tap, held contact, edge, dwell, cards, tutorial, morph, tuning, six courses, save/resume, sparring, ladder and foot contact");
     }
     public static void Check(){
         string path="Assets/Scenes/FirstLight.unity";
