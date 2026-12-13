@@ -9,16 +9,17 @@ using V=UnityEngine.Vector3;
 
 namespace Luma
 {
-    public sealed class FirstLight:MonoBehaviour
+    public sealed partial class FirstLight:MonoBehaviour
     {
         public AudioClip wake;
         Transform beast,wingL,wingR,tail,eyes,left,right,gate,eye,fault,beam,shield,shock,seed,words,nova;
         Transform[] stars,jellies;
+        Transform keeper,scarfA,scarfB;
         AudioSource source;
         Material sky;
         Color skyTint = Color.white;
         void OnDestroy(){ if(sky)Destroy(sky); }
-        float start,ready,answered=-99,eyeY=1.52f;
+        float start,answered=-99,eyeY=1.52f;
         int caption=-2;
         bool begun;
         public bool preview;
@@ -31,6 +32,8 @@ namespace Luma
         }
         public void Bind()
         {
+            keeper=F("Keeper");scarfA=F("Keeper/Scarf0");scarfB=F("Keeper/Scarf1");
+            BindVoyage();
             beast=F("Aster");wingL=F("Aster/WingL");wingR=F("Aster/WingR");eyes=F("Aster/Gaze");
             tail=F("Aster/Train");left=F("Aster/RibbonL");right=F("Aster/RibbonR");
             nova=F("Nova");gate=F("Rift");eye=F("Rift/Eye");fault=F("Rift/Fault");
@@ -44,7 +47,7 @@ namespace Luma
             sky=dome.material;
             Seek(0);
         }
-        void OnEnable(){EnhancedTouchSupport.Enable();ready=Time.time;}
+        void OnEnable(){EnhancedTouchSupport.Enable();}
         void OnDisable()=>EnhancedTouchSupport.Disable();
         void StartStory()
         {
@@ -52,11 +55,12 @@ namespace Luma
             source.Stop();source.Play();
             Debug.Log("[FirstLight] Begin 360 / "+eyeY);
         }
+        public const float TutorialAt=15f;
+        float touched=-99;
         void Update()
         {
             if(preview)return;
             if(!begun){
-                if(Time.time-ready<2f)return;
 #if UNITY_ANDROID && !UNITY_EDITOR
                 var pose=new Pose(V.zero,Quaternion.identity);
                 SpatialAdapterRuntime.GetHMDPose(ref pose);
@@ -67,27 +71,35 @@ namespace Luma
                 StartStory();
             }
             float t=Time.time-start;
-            if(t>26.5f && Pressed()){
-                if(answered<0){
-                    answered=t;source.PlayOneShot(wake);
-                    Debug.Log("[FirstLight] Heart responded");
-                }else if(t-answered>3){StartStory();t=0;}
+            if(t>=TutorialAt && t-touched>.35f && (answered<0 || t-answered>1.45f)){
+                int choice=Pressed();
+                if(choice>=0)Choose(choice,t);
             }
             Seek(t);
         }
-        bool Pressed()
+        int Pick(Transform target){
+            if(answered<0)return target.IsChildOf(seed)?0:-1;
+            if(target.IsChildOf(options[0]))return 0;
+            if(target.IsChildOf(options[1]))return 1;
+            return -1;
+        }
+        int Pressed()
         {
             foreach(var touch in Touch.activeTouches){
                 var s=SpatialInputSupport.GetInputState(touch);
-                if(s.phase==Phase.Began && s.targetObject && s.targetObject.transform.IsChildOf(seed))return true;
+                if(s.phase==Phase.Began && s.targetObject)return Pick(s.targetObject.transform);
             }
 #if UNITY_EDITOR
-            if(Keyboard.current!=null && Keyboard.current.spaceKey.wasPressedThisFrame)return true;
+            var kb=Keyboard.current;
+            if(kb!=null){
+                if(kb.spaceKey.wasPressedThisFrame || kb.digit1Key.wasPressedThisFrame)return 0;
+                if(kb.digit2Key.wasPressedThisFrame)return 1;
+            }
             if(Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame &&
                 Physics.Raycast(Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue()),out var hit))
-                return hit.transform.IsChildOf(seed);
+                return Pick(hit.transform);
 #endif
-            return false;
+            return -1;
         }
         static float E(float t,float a,float b)=>SmoothStep(0,1,(t-a)/(b-a));
         static float Bell(float t,float a,float b)=>Sin(PI*Clamp01((t-a)/(b-a)));
@@ -109,17 +121,33 @@ namespace Luma
                 words.localScale=V.one*(.425f+.12f*opacity);
             }
         }
-        public void Seek(float t)
+        public void Seek(float elapsed)
         {
             float y=eyeY;
-            int id=-1;float rise=1;
-            if(t<3){id=0;rise=E(t,0,1);}
-            else if(t>4.2f && t<7.7f)id=1;
-            else if(t>9.6f && t<12.3f)id=2;
-            else if(t>17.75f && t<20.2f)id=3;
-            else if(t>21.1f && t<26.5f)id=4;
-            else if(t>=26.5f)id=answered<0?5:t-answered<3?6:7;
-            Say(id,rise);
+            // One pass through the breach. No second approach or camera motion.
+            float t=elapsed<6.1f ? elapsed*.98f :
+                elapsed<9.21f ? Lerp(5.978f,14.55f,(elapsed-6.1f)/3.11f) :
+                elapsed<10.42f ? Lerp(14.55f,17.8f,(elapsed-9.21f)/1.21f) :
+                20.58f+(elapsed-10.42f)*3.31f;
+            if(elapsed>=12.2f)t=26.4718f+elapsed-12.2f;
+            Scale(keeper,.96f*(1-E(elapsed,2.25f,3.15f)));
+            keeper.localPosition=new V(.63f,y-1.34f,2.32f);
+            scarfA.localRotation=Quaternion.Euler(0,0,-9+7*Sin(elapsed*4));
+            scarfB.localRotation=Quaternion.Euler(0,0,-12+10*Sin(elapsed*4+1.5f));
+            bool logo=elapsed>=11.62f && elapsed<14.92f;
+            int id=logo ? 0 : elapsed<TutorialAt ? -1 : answered<0 ? (touched<0?4:5) : elapsed-answered<1.45f?6:-1;
+            Say(id,1);
+            if(logo){
+                words.localPosition=new V(0,y,1.65f);
+                words.localRotation=Quaternion.identity;
+                words.localScale=V.one*(.89f+.09f*E(elapsed,11.62f,13.9f))*
+                    E(elapsed,11.62f,11.89f)*(1-E(elapsed,14.64f,14.92f));
+            }
+            if(answered>=0 && elapsed-answered>=.48f){
+                Scale(seed,0);
+                Voyage(elapsed);
+                return;
+            }
             for(int i=0;i<jellies.Length;i++){
                 float a=1.12f+i*.72f+t*.037f;
                 Transform jelly=jellies[i];
@@ -133,12 +161,13 @@ namespace Luma
             float ex=turn-ret;
             // Shift the lighting at the breach. Never drive the headset pose.
             var tint=Color.Lerp(Color.white,new Color(1,.12f,.28f,1),E(t,7.35f,11.6f)*(1-E(t,16.16f,18.2f)));
+            tint=Color.Lerp(tint,new Color(.018f,.028f,.09f,1),E(elapsed,10.8f,11.64f)*(1-E(elapsed,14.75f,15.9f)));
             if(sky && skyTint!=tint){
                 skyTint=tint;
                 sky.SetColor("_BaseColor",tint);
             }
             float meet=E(t,3.42f,6.92f)*(1-E(t,7.65f,9.88f));
-            float farewell=E(t,17.31f,20.6f)*(1-E(t,21.45f,24.13f));
+            float farewell=0;
             float sway=Sin(t*1.52f);
             float x=Lerp(-5.31f,.23f,near)-1.32f*ex-.44f*Bell(t,7.35f,11.78f)-.23f*hit;
             x-=.24f*meet+.52f*farewell;
@@ -174,12 +203,12 @@ namespace Luma
             float wave=t<15.35f?t-14.48f:t-15.35f;
             Scale(shock,wave>0 && wave<1.2f?wave*7:0);
             shock.localPosition=new V(.16f,1.93f,4.75f-.9f*wave);
-            float birth=E(t,23.07f,26.3f);
+            float birth=E(elapsed,14.78f,15.02f);
             float beat=Pow(Max(0,Sin((t-25)*3.49f)),12);
-            float response=answered<0?0:Bell(t,answered,answered+2.9f);
+            float response=Bell(elapsed,touched,touched+.62f);
             seed.localPosition=new V(0,y-.032f+.035f*Sin(t*2),Lerp(3.2f,1.19f,birth)-.1f*response);
             seed.localRotation=Quaternion.Euler(0,17*Sin(1.65f*t),Sin(t)*6);
-            Scale(seed,birth*(1.17f+.1f*beat+.22f*response));
+            Scale(seed,birth*(1.17f+.1f*beat+.22f*response)*(1-E(elapsed,answered+.18f,answered+.48f)*(answered<0?0:1)));
             for(int i=0;i<stars.Length;i++){
                 float k=i*.618034f, a=k*PI*2;
                 float f=Repeat(k,1),speed=.45f+f;

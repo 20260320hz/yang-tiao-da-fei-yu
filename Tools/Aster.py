@@ -169,11 +169,12 @@ for j in range(3):
     arc(lambda t:xyz(.2*cos(t*2*pi+j)*cos(1.11*j),.2*sin(t*2*pi+j),.2*cos(t*2*pi+j)*sin(1.11*j)),.0019,gold,.82,.73,55,4)
 ball([0,0,-.131],[.028,.065,.016],gold,.5,.7,8)
 ball([0,0,-.143],[.019,.043,.01],cyan,1.65,0,8)
-def export():
+def export(mesh="Aster.meshbin",texture="Opal.png",names=None):
     x=y=row=0;img=np.zeros((512,1024,3))
-    with open(root/'Tools/Aster.meshbin','wb') as f:
-        f.write(struct.pack('<i',len(groups)))
-        for g in groups:
+    if names is None:names=list(groups)
+    with open(root/'Tools'/mesh,'wb') as f:
+        f.write(struct.pack('<i',len(names)))
+        for g in names:
             d,i=collect(g)
             if not np.isfinite(d).all(): raise ValueError(g)
             print(g,len(d),len(i)//3)
@@ -194,5 +195,5 @@ def export():
             f.write(struct.pack('<B',len(g))+g.encode()+struct.pack('<ii',len(d),len(i)))
             f.write(np.c_[d[:,:6],uv].astype('<f').tobytes());f.write(i.tobytes())
         print('used',y+row)
-        Image.fromarray(np.round(img[::-1]*255).astype('uint8')).save(out/'Opal.png')
+        Image.fromarray(np.round(img[::-1]*255).astype('uint8')).save(out/texture)
 if __name__=='__main__':export()

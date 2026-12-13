@@ -1,0 +1,64 @@
+"""Crest: render the 15s review film and game identity from source."""
+import sys, subprocess, io
+from pathlib import Path
+import numpy as np
+import resvg_py
+from PIL import Image,ImageDraw,ImageFont
+base=Path(__file__).resolve().parents[1]
+out=base/'Logs/Crest'
+out.mkdir(exist_ok=True,parents=True)
+mark=base/'Tools/Afterimage/LumaReef.svg'
+def vector(width):
+    return resvg_py.svg_to_bytes(svg_path=str(mark),width=width)
+def atlas():
+    # An 8:1 strip on an existing world-space mesh. Rows 0-3 are one continuous logo.
+    img=Image.new("RGBA",(2048,2048))
+    logo=Image.open(io.BytesIO(vector(1760)))
+    img.paste(logo,((2048-logo.width)//2,(1024-logo.height)//2))
+    d=ImageDraw.Draw(img)
+    for j,text in enumerate(["看向光卵，捏合一次","再捏一次，回应它","它记住你了","看向它，捏合召回"]):
+        y=1152+256*j
+        font=ImageFont.truetype("C:/Windows/Fonts/msyhbd.ttc",79)
+        d.rounded_rectangle((441,y-88,1607,y+88),radius=88,fill=(5,11,30,216),outline='#88b3cd',width=3)
+        d.text((1024,y-4),text,font=font,anchor="mm",fill="#fff7d9")
+        for x in [537,1511]:d.polygon([(x-11,y),(x,y-23),(x+11,y),(x,y+23)],fill="#ffcb71")
+    img.save(base/'Assets/Reef/Whispers.png')
+    (out/'LumaReef.png').write_bytes(vector(2400))
+if __name__=='__main__':
+    atlas()
+    if 'keeper' in sys.argv:
+        from Thread import A
+        A.export('Keeper.meshbin','Keeper.png',['Keeper','Scarf0','Scarf1','Ledge'])
+    if 'film' not in sys.argv:sys.exit()
+    from Thread import makefilm,W,H
+    # No returns to any camera setup. Fractional frame numbers resample 3D transforms.
+    shots=[(0,38,53,76),(38,57,121,141),(57,89,141,162),(89,111,173,195),(111,146,244,278),
+           (146,182,278,306),(182,206,356,377),(206,221,377,389),(221,249,429,439),(249,266,450,463)]
+    markimg=Image.open(io.BytesIO(vector(1032)))
+    rng=np.random.default_rng(32)
+    stars=rng.uniform([0,0,0],[6.283,1,1],(360,3))
+    Y,X=np.mgrid[-1:1:H*1j,-1:1:W*1j]
+    glow=np.exp(-3.1*(X**2*1.63+Y**2))
+    bg=Image.fromarray((np.array([3,6,15])+glow[:,:,None]*[9,20,39]).astype('uint8'))
+    def shot(i):
+        for start,stop,x,y in shots:
+            if start<=i<stop:return makefilm(x+(i-start)*(y-x)/(stop-start))
+        im=bg.copy();d=ImageDraw.Draw(im)
+        u=min(1,(i-266)/26);v=(i-266)/94
+        for a,z,p in stars:
+            r=z**.46*(1-(1-u)**2)*1110+v*52
+            x=W*.5+np.cos(a)*r;y=H*.5+np.sin(a)*r*.63
+            length=(1-u)**3*85*z+1
+            br=(.4+p*.6)*(.6+.4*np.cos(a*6+6*v))*(1-.82*u)
+            d.line((x,y,x+np.cos(a)*length,y+np.sin(a)*length*.63),fill=tuple(int(b*br) for b in [252,214,148]),width=1+int(p*2))
+        if i>=279:
+            full=im.copy()
+            full.paste(markimg,((W-markimg.width)//2,(H-markimg.height)//2),markimg)
+            im=Image.blend(im,full,min(1,(i-279)/12))
+        if i>352:im=Image.blend(im,Image.new("RGB",(W,H),(4,9,18)),(i-352)/8)
+        return im
+    proc=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','24','-i','-','-i',str(base/'Assets/Reef/TideScore.wav'),'-c:v','libx264','-crf','15','-preset','fast','-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-movflags','+faststart',str(out/'Crest.mp4')],stdin=subprocess.PIPE)
+    for i in range(360):
+        proc.stdin.write(shot(i).tobytes())
+    proc.stdin.close()
+    sys.exit(proc.wait())

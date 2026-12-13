@@ -36,14 +36,18 @@ namespace Luma
         // Read baked vertex samples through regular UVs for the Spatial Adapter.
         static void Guardian(Transform root)
         {
-            var fish=Node(root,"Aster");
+            ImportCast(root,"Aster","Opal");
+        }
+        static void ImportCast(Transform root,string actor,string palette)
+        {
+            var fish=Node(root,actor);
             var seed=root.Find("Seed");
-            var opal=Mat("Opal");
-            var texture=(TextureImporter)AssetImporter.GetAtPath("Assets/Reef/Opal.png");
+            var opal=Mat(palette);
+            var texture=(TextureImporter)AssetImporter.GetAtPath("Assets/Reef/"+palette+".png");
             texture.mipmapEnabled=false;
             texture.filterMode=FilterMode.Bilinear;
             texture.SaveAndReimport();
-            using var input=new BinaryReader(File.OpenRead("Tools/Aster.meshbin"));
+            using var input=new BinaryReader(File.OpenRead("Tools/"+actor+".meshbin"));
             int count=input.ReadInt32();
             for(int i=0;i<count;i++){
                 string name=input.ReadString();
@@ -64,10 +68,10 @@ namespace Luma
                     uv[j]=new Vector2(input.ReadSingle(),input.ReadSingle());
                 }
                 for(int j=0;j<nt;j++)indices[j]=input.ReadInt32();
-                string path=Dir+"Aster"+name+".asset";
+                string path=Dir+actor+name+".asset";
                 var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(path);
                 if(!mesh){mesh=new Mesh();AssetDatabase.CreateAsset(mesh,path);}else mesh.Clear();
-                mesh.name="Aster"+name;
+                mesh.name=actor+name;
                 mesh.vertices=vertices;mesh.normals=normals;mesh.uv=uv;mesh.triangles=indices;
                 mesh.RecalculateBounds();EditorUtility.SetDirty(mesh);
                 var obj=Node(name=="Pearl"?seed:fish,name,pivot).gameObject;
@@ -147,6 +151,48 @@ namespace Luma
                 mote.Bake(debris,"Ash"+i,"Ember");
             }
         }
+        // Can also upgrade the existing FirstLight scene without rebuilding the environment.
+        public static void InstallCrest()
+        {
+            var scene=SceneManager.GetActiveScene();
+            if(EditorApplication.isPlaying || scene.isDirty || scene.path!="Assets/Scenes/FirstLight.unity")
+                throw new System.Exception("Save FirstLight and exit Play first");
+            var story=Object.FindFirstObjectByType<FirstLight>();
+            Crest(story.transform);
+            story.Bind();story.Seek(0);
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.MarkSceneDirty(scene);
+        }
+        static void Crest(Transform root)
+        {
+            if(!root.Find("Keeper"))ImportCast(root,"Keeper","Keeper");
+            var hero=root.Find("Keeper");
+            foreach(string scarf in new[]{"Scarf0","Scarf1"})
+                hero.Find(scarf).localPosition=new V(-.054f,1.51f,-.047f);
+            screen=Mat("Whispers");
+            Transparent(screen);
+            cache=new Dictionary<string,Mesh>();
+            var row=root.Find("Dialogue/Line0");
+            var stamp=new Shape();
+            stamp.Surface(1,1,0,(u,v)=>new V((u-.5f)*1.52f,(.5f-v)*.76f,0),
+                (u,v)=>new Vector2(u,1-v*.5f));
+            var temp=stamp.Bake(null,"Logo","Line0",screen);
+            row.GetComponent<MeshFilter>().sharedMesh=temp.GetComponent<MeshFilter>().sharedMesh;
+            Object.DestroyImmediate(temp.gameObject);
+            MakeVoyage(root);
+        }
+        static void Transparent(Material m)
+        {
+            m.SetFloat("_Surface",1);
+            m.SetFloat("_Blend",0);
+            m.SetFloat("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite",0);
+            m.SetOverrideTag("RenderType","Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue=3000;
+            EditorUtility.SetDirty(m);
+        }
         public static void MakePrelude()
         {
             var active=SceneManager.GetActiveScene();
@@ -186,6 +232,7 @@ namespace Luma
             Undo.RecordObject(spatial.gameObject,"Name Stage");spatial.name="Spatial Camera For Stage Space";
             spatial.transform.root.name="[Building Block] Stage";
             EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(path,true)};
+            Crest(stage);
             story.Bind();story.Seek(0);
             AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(scene);
         }

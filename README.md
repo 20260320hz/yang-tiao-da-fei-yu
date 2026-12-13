@@ -1,12 +1,12 @@
 # LumaReef · 余光海
 
-**先看 28 秒无对白样片《回声》**。在主文档库打开 `artifacts/step-7/Thread.mp4`。主角视角与节奏待审。当前头显安装包仍保留旧序章的单次捏合和重播。
-
-当前头显体验是独立序章《第一次心跳》。在星海里等守护兽游近，看到胚胎后看向它，轻捏一下。等出现重看提示，再捏一次。这个版本到此结束。
+**先玩一轮。** 15 秒开场含游戏标志，结束后直接进入教程。捏合光卵两次，再从每轮两个样本中选一个，连续培养三轮。伙伴会长出不同的翼、躯干和尾羽。选对手后观看自动对战。结算时左边继续培养，右边原对手再战。第九轮后左边可唤醒新卵。连胜和最佳快照留在本机，当前伙伴退出后不会续养。
 
 ## 在电脑上看
 
-用 Unity Hub 添加本目录，打开 Unity 6000.3.30f1，等待包解析完成。打开 `Assets/Scenes/FirstLight.unity`，点击播放，点一下 Game 视图让它获得键盘焦点。约 29 秒后按空格或单击胚胎，3 秒后可以重播。场景使用 PICO Spatial Adapter 的 Unconstrained 空间相机，剧情不会主动移动视点。
+Unity Hub 打开本工程，用 Unity 6000.3.30f1 播放 `Assets/Scenes/FirstLight.unity`。点一下 Game 视图获得焦点。光卵出现后按两次空格，间隔至少 0.35 秒。选项出现时用 1 或 2，也可用鼠标点选。PICO Spatial Adapter 使用 Unconstrained 全空间模式，头部朝向由玩家控制。
+
+主文档库打开 `artifacts/step-7/Passage.mp4` 看实际 Unity 场景的一轮脚本演示。单看电影剪辑选 `Crest.mp4`，这个版本有独立镜头和人物插画。两版有相同配乐、主角、守护兽和 Logo。头显保留实时立体空间和自由转头。
 
 ## 打包和复测
 
@@ -26,15 +26,29 @@ pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Bui
 
 应用名 LumaReef，包名 `com.reefworkshop.lumareef`。头显安装将更新同包名应用并切换到独占空间，先确认设备和时机。进入系统菜单后若画面停住，回到应用再试。开发包的性能不代表发布版。
 
-## 文件位置
+## 游戏源码和复现
 
-- `Assets/Reef/FirstLight.cs` 控制时间轴、手势、音效和循环。开头 2 秒用于定位，时间轴第 26.5 秒开始接受输入。
-- `Assets/Editor/FirstLightMaker.cs` 和 `ReefMaker.cs` 生成三维模型与场景。模型与素材已提交，可直接运行。重新生成会覆盖 FirstLight 与同名美术文件，先保护手工改动。
-- `Tools/Overture.py`、`Horizon.py` 和 `Bake.py` 生成配乐、字幕、星空和基础资源。需要 Python、NumPy、SciPy、Pillow、Windows 微软雅黑。修改字幕或底乐后运行 Overture、CutScore 并刷新资源。重建时从已保存的 Reef 或 FirstLight 场景调用 `Luma.ReefMaker.MakePrelude()`，核对后保存新场景。
-- `Tools/PreviewPrelude.ps1` 在 FirstLight 播放时运行，用 FFmpeg 输出 `Logs/FirstLight.mp4`。会覆盖上次导出，固定正面视角，第 27.7 秒模拟回应。完成后退出播放。
-- `Reef.unity` 是早期窗口实验，仅保留用作场景生成起点。原实验中的手动干预不再是玩法方向。花朵场景仅用作模板。仅 FirstLight 进入构建列表。
+- `Assets/Reef/FirstLight.cs` 处理开场和输入，`Passage.cs` 控制孵化、培育、挑战和结算，`Genome.cs` 管基因及 32 字节快照，`TideDuel.cs` 生成独立于帧率的命中事件。对战中的空间移动是演出，命中由速度、护甲和脉冲计算。预设与离线快照均在本地结算，未接线上服务。
+- 最高连胜刷新时写入应用数据目录 `best.pt`。要让另一份存档挑战它，复制为对方应用数据目录的 `challenger.pt`，重新开始，选择“外来回声”。同版本须通过校验和及属性检查。普通的游戏测试不需要这个文件。
+- `Assets/Editor/FirstLightMaker.cs` 与 `VoyageMaker.cs` 烘焙全空间模型、材质与文字。初次运行无需再生成。修改后确保 FirstLight 已保存，退出播放，由 Unity CLI 调用 `Luma.ReefMaker.InstallCrest()`，检查后保存。仅在需要彻底重建时调用 `MakePrelude()`，它会用旧模板覆盖场景。旧的 Reef 窗口实验只作为模板，构建只启用 FirstLight。
+- 在工程根目录用 PowerShell 7 执行 `pwsh -NoProfile -File Tools/VerifyTides.ps1`，验证 300 组快照、损坏数据拒绝和对战重放。该测试仅读取规则代码。
+- 播放时先不要碰卵，另开 PowerShell 7，运行 `pwsh -NoProfile -File Tools/PreviewPrelude.ps1`。它逐帧调用游戏逻辑与相机，在 `Logs/Prologue/` 生成过程帧和事件清单，按事件重混声音，最终输出 `Logs/Passage.mp4`。随机培育会影响时长。结束后退出播放。此预览不写最佳纪录，不验证手势。
 
-## 28 秒样片《回声》
+## 15 秒开场与画面生成
+
+Windows，Python 3.12、FFmpeg、中文字体 STZHONGS.TTF 和微软雅黑。以下命令仅用于更新素材，会覆盖对应的生成文件。
+
+```powershell
+python -m pip install --target Logs/FilmTools moderngl numpy scipy pillow resvg-py
+$env:PYTHONPATH='Logs/FilmTools'
+python Tools/CrestScore.py
+python Tools/Crest.py keeper film
+python Tools/LabType.py
+```
+
+电影输出在 `Logs/Crest/Crest.mp4`。矢量标志在 `Tools/Afterimage/LumaReef.svg`，透明 PNG 在 `Logs/Crest/LumaReef.png`。旧版 Overture 或 CutScore 会改写现用贴图或底乐，复现历史版本请使用独立工作副本。
+
+## 历史 28 秒样片《回声》
 
 2026-12-13。先看 9 秒处的手，再看 15 秒处伸手和正面的反打。用同一个红线手环和两次敲击串联闪回。全片无对白，有独立配乐和音效。主文档库的 Step 7 记录分镜和验收重点。
 
@@ -86,4 +100,4 @@ ffmpeg -y -i Logs/Cut.mp4 -i Logs/Cut.wav -c:v copy -c:a aac -b:a 256k -movflags
 
 `Logs/Aster.mp4` 是 33 秒带字幕的电影预览，`Logs/Orbit.mp4` 是 10 秒无声模型展示。`Tools/PreviewPrelude.ps1` 是查看 Unity 机内视角的独立工具。
 
-后续只规划全空间实验室和天梯 1v1 自动战斗，等序章验收。状态、预算、验收记录和待办见主文档库 `docs/step-7-mr-companion.md`。
+已接入实验室和本机 1v1 自动战斗，线上天梯待验证。状态、预算、验收记录和待办见主文档库 `docs/step-7-mr-companion.md`。
