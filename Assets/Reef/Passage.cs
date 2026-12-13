@@ -85,7 +85,7 @@ namespace Luma
             case Chapter.Change:header=12+trait;break;
             case Chapter.Fight:
                 header=16;SetTrack(1);
-                duel=new TideDuel(friend,enemy);index=0;
+                duel?.Dispose();duel=new TideDuel(friend,enemy,rng.Next());index=0;
                 Show(nova,false);Show(shock,false);
                 break;
             case Chapter.Result:

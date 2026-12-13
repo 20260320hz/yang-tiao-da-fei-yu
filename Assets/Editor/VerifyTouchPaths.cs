@@ -154,15 +154,16 @@ public static class VerifyTouchPaths
             Require(court.gameObject.activeInHierarchy && !ring.Find("Dais").gameObject.activeSelf,"Arena floor");
             for(int i=0;i<2;i++){
                 var runner=court.Find("Runner"+i);
+                float elevation=((TideDuel)type.GetField("duel",flags).GetValue(c)).units[i].pos.Y;
                 int grounded=0;
                 for(int j=0;j<4;j++){
                     var leg=runner.Find("Leg"+j);
                     var toe=leg.Find("Paw");
                     float y=toe.localPosition.y;
                     if(y<.0001f)grounded++;
-                    Require(y>=0 && y<=.1f && leg.Find("Shin").localScale.y<.285f,"Paw clearance");
+                    Require(y>=0 && y<=Mathf.Max(.1f,elevation+.05f) && leg.Find("Shin").localScale.y<.31f,"Paw clearance");
                 }
-                Require(grounded>=2,"Weight bearing");
+                Require(elevation>.012f?grounded==0:grounded>=2,"Weight bearing");
             }
         }
         Wait(35);Require(c.Step==FirstLight.Chapter.Result,"Battle");

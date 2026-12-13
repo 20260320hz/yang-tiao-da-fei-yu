@@ -34,32 +34,32 @@ namespace Luma
             float hurt=Clamp01(u.impact*4);
             float push=Clamp01(u.force*.018f);
             float brace=Max(guard,load);
-            float height=Chest+u.feet.Bob*.027f-.067f*brace-.026f*push-.035f*hurt;
+            float height=u.Height+u.feet.Bob*.027f-.067f*brace-.026f*push-.035f*hurt;
             var p=floor+V.up*height;
             var rot=yaw*Quaternion.Euler(9*brace-12*hurt+6*push,0,-lean*4);
             // Collapse towards the planted feet on defeat.
             rig.localScale=new V(1,fade,1);
             var coat=rig.GetChild(0);
             coat.localPosition=p;coat.localRotation=rot;
-            coat.localScale=new V(u.Width,1+g.shell*.0013f,u.Length);
+            coat.localScale=new V(u.Width,1+g.shell*.0013f+.11f*u.Build,u.Length);
             var face=rig.GetChild(1);
             face.localPosition=p+rot*new V(0,.112f+.008f*Sin(t*4),.245f*u.Length);
             face.localRotation=yaw*Quaternion.Euler(guard*15+load*7-hurt*17,0,-lean*3);
-            face.localScale=V.one*(.93f+g.width*.00055f);
+            face.localScale=V.one*u.HeadScale;
             var eyes=rig.GetChild(2);
             eyes.localPosition=face.localPosition;eyes.localRotation=face.localRotation;
             eyes.localScale=V.Scale(face.localScale,new V(1,.67f+g.eye*.0027f,1));
             var plume=rig.GetChild(3);
             plume.localPosition=p-rot*V.forward*(.222f*u.Length);
             plume.localRotation=rot*Quaternion.Euler(g.Bend*13+11*Sin(t*4),Sin(t*4.3f)*19+lean*12,0);
-            plume.localScale=new V(u.Width,.8f+g.fin*.0016f,.68f+g.tail*.0024f);
+            plume.localScale=new V(u.Width,.8f+g.fin*.0016f,.68f+g.tail*.0024f-.2f*u.Build);
             var shade=rig.GetChild(4);
-            shade.localPosition=floor+V.up*.004f;shade.localRotation=yaw;
+            shade.localPosition=new V(floor.x,.004f,floor.z);shade.localRotation=yaw;
             shade.localScale=new V(.348f*u.Width,1,.586f*u.Length);
             var dust=rig.GetChild(5);
             if(footCount[i]!=u.feet.Steps){
                 footCount[i]=u.feet.Steps;
-                if(u.vel.LengthSquared()>3.5f || hurt>.1f || push>.2f){
+                if(u.grounded && (u.vel.LengthSquared()>3.5f || hurt>.1f || push>.2f)){
                     stamped[i]=t;
                     dust.localPosition=floor-f*.1f;
                 }
@@ -75,7 +75,8 @@ namespace Luma
                 // Two equal length links. Front and rear knees bend opposite ways.
                 V axis=(ankle-hip).normalized;
                 V bend=V.ProjectOnPlane(f*(j<2?-1:1)+right*(j%2==0?-.24f:.24f),axis).normalized;
-                float offset=Sqrt(Max(.0004f,.188f*.188f-.25f*(ankle-hip).sqrMagnitude));
+                float link=.188f-.023f*u.Build;
+                float offset=Sqrt(Max(.0004f,link*link-.25f*(ankle-hip).sqrMagnitude));
                 V knee=(hip+ankle)*.5f+bend*offset;
                 Bone(limb.GetChild(0),hip,knee);
                 Bone(limb.GetChild(1),knee,ankle);
@@ -83,7 +84,7 @@ namespace Luma
                 limb.GetChild(2).localRotation=yaw;
                 var print=limb.GetChild(3);
                 print.localPosition=new V(foot.x,.006f,foot.z);
-                print.localScale=new V(.124f,1,.153f)*(1-3.6f*foot.y);
+                print.localScale=new V(.124f,1,.153f)*Clamp01(1-5f*foot.y);
                 print.localRotation=yaw;
             }
         }
