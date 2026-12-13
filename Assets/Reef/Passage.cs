@@ -28,7 +28,7 @@ namespace Luma
         const string Record="crest.record";
         void BindVoyage()
         {
-            world=F("Voyage");BindResonance();BindForum();BindCourse();options[2]=world.Find("Option2");profile=world.Find("Profile");gauges=world.Find("Traits");
+            world=F("Voyage");BindResonance();BindForum();BindDispatch();BindCourse();options[2]=world.Find("Option2");profile=world.Find("Profile");gauges=world.Find("Traits");
             title=world.Find("Title");dais=world.Find("Dais");rival=world.Find("Rival");
             finA=rival.Find("WingL");finB=rival.Find("WingR");
             lab=world.Find("Atrium");
@@ -113,6 +113,10 @@ namespace Luma
             default: header=LabScreen(next,t);break;
             }
             bool fight=next==Chapter.Fight;
+            if(!fight){
+                Show(portraits[0],false);Show(portraits[1],false);
+                if(next!=Chapter.Result)Row(dispatch,-1,ref dispatchId);
+            }
             Label(title,header);
             Label(profile,friend.Pattern==6?27:20+friend.Pattern);
             Show(records,ladder && (next==Chapter.Match || next==Chapter.Result));
@@ -252,6 +256,7 @@ namespace Luma
                 Scale(shock,age>0 && age<.39f?age*1.73f:0);
                 shock.localPosition=nova.localPosition=Place(hit.point);
             }
+            ReadDispatch();
             if(duel.Finished && dt-duel.EndTime>1.05f)State(Chapter.Result,t);
         }
         void Voyage(float t){

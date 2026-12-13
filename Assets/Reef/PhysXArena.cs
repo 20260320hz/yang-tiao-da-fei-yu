@@ -9,14 +9,14 @@ using Unit=Luma.TideDuel.Swimmer;
 namespace Luma
 {
     // A local Unity PhysicsScene keeps the XR rig, lab and other duels out of this simulation.
-    public sealed class PhysXArena : IDisposable
+    public sealed partial class PhysXArena : IDisposable
     {
         const int Terrain=27, Rail=28, Pet=29;
         const float Chest=.343f;
         readonly Scene scene;
         readonly PhysicsScene world;
         readonly Rigidbody[] bodies=new Rigidbody[2], shots=new Rigidbody[2];
-        readonly Collider[] overlap=new Collider[8];
+        readonly Collider[] overlap=new Collider[24];
         readonly PhysicsMaterial surface;
         bool disposed;
         public float Impulse {get;private set;}
@@ -44,27 +44,28 @@ namespace Luma
                 var u=units[i];
                 var go=Node("Pet",Pet+i);
                 go.transform.SetPositionAndRotation(ToUnity(u.pos),Quaternion.LookRotation(ToUnity(u.face)));
-                // Footprint, barrel, shoulders and head. All share one mass and one velocity.
-                var basePad=Shape<CapsuleCollider>(go);
-                basePad.direction=2;basePad.radius=.116f*u.Width;
-                basePad.height=.455f*u.Length;
-                basePad.center=U.up*basePad.radius;
+                // The keel catches an exhausted or toppled body. Feet carry a standing body.
+                var keel=Shape<CapsuleCollider>(go);
+                keel.direction=2;keel.radius=.103f*u.Width;
+                keel.height=.425f*u.Length;
+                keel.center=U.up*(keel.radius+.046f);
                 var barrel=Shape<CapsuleCollider>(go);
                 barrel.direction=2;barrel.radius=.149f*u.Width;
                 barrel.height=.567f*u.Length;barrel.center=new U(0,u.Height,-.03f);
                 var shoulders=Shape<BoxCollider>(go);
-                shoulders.center=new U(0,.264f,.12f*u.Length);
-                shoulders.size=new U(.355f*u.Width,.45f,.19f);
-                var head=Shape<CapsuleCollider>(go);
-                head.center=new U(0,.305f,.245f*u.Length);head.radius=.151f*u.HeadScale;head.height=.55f;
+                shoulders.center=new U(0,u.Height-.032f,.12f*u.Length);
+                shoulders.size=new U(.355f*u.Width,.276f,.19f);
                 var rb=bodies[i]=go.AddComponent<Rigidbody>();
                 rb.mass=u.Mass;
-                // Compound shapes can tilt the principal axes. Lock pitch and roll in the creature's frame.
+                rb.centerOfMass=U.up*(u.Height*.54f);
                 rb.inertiaTensorRotation=Quaternion.identity;
-                rb.constraints=RigidbodyConstraints.FreezeRotationX|RigidbodyConstraints.FreezeRotationZ;
+                rb.inertiaTensor=U.one*(.058f*u.Mass);
+                rb.solverIterations=10;rb.solverVelocityIterations=3;
+                rb.excludeLayers=1<<(Pet+i);
                 rb.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
                 rb.maxLinearVelocity=5.6f;rb.maxAngularVelocity=11;rb.linearDamping=.31f;
                 rb.linearVelocity=ToUnity(u.vel);
+                Attach(i,u);
                 var shot=shots[i]=Node("Pulse",0).AddComponent<Rigidbody>();
                 shot.useGravity=false;shot.gameObject.SetActive(false);
             }
@@ -90,8 +91,8 @@ namespace Luma
             for(int h=0;h<headers.Length;h++){
                 var header=headers[h];
                 if(!header.body || !header.otherBody)continue;
-                if(!(header.body==bodies[0] && header.otherBody==bodies[1] ||
-                     header.body==bodies[1] && header.otherBody==bodies[0]))continue;
+                int side=header.body.gameObject.layer-Pet;
+                if((uint)side>1 || header.otherBody.gameObject.layer!=Pet+1-side)continue;
                 for(int j=0;j<header.pairCount;j++){
                     var pair=header.GetContactPair(j);
                     if(pair.contactCount==0 || pair.isCollisionExit)continue;
@@ -100,19 +101,14 @@ namespace Luma
                     var point=pair.GetContactPoint(0);
                     Impulse=impulse;
                     Contact=FromUnity(point.position-U.up*Chest);
-                    Normal=FromUnity(point.normal)*(header.body==bodies[0]?-1:1);
+                    Normal=FromUnity(point.normal)*(side==0?-1:1);
+                    contactParts[side]=links.TryGetValue(header.body as Rigidbody,out var x)?x.part:null;
+                    contactParts[1-side]=links.TryGetValue(header.otherBody as Rigidbody,out var y)?y.part:null;
                 }
             }
         }
         public void Steer(int i,Unit u,V desired,float grip,V stroke,float yaw){
-            var rb=bodies[i];
-            var v=rb.linearVelocity;v.y=0;
-            if(u.grounded){
-                var drive=U.ClampMagnitude((ToUnity(desired)-v)*10,grip*Physics.gravity.magnitude);
-                rb.AddForce(drive,ForceMode.Acceleration);
-                rb.AddForce(ToUnity(stroke),ForceMode.Force);
-            }
-            rb.angularVelocity=U.up*Mathf.MoveTowards(rb.angularVelocity.y,yaw,2.2f);
+            Drive(i,u,ToUnity(desired),grip,ToUnity(stroke),yaw);
         }
         public void Push(int i,V impulse)=>bodies[i].AddForce(ToUnity(impulse),ForceMode.Impulse);
         public void Advance(Unit[] units,float dt){
@@ -121,9 +117,8 @@ namespace Luma
             for(int i=0;i<2;i++){
                 var u=units[i];var rb=bodies[i];
                 u.pos=FromUnity(rb.position);u.vel=FromUnity(rb.linearVelocity);
-                u.face=FromUnity(rb.rotation*U.forward);
-                u.grounded=world.Raycast(rb.position+U.up*.12f,U.down,out _,.135f,1<<Terrain,QueryTriggerInteraction.Ignore)
-                    && rb.linearVelocity.y<.4f;
+                u.face=FromUnity(U.ProjectOnPlane(rb.rotation*U.forward,U.up).normalized);
+                Sense(u,i);
             }
         }
         // Unity integrates the projectile. Shape queries include initial overlaps (e.g. a stationary field).
@@ -143,8 +138,18 @@ namespace Luma
         public bool Reaches(int target,V start,V end,float radius){
             int mask=1<<(Pet+target);
             U delta=ToUnity(end-start);
-            return world.OverlapSphere(Mouth(start),radius,overlap,mask,QueryTriggerInteraction.Ignore)>0 ||
-                   (delta.sqrMagnitude>1e-9f && world.SphereCast(Mouth(start),radius,delta.normalized,out _,delta.magnitude,mask,QueryTriggerInteraction.Ignore));
+            Struck=null;
+            int n=world.OverlapSphere(Mouth(start),radius,overlap,mask,QueryTriggerInteraction.Ignore);
+            if(n>0){
+                int best=0;float min=float.MaxValue;
+                for(int j=0;j<n;j++){
+                    float d=(overlap[j].ClosestPoint(Mouth(start))-Mouth(start)).sqrMagnitude;
+                    if(d<min){min=d;best=j;}
+                }
+                Identify(overlap[best]);return true;
+            }
+            if(delta.sqrMagnitude<=1e-9f || !world.SphereCast(Mouth(start),radius,delta.normalized,out var hit,delta.magnitude,mask,QueryTriggerInteraction.Ignore))return false;
+            Identify(hit.collider);return true;
         }
         public void Dispose(){
             if(disposed)return;
@@ -153,12 +158,12 @@ namespace Luma
 #if UNITY_EDITOR
             if(!Application.isPlaying){
                 if(scene.IsValid())UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
-                UnityEngine.Object.DestroyImmediate(surface);
+                UnityEngine.Object.DestroyImmediate(surface);UnityEngine.Object.DestroyImmediate(tread);
                 return;
             }
 #endif
             if(scene.IsValid() && scene.isLoaded)SceneManager.UnloadSceneAsync(scene);
-            UnityEngine.Object.Destroy(surface);
+            UnityEngine.Object.Destroy(surface);UnityEngine.Object.Destroy(tread);
         }
     }
 }

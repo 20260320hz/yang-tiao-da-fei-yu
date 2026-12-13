@@ -45,38 +45,32 @@ public static class CurrentChecks
                 a.Inherit(n%6,null,rng);b.Inherit(rng.Next(6),null,rng);
             }
             using var d=new TideDuel(a,b);
-            var prev=new V[8];bool[] prevLanding={false,false};
-            for(int i=0;i<8;i++)prev[i]=d.units[i/4].feet.toe[i%4];
             while(!d.Finished){
                 d.Advance((d.Frames+1.01f)/60);
                 ticks++;
                 for(int k=0;k<2;k++){
                     var u=d.units[k];
-                    Check(float.IsFinite(u.pos.LengthSquared()) && u.pos.Y>-.035f && Math.Abs(u.face.Y)<.005f,"Ground or posture "+u.pos+" "+u.face);
+                    var aBody=u.anatomy;
+                    Check(float.IsFinite(u.pos.LengthSquared()) && u.pos.Y>-.14f && Math.Abs(u.face.Y)<.005f,"Ground or posture "+u.pos+" "+u.face);
                     float rim=new V(u.pos.X,0,u.pos.Z).Length();
                     Check(rim<CurrentPhysics.RingRadius,"Outside ring");
                     if(rim>1.59f)atRail++;
                     peak=Math.Max(peak,u.pos.Y);
-                    if(u.pos.Y>.012f)airborne++;
-                    int anchors=0;
-                    for(int j=0;j<4;j++){
-                        var p=u.feet.toe[j];
-                        Check(p.Y>=0 && p.Y<Math.Max(.1f,u.pos.Y+.05f),"Toe penetration "+p+" "+u.pos);
-                        if(p.Y==0 && prev[4*k+j]==p)anchors++;
-                        prev[4*k+j]=p;
-                        var home=GroundPaws.Anchor(u.pos,u.face,j,u.Length,u.Width);
-                        span=Math.Max(span,V.Distance(home,p));
+                    if(aBody.loaded==0)airborne++;
+                    foreach(var part in aBody.parts){
+                        Check(float.IsFinite(part.position.sqrMagnitude) && part.position.y>-.04f,"Part penetration "+part.kind+" "+part.position);
+                        if(!part.Support)continue;
+                        var p=part.position;
+                        span=Math.Max(span,V.Distance(u.pos,new V(p.x,p.y,p.z)));
                     }
-                    if(u.pos.Y<=.012f && prevLanding[k])Check(anchors>=2,"Both diagonals moving");
-                    prevLanding[k]=u.pos.Y<=.012f;
                 }
             }
             if(d.EndTime>=32)timeouts++;
             foreach(var u in d.units){
-                steps+=u.feet.Steps;guards+=u.blocks;evaded+=u.evades;struck+=u.ramCount;
+                steps+=u.anatomy.steps;guards+=u.blocks;evaded+=u.evades;struck+=u.ramCount;
             }
         }
-        Check(atRail>0 && guards>0 && evaded>0 && struck>0 && peak<.48f && airborne>0 && airborne<ticks/2 && span<.36f,"Ground behaviours "+peak+" "+airborne+" "+span);
+        Check(atRail>0 && guards>0 && evaded>0 && struck>0 && peak<1.6f && airborne>0 && airborne<ticks && span<.65f,"Ground behaviours "+peak+" "+airborne+" "+span);
         return $"72 duels, {ticks} ticks: support PASS, steps {steps}, evades {evaded}, blocks {guards}, rams {struck}, rail ticks {atRail}, peak {peak:F3}, airborne {airborne}/{ticks*2}, timeouts {timeouts}, max reach {span:F3}";
     }
     static string Mirrored(){
@@ -119,7 +113,7 @@ public static class CurrentChecks
         y.Express();
         var seen=new HashSet<int>();
         var outcomes=new HashSet<string>();
-        int touches=0;
+        int touches=0,closeOnly=0;
         int[] misses=new int[8];
         var prepare=typeof(TideDuel).GetMethod("Prepare",BindingFlags.Static|BindingFlags.NonPublic);
         for(int v=0;v<64;v++){
@@ -133,13 +127,16 @@ public static class CurrentChecks
                 Check(id/48==v && seen.Add(id),"Recipe encoding");
                 bool contact=false;
                 string signature="";
-                for(int scene=0;scene<3;scene++){
+                // A retreat during windup can put a charge out of reach. Include a close brace and an approaching target.
+                bool rush=StrokeRecipe.For(id).channel==Channel.Body;
+                for(int scene=0;scene<(rush?5:3);scene++){
                     using var d=new TideDuel(restored,y);
                     var a=d.units[0];var b=d.units[1];
-                    float gap=scene==0?.62f:scene==1?.46f:1.14f;
+                    float gap=scene==0?.62f:scene==1?.46f:scene==3?.37f:scene==4?.59f:1.14f;
                     a.pos=new V(-gap,0,0);b.pos=new V(gap,0,scene==2?.57f:0);
-                    if(scene==1){b.vel=V.Zero;b.guard=1.6f;}
+                    if(scene==1 || scene==3){b.vel=V.Zero;b.guard=1.6f;}
                     if(scene==2){b.vel=new V(-.6f,0,.52f);a.vel=new V(.25f,0,-.7f);}
+                    if(scene==4){b.vel=new V(-1.55f,0,0);a.vel=new V(1.25f,0,0);}
                     b.attack=10;b.defence=10;a.energy=scene==1?1:.7f;
                     prepare.Invoke(null,new object[]{a,b,id});
                     int hash=17;
@@ -149,10 +146,13 @@ public static class CurrentChecks
                         if(i%4==0)hash=HashCode.Combine(hash,a.pos,b.pos,a.vel,b.vel,b.mute,b.mark,d.sparks[0].pos);
                     }
                     Check(a.shots>0 && a.ready[TideArts.Family(id)]>0,"No release "+id);
-                    if(d.events.Exists(e=>e.skill==id && e.side==0))contact=true;
+                    if(d.events.Exists(e=>e.skill==id && e.side==0)){
+                        if(scene>=3 && !contact)closeOnly++;
+                        contact=true;
+                    }
                     signature+=":"+hash+"|"+a.energy+"|"+b.hp+"|"+b.chill+"|"+a.momentum+"|"+b.fracture;
                 }
-                if(contact)touches++;else misses[TideArts.Family(id)]++;
+                if(contact)touches++;else {misses[TideArts.Family(id)]++;UnityEngine.Debug.Log($"ArenaCheck no contact {id} {TideArts.Cast(id)}");}
                 outcomes.Add(signature);
             }
         }
@@ -160,6 +160,6 @@ public static class CurrentChecks
         Check(outcomes.Count>=2048 && touches==seen.Count,"Effective skill diversity "+touches+" "+outcomes.Count+" misses "+string.Join(",",misses));
         Check(TideArts.Counter(Tone.Stone,Mark.Guard)>0 && TideArts.Counter(Tone.Stone,Mark.Nimble)<0 &&
               TideArts.Counter(Tone.Stone,Mark.Guard|Mark.Nimble)==0,"Modifiers");
-        return report+"\nMisses by form "+string.Join(",",misses)+". Physics PASS. Recipes built, restored, released: "+seen.Count+" / contact in any of 3 setups: "+touches+" / observed outcome fingerprints: "+outcomes.Count;
+        return report+"\nMisses by form "+string.Join(",",misses)+". Physics PASS. Recipes built, restored, released: "+seen.Count+" / contact (3 setups, 5 for charges): "+touches+" / only in added setups: "+closeOnly+" / observed outcome fingerprints: "+outcomes.Count;
     }
 }

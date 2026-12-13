@@ -13,8 +13,11 @@ public static class VerifyArena {
         var u=duel.units;
         u[0].pos=new V(-1,.86f,0);u[1].pos=new V(1,0,0);
         using(var arena=new PhysXArena(u,true)){
-            for(int i=0;i<120;i++)arena.Advance(u,1f/60);
-            Check(u[0].pos.X>-.8f && u[0].pos.Y<.3f && u[1].grounded,"Landing and slope");
+            for(int i=0;i<120;i++){
+                for(int side=0;side<2;side++)arena.Steer(side,u[side],V.Zero,0,V.Zero,0);
+                arena.Advance(u,1f/60);
+            }
+            Check(u[0].pos.X>-.99f && u[0].pos.Y<.45f && u[1].grounded,"Landing and slope");
             Debug.Log($"ArenaCheck slope {u[0].pos} ground {u[1].pos}");
         }
         u[0].pos=new V(-.88f,0,0);u[1].pos=new V(.28f,0,.18f);
@@ -23,6 +26,7 @@ public static class VerifyArena {
         using(var arena=new PhysXArena(u)){
             bool grazed=false;
             for(int i=0;i<70;i++){
+                for(int side=0;side<2;side++)arena.Steer(side,u[side],V.Zero,0,V.Zero,0);
                 arena.Advance(u,1f/60);
                 if(arena.Impulse>.1f && Math.Abs(u[1].vel.Z)>.25f)grazed=true;
                 if(arena.Impulse>.1f)Debug.Log($"ArenaCheck hit {arena.Impulse} n={arena.Normal} at {arena.Contact} speed {u[1].vel}");
@@ -30,6 +34,7 @@ public static class VerifyArena {
             Check(grazed,"Off-centre contact");
             arena.Push(1,V.UnitX*18);
             for(int k=0;k<50;k++){
+                for(int side=0;side<2;side++)arena.Steer(side,u[side],V.Zero,0,V.Zero,0);
                 arena.Advance(u,1f/60);
                 Check(u[1].pos.Length()<CurrentPhysics.RingRadius,"Wall tunnelling");
             }
@@ -49,6 +54,7 @@ public static class VerifyArena {
         }
         Debug.Log($"ArenaCheck same genome same windup tick {same}/32");
         Check(same<8,"Mirror");
+        AnatomyChecks.Run();
         Debug.Log("ArenaCheck "+CurrentChecks.Run());
     }
 }

@@ -117,6 +117,7 @@ namespace Luma
             }
             s.Bake(stage,"Bunting",mat:stone);
             for(int i=0;i<2;i++)Runner(stage,i,shade,stone);
+            BakeBroadcast(world);
         }
         static void Runner(Transform parent,int id,Material shade,Material stone){
             var rig=Node(parent,"Runner"+id);
@@ -201,6 +202,7 @@ namespace Luma
                 paw.Bake(limb,"Paw","Paw"+id);
                 shadow.Bake(limb,"Print","SoftContact",shade);
             }
+            Sockets(rig,id);
         }
     }
 }

@@ -9,21 +9,45 @@ namespace Luma
         readonly Transform[] runners=new Transform[2];
         readonly int[] footCount={-1,-1};
         readonly float[] stamped={-1,-1};
+        sealed class Sockets {
+            public Transform[] legs=new Transform[Anatomy.MaxSupports],wheels=new Transform[Anatomy.MaxSupports],
+                faces=new Transform[Anatomy.MaxHeads],eyes=new Transform[Anatomy.MaxHeads],
+                wings=new Transform[Anatomy.MaxWings],belly=new Transform[3],links=new Transform[Anatomy.MaxHeads+Anatomy.MaxTails];
+            public Transform bar,bed;
+            public Sockets(Transform rig){
+                var node=rig.Find("Anatomy");
+                bar=node.Find("Stamina");bed=node.Find("Capacity");
+                for(int j=0;j<legs.Length;j++){
+                    legs[j]=(j<4?rig:node).Find("Leg"+j);wheels[j]=node.Find("Wheel"+j);
+                }
+                for(int j=0;j<faces.Length;j++){
+                    faces[j]=j==0?rig.GetChild(1):node.Find("Mask"+j);
+                    eyes[j]=j==0?rig.GetChild(2):node.Find("Iris"+j);
+                }
+                for(int j=0;j<wings.Length;j++)wings[j]=node.Find("Wing"+j);
+                for(int j=0;j<belly.Length;j++)belly[j]=node.Find("Belly"+j);
+                for(int j=0;j<links.Length;j++)links[j]=node.Find("Joint"+j);
+            }
+        }
+        readonly Sockets[] sockets=new Sockets[2];
         void BindForum(){
             forum=world.Find("Forum");
-            for(int i=0;i<2;i++)runners[i]=forum.Find("Runner"+i);
+            for(int i=0;i<2;i++){
+                runners[i]=forum.Find("Runner"+i);
+                sockets[i]=new Sockets(runners[i]);
+            }
         }
         static void Bone(Transform part,V root,V end){
             V v=end-root;
             part.localPosition=root;
-            part.localRotation=Quaternion.FromToRotation(V.up,v.normalized);
+            if(v.sqrMagnitude>.000001f)part.localRotation=Quaternion.FromToRotation(V.up,v.normalized);
             part.localScale=new V(1,v.magnitude,1);
         }
         void PoseRunner(int i,TideDuel.Swimmer u,float t,float fade){
             var rig=runners[i];
             Show(rig,fade>.01f);
             if(fade<=.01f)return;
-            var g=u.gene;
+            var g=u.gene;var a=u.anatomy;var slots=sockets[i];
             var f=ToScene(u.face);
             var yaw=Quaternion.LookRotation(f,V.up);
             var floor=ToScene(u.pos);
@@ -34,59 +58,104 @@ namespace Luma
             float hurt=Clamp01(u.impact*4);
             float push=Clamp01(u.force*.018f);
             float brace=Max(guard,load);
-            float height=u.Height+u.feet.Bob*.027f-.067f*brace-.026f*push-.035f*hurt;
-            var p=floor+V.up*height;
-            var rot=yaw*Quaternion.Euler(9*brace-12*hurt+6*push,0,-lean*4);
-            // Collapse towards the planted feet on defeat.
+            float height=u.Height+a.bob*.019f-.05f*brace-.023f*push-.025f*hurt;
+            var p=floor+a.rotation*V.up*height;
+            var rot=a.rotation*Quaternion.Euler(7*brace-8*hurt+4*push,0,-lean*2);
             rig.localScale=new V(1,fade,1);
             var coat=rig.GetChild(0);
             coat.localPosition=p;coat.localRotation=rot;
             coat.localScale=new V(u.Width,1+g.shell*.0013f+.11f*u.Build,u.Length);
-            var face=rig.GetChild(1);
-            face.localPosition=p+rot*new V(0,.112f+.008f*Sin(t*4),.245f*u.Length);
-            face.localRotation=yaw*Quaternion.Euler(guard*15+load*7-hurt*17,0,-lean*3);
-            face.localScale=V.one*u.HeadScale;
-            var eyes=rig.GetChild(2);
-            eyes.localPosition=face.localPosition;eyes.localRotation=face.localRotation;
-            eyes.localScale=V.Scale(face.localScale,new V(1,.67f+g.eye*.0027f,1));
+            for(int j=0;j<slots.faces.Length;j++){
+                var mask=slots.faces[j];var iris=slots.eyes[j];var neck=slots.links[j];
+                Show(mask,j<a.heads);Show(iris,j<a.heads);Show(neck,j<a.heads);
+                if(j>=a.heads)continue;
+                var head=a.Head(j);
+                var bend=Quaternion.Euler(guard*14+load*8-hurt*12+head.strain*16,
+                    (j-(a.heads-1)*.5f)*(u.activeHead==j?5:28)+Sin(t*3+j)*6,-lean*3);
+                mask.localPosition=iris.localPosition=head.position;
+                mask.localRotation=iris.localRotation=a.rotation*bend;
+                mask.localScale=V.one*head.scale;
+                iris.localScale=V.Scale(mask.localScale,new V(1,.67f+g.eye*.0027f,1));
+                Bone(neck,p+rot*V.forward*.125f,head.position);
+            }
             var plume=rig.GetChild(3);
-            plume.localPosition=p-rot*V.forward*(.222f*u.Length);
-            plume.localRotation=rot*Quaternion.Euler(g.Bend*13+11*Sin(t*4),Sin(t*4.3f)*19+lean*12,0);
-            plume.localScale=new V(u.Width,.8f+g.fin*.0016f,.68f+g.tail*.0024f-.2f*u.Build);
+            Show(plume,a.tails>0);
+            V joint=p-rot*V.forward*(.188f*u.Length);
+            for(int j=0;j<Anatomy.MaxTails;j++){
+                var link=slots.links[j+Anatomy.MaxHeads];
+                Show(link,j<a.tails);if(j>=a.tails)continue;
+                var tail=a.parts[a.TailStart+j];Bone(link,joint,tail.position);
+                link.localScale=V.Scale(link.localScale,new V(tail.scale,1,tail.scale));
+                if(j==a.tails-1){
+                    plume.localPosition=tail.position;
+                    plume.localRotation=Quaternion.LookRotation((joint-tail.position).normalized,V.up)*Quaternion.Euler(g.Bend*12+10,0,0);
+                    plume.localScale=new V(u.Width,.72f+g.fin*.0014f,.52f+g.tail*.0012f)*tail.scale;
+                }
+                joint=tail.position;
+            }
+            for(int j=0;j<slots.wings.Length;j++){
+                var fan=slots.wings[j];Show(fan,j<a.wings);if(j>=a.wings)continue;
+                var part=a.parts[a.WingStart+j];float side=j%2==0?-1:1;
+                V socket=p+rot*new V(side*.117f,.121f,j<2?.036f:-.128f);
+                V d=Quaternion.Inverse(rot)*(part.position-socket);
+                fan.localPosition=socket;
+                fan.localRotation=rot*Quaternion.Euler(0,side*(guard*34+17+part.strain*26),
+                    side*Clamp(Atan2(d.y,Abs(d.x))*Rad2Deg,-48,66));
+                fan.localScale=V.one*part.scale;
+            }
             var shade=rig.GetChild(4);
             shade.localPosition=new V(floor.x,.004f,floor.z);shade.localRotation=yaw;
-            shade.localScale=new V(.348f*u.Width,1,.586f*u.Length);
+            shade.localScale=new V(.348f*u.Width,1,.586f*u.Length)*Clamp(1-floor.y*.6f,.44f,1);
             var dust=rig.GetChild(5);
-            if(footCount[i]!=u.feet.Steps){
-                footCount[i]=u.feet.Steps;
+            if(footCount[i]!=a.steps){
+                footCount[i]=a.steps;
                 if(u.grounded && (u.vel.LengthSquared()>3.5f || hurt>.1f || push>.2f)){
                     stamped[i]=t;
-                    dust.localPosition=floor-f*.1f;
+                    dust.localPosition=new V(floor.x,0,floor.z)-f*.1f;
                 }
             }
             float age=(t-stamped[i])/.165f;
             Show(dust,age>=0 && age<1);
             if(age>=0 && age<1)dust.localScale=new V(.76f+age,.3f+Sin(age*PI)*1.3f,.76f+age);
-            for(int j=0;j<4;j++){
-                Transform limb=rig.GetChild(j+6);
-                V hip=ToScene(GroundPaws.Anchor(u.pos,u.face,j,u.Length,u.Width))+V.up*(height-.006f);
-                var foot=ToScene(u.feet.toe[j]);
-                V ankle=foot+V.up*.061f;
-                // Two equal length links. Front and rear knees bend opposite ways.
+            for(int j=0;j<slots.belly.Length;j++){
+                Show(slots.belly[j],a.legs==0);
+                if(a.legs!=0)continue;
+                slots.belly[j].localPosition=a.parts[j].position;
+                slots.belly[j].localRotation=rot;
+            }
+            for(int j=0;j<slots.legs.Length;j++){
+                Transform limb=slots.legs[j];var wheel=slots.wheels[j];
+                Show(limb,j<a.legs);Show(wheel,j<a.legs && a.parts[j].kind==Organ.Roller);
+                if(j>=a.legs)continue;
+                var part=a.parts[j];bool rolling=part.kind==Organ.Roller;
+                V hip=p+rot*new V(part.seat.x*.79f,-.006f,part.seat.z*.88f);
+                V foot=part.position-V.up*part.radius;
+                foot.y=Max(0,foot.y);
+                V ankle=part.position+V.up*.015f;
                 V axis=(ankle-hip).normalized;
-                V bend=V.ProjectOnPlane(f*(j<2?-1:1)+right*(j%2==0?-.24f:.24f),axis).normalized;
+                V bend=V.ProjectOnPlane(f*(part.seat.z>=0?-1:1)+right*(j%2==0?-.24f:.24f),axis).normalized;
                 float link=.188f-.023f*u.Build;
                 float offset=Sqrt(Max(.0004f,link*link-.25f*(ankle-hip).sqrMagnitude));
                 V knee=(hip+ankle)*.5f+bend*offset;
-                Bone(limb.GetChild(0),hip,knee);
-                Bone(limb.GetChild(1),knee,ankle);
-                limb.GetChild(2).localPosition=foot;
-                limb.GetChild(2).localRotation=yaw;
+                Bone(limb.GetChild(0),hip,knee);Bone(limb.GetChild(1),knee,ankle);
+                Show(limb.GetChild(2),!rolling);
+                limb.GetChild(2).localPosition=foot;limb.GetChild(2).localRotation=yaw;
+                if(rolling){
+                    wheel.localPosition=part.position;
+                    wheel.localRotation=yaw*Quaternion.Euler(0,90,0)*Quaternion.Euler(0,0,-a.roll);
+                }
                 var print=limb.GetChild(3);
                 print.localPosition=new V(foot.x,.006f,foot.z);
-                print.localScale=new V(.124f,1,.153f)*Clamp01(1-5f*foot.y);
-                print.localRotation=yaw;
+                print.localScale=new V(.124f,1,.153f)*Clamp01(1-8*foot.y);print.localRotation=yaw;
             }
+            // Thin gold gauge below HP. Coordinates are relative to the arena root.
+            const float plane=1.12f,scale=plane/2.75f;
+            float dir=i==0?-1:1;
+            float fraction=Clamp01(u.stamina*.01f);
+            slots.bed.localPosition=new V(dir*.82f*scale,(FloorDrop+.366f)/fade,plane-CourtDepth+.008f);
+            slots.bed.localScale=V.one*scale;
+            slots.bar.localPosition=new V(dir*(1.35f-fraction*.53f)*scale,(FloorDrop+.366f)/fade,plane-CourtDepth);
+            slots.bar.localScale=new V(Max(.001f,fraction),1,1)*scale;
         }
     }
 }

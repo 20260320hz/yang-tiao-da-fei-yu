@@ -4,7 +4,8 @@ import numpy as np
 from scipy.io.wavfile import read,write
 from scipy.signal import resample_poly
 
-folder=Path('Logs/Prologue')
+import sys
+folder=Path('Logs/OrganPreview' if '--organs' in sys.argv else 'Logs/Prologue')
 events=[(int(f)*2000,n) for f,n in (line.split() for line in (folder/'cues.txt').read_text(encoding='utf-8-sig').splitlines())]
 mix=np.zeros((events[-1][0],2))
 def sample(name):
@@ -16,7 +17,7 @@ def sample(name):
 def layer(i,name,g):
     w=sample(name)
     mix[i:i+len(w)]+=w[:len(mix)-i]*g
-layer(0,'TideScore',.84)
+if '--organs' not in sys.argv:layer(0,'TideScore',.84)
 parts=[(i,n) for i,n in events if n in ['Hatch','Fight','Result','end']]
 for (a,n),(b,_) in zip(parts,parts[1:]):
     bed=sample('Current' if n=='Fight' else 'Nursery')

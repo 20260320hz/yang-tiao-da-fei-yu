@@ -1,5 +1,4 @@
 using System;
-using V=System.Numerics.Vector3;
 using static System.MathF;
 
 namespace Luma
@@ -8,7 +7,6 @@ namespace Luma
     public static class CurrentPhysics
     {
         public const float RingRadius=1.94f;
-        public static V Limit(V v,float cap)=>cap<=0?V.Zero:v*(cap/Max(cap,v.Length()));
         public static float Stroke(float elapsed,float span){
             if(elapsed<0 || elapsed>=span || span<=0)return 0;
             // Smooth force envelope with unit integral, sampled at tick centres.
@@ -17,59 +15,6 @@ namespace Luma
         }
     }
 
-    // One pair of paws supports weight while the opposite diagonal steps.
-    // Anchors are world positions, independent of the render frame rate.
-    public sealed class GroundPaws {
-        public readonly V[] toe=new V[4];
-        readonly V[] launch=new V[4];
-        int pair;
-        float phase,duration;
-        bool started;
-        public float Bob {get;private set;}
-        public int Steps {get;private set;}
-        public bool Swing(int i)=>duration>0 && ((i==0 || i==3)?0:1)==pair;
-        public static V Anchor(V center,V f,int i,float length,float width){
-            f.Y=0; // Project tiny solver tilts onto the support plane for planted toes.
-            V right=V.Cross(V.UnitY,f);
-            return center+f*((i<2?.178f:-.178f)*length)+right*((i%2==0?-1:1)*.127f*width);
-        }
-        public void Tick(V p,V f,V vel,float length,float width,float dt){
-            // During a hop the paw positions follow the body. Replant on landing.
-            if(p.Y>.012f){
-                for(int i=0;i<4;i++)toe[i]=Anchor(p,f,i,length,width)+V.UnitY*.036f;
-                phase=duration=Bob=0;started=false;return;
-            }
-            p.Y=0;vel.Y=0;
-            float error=0;
-            for(int i=0;i<4;i++){
-                var home=Anchor(p,f,i,length,width);
-                if(!started)toe[i]=home;
-                error=Max(error,V.Distance(home,toe[i]));
-            }
-            started=true;
-            float speed=vel.Length();
-            if(duration<=0 && (speed>.16f || error>.088f)){
-                pair=1-pair;phase=0;
-                duration=Min(.158f,Max(.033f,.185f/(.7f+speed)));
-                for(int i=0;i<4;i++)launch[i]=toe[i];
-            }
-            if(duration<=0){Bob=0;return;}
-            // Shorten a stride under sudden recoil or a sharp turn.
-            duration=Min(duration,.182f/(.68f+speed));
-            if(error>.188f)duration=dt;
-            else if(error>.143f)duration=Min(duration,.036f);
-            phase=Min(1,phase+dt/duration);
-            float s=phase*phase*(3-2*phase);
-            Bob=4*phase*(1-phase);
-            for(int i=0;i<4;i++){
-                if(!Swing(i))continue;
-                V home=Anchor(p,f,i,length,width);
-                V plant=home+CurrentPhysics.Limit(vel*duration*.41f,.085f);
-                toe[i]=V.Lerp(launch[i],plant,s)+V.UnitY*(Bob*(.044f+Min(.052f,speed*.014f)));
-            }
-            if(phase>=1){duration=0;Steps++;}
-        }
-    }
     // A skill combines a finite impulse, hit channel, steering and an on-hit tone.
     // Numbers are body-relative, so adding a variant needs no timeline clip.
     public enum Channel { Body, Ball, Arc, Line }

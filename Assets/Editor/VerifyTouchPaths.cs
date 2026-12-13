@@ -154,16 +154,19 @@ public static class VerifyTouchPaths
             Require(court.gameObject.activeInHierarchy && !ring.Find("Dais").gameObject.activeSelf,"Arena floor");
             for(int i=0;i<2;i++){
                 var runner=court.Find("Runner"+i);
-                float elevation=((TideDuel)type.GetField("duel",flags).GetValue(c)).units[i].pos.Y;
-                int grounded=0;
-                for(int j=0;j<4;j++){
-                    var leg=runner.Find("Leg"+j);
-                    var toe=leg.Find("Paw");
-                    float y=toe.localPosition.y;
-                    if(y<.0001f)grounded++;
-                    Require(y>=0 && y<=Mathf.Max(.1f,elevation+.05f) && leg.Find("Shin").localScale.y<.31f,"Paw clearance");
+                var pet=((TideDuel)type.GetField("duel",flags).GetValue(c)).units[i];
+                var anatomy=pet.anatomy;
+                var sockets=runner.Find("Anatomy");
+                for(int j=0;j<Anatomy.MaxSupports;j++){
+                    var leg=(j<4?runner:sockets).Find("Leg"+j);
+                    Require(leg.gameObject.activeSelf==(j<anatomy.legs),"Support count");
+                    if(j>=anatomy.legs)continue;
+                    var part=anatomy.parts[j];
+                    float expected=Mathf.Max(0,part.position.y-part.radius);
+                    float y=leg.Find("Paw").localPosition.y;
+                    Require(Mathf.Abs(y-expected)<.001f && leg.Find("Shin").localScale.y<.36f,"Limb pose");
                 }
-                Require(elevation>.012f?grounded==0:grounded>=2,"Weight bearing");
+                Require(Mathf.Abs(sockets.Find("Stamina").localScale.x-1.12f/2.75f*pet.stamina/100)<.001f,"Stamina gauge");
             }
         }
         Wait(35);Require(c.Step==FirstLight.Chapter.Result,"Battle");

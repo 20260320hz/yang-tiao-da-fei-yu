@@ -1,13 +1,15 @@
 # LumaReef · 余光海
 
-**PhysX 陆战版。** 小潮教学、孵化中的试战、练习和单机天梯都使用四足地面规则。身体落地、格挡要正对来袭、遇到场边会刹车，退步和横移靠摩擦力完成。水道与开头保留星鲸。已有培养记录，选继续，段末中间「试游」就能打。不要为看新场地覆盖存档。
+**部件对战 · 电脑测试版。** 先看两只伙伴的脚、翅膀和尾巴，再看血条下方的体力。关键动作旁边出现文字解说和局部放大，最后给出胜负。教学、试战、练习和单机天梯共用这套规则。开场和培养中的星鲸不变。现有安装包 211920 仍是上一版。
+
+**只看实战，不改进度。** 关闭该工程的 Unity 编辑器，在工程根目录运行 `pwsh -NoProfile -File Tools/PreviewOrgans.ps1`，打开 `Logs/Organs.mp4`。需要本机 Unity 6000.3.30f1、Python、NumPy、SciPy 和 FFmpeg。脚本会从换边试战中寻找真实空中闪避，再拍两场指定身体组合的对战。只在电脑视频移动镜头和慢放。正式玩法仍会自动存档。
 
 **先玩一轮。** 开场约 15 秒，碰光卵后选「跟小潮试战」。青色是小潮，绯色是对手。两边按各自的节奏观察和出手，能闪、能打空、也会相撞。结算选「领取胚胎」。有培养存档时先选继续，想重玩才选重新开始并二次确认。
 
 - 在左边自由塑形，点按或横拖大小卡片，按中间依次换六个部位。中间的技能工坊可以改变每类招式的起手方向、节奏与收招，左边循环，右边保存到下一项。
 - 在右边培养舱选样本，处理遭遇。看清环的方向，亮环对齐，红晶躲开。每段 18 次，六段破壳。可随时在段间试战。单机天梯打赢晋阶，练习场能换对手。战后从竞技场回实验室可再培养，最多九轮。
 - 用指尖、捏合或让头部正前方对准卡片约 1.55 秒。若本来就对准了，先移开再转回来。塑形、细调技能和覆盖确认只接受主动输入。中途退出后可从当前培养步骤继续，试游从该段起点重来。
-- 复测物理与存档运行下方 VerifyTides。需要关闭编辑器，快速检查可加 `-Quick`。当前为单机试玩，3,072 种可组合招式，每只最多携带 48 招，12 项候选属性里动态显示三项。实验室为星鲸形态，进场变为基因驱动的四足形态。未接线上榜单。
+- 复测物理与存档运行下方 VerifyTides。需要关闭编辑器，快速检查可加 `-Quick`。当前为单机试玩，3,072 种可组合招式，每只最多携带 48 招，12 项候选属性里动态显示三项。实验室为星鲸形态，进场变为基因驱动的组合形态。未接线上榜单。
 
 ## 在电脑上看
 
@@ -45,14 +47,15 @@ pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Bui
 
 ## 游戏源码和复现
 
-- `Assets/Editor/ForumMaker.cs` 烘焙双层斗兽场和四足模型。`Assets/Reef/PhysXArena.cs` 在独立 Unity 物理场景中使用 PhysX 刚体、复合碰撞体、接触冲量和球形查询。`CurrentPhysics.cs` 只留步态、场地尺寸和招式节奏。`GroundView.cs` 根据脚掌反求膝盖并更新场上姿态。`Assets/Editor/VerifyArena.cs` 和 `CurrentChecks.cs` 检查斜坡、偏撞、越界、起手、步态、存档及技能，输出 `Logs/PhysXChecks.log`。`Assets/Editor/VerifyTouchPaths.cs` 另查实际场景中的脚和小腿。
+- `Assets/Editor/ForumMaker.cs` 与 `AnatomyMaker.cs` 烘焙斗兽场和部件。修改解说后先运行 `python Tools/Calls.py` 生成文字图集（Pillow、微软雅黑），再让 Unity 导入。每方 16 条的行序对应 `MatchDispatch.cs`。
+- `Assets/Reef/Anatomy.cs` 决定身体结构，`OrganDynamics.cs` 管刚体关节、触地、翼力和尾部，`AnatomyChecks.cs` 检查负载、换腿、换边和胜负。`Assets/Reef/PhysXArena.cs` 在独立 Unity 物理场景中使用 PhysX 刚体、复合碰撞体、接触冲量和球形查询。`CurrentPhysics.cs` 只留步态、场地尺寸和招式节奏。`GroundView.cs` 根据脚掌反求膝盖并更新场上姿态。`Assets/Editor/VerifyArena.cs` 和 `CurrentChecks.cs` 检查斜坡、偏撞、越界、起手、步态、存档及技能，输出 `Logs/PhysXChecks.log`。`Assets/Editor/VerifyTouchPaths.cs` 另查实际场景中的脚和小腿。
 
 - 培养流程、存档和天梯在 `Assets/Reef/Nursery.cs`，试游在 `CurrentRun.cs`，招式与克制在 `TideArts.cs`，三维运动和碰撞在 `PhysXArena.cs`。外观与战斗反馈看 `ResonanceView.cs`，场景烘焙看 `Assets/Editor/ResonanceMaker.cs`。
 
 - `Assets/Reef/FirstLight.cs` 处理开场，`TouchPaths.cs` 统一处理轻触、捏合与停留，`Passage.cs` 控制孵化、培育、挑战和结算，`Genome.cs` 写入 48 字节 v2 快照、兼容读 32 字节 v1，`TideDuel.cs` 每秒推进 60 步，双方自主判断距离与来袭方向，按三维轨迹判断脉冲或冲刺是否命中，至多 32 秒。预设与离线快照均在本地结算，未接线上服务。
 - 最高连胜刷新时写入应用数据目录 `best.pt`。要让另一份存档挑战它，复制为对方应用数据目录的 `challenger.pt`，重新开始，选择“外来回声”。同版本须通过校验和及属性检查。普通的游戏测试不需要这个文件。
 - `Assets/Editor/FirstLightMaker.cs`、`VoyageMaker.cs` 和 `MorphMaker.cs` 烘焙全空间模型、材质与文字。初次运行无需再生成。修改后确保 FirstLight 已保存，退出播放，由 Unity CLI 调用 `Luma.ReefMaker.InstallCrest()`，检查后保存。仅在需要彻底重建时调用 `MakePrelude()`，它会用旧模板覆盖场景。旧的 Reef 窗口实验只作为模板，构建只启用 FirstLight。
-- 在工程根目录用 PowerShell 7 执行 `pwsh -NoProfile -File Tools/VerifyTides.ps1`，验证 420 组快照、损坏数据拒绝和对战重放。该测试仅读取规则代码。
+- 在工程根目录用 PowerShell 7 执行 `pwsh -NoProfile -File Tools/VerifyTides.ps1`，验证 420 组快照、损坏数据拒绝和对战重放。该测试会在 Unity 中建立独立物理场景。
 - 播放时先不要碰卵，另开 PowerShell 7，运行 `pwsh -NoProfile -File Tools/PreviewPrelude.ps1`。它逐帧调用游戏逻辑与相机，在 `Logs/Prologue/` 生成过程帧和事件清单，按事件重混声音，最终输出 `Logs/Passage.mp4`。随机培育会影响时长。结束后退出播放。此预览不写最佳纪录，不验证手势。
 
 ## 15 秒开场与画面生成
