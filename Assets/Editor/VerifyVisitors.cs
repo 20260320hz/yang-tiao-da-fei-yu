@@ -87,6 +87,34 @@ public static class VerifyVisitors {
                 Debug.Log($"VisitorCheck kind={name} wins={H("rescues")} place={game.Step} gifts={g.gifts} bytes={g.Pack().Length}");
                 Assert((int)H("rescues")==1 && (g.gifts & new[]{0,1,2,8,16}[k])!=0,"No reward "+name);
             }
+            Do("ResumeCheckpoint",snapshot,t);Step();
+            var env=Get("habitat");
+            env.GetType().GetField("weather").SetValue(env,3);
+            env.GetType().GetField("nextVisit").SetValue(env,45f);
+            void Catch(int id){
+                var item=game.transform.Find("Garden/Fruit"+id);
+                Assert((int)Do("CallStar",item)==id,"No star to call");
+                int bites=(int)H("bites");
+                for(int f=0;f<87 && (int)H("bites")==bites;f++)Step();
+                Assert((int)H("bites")>bites,"Manual chase failed");
+            }
+            Do("ThreadStar",0,false);
+            Assert((int)Get("trail")==-1,"Imitation started shortcut");
+            Catch(0);Step();Shoot("trail");
+            int second=(int)Get("trail");
+            Assert(second>0,"No first link");
+            Do("Key",1,t);Step(9);t-=9;Do("Key",3,t);Step();
+            Assert((int)Get("trail")==second,"Pause lost trail");
+            Catch(second);int third=(int)Get("trail");
+            Assert(third>0 && third!=second,"No second link");
+            float beforeBurst=(float)H("work");
+            Catch(third);
+            Assert((bool)H("surge") && (float)H("work")>=beforeBurst+5,"No growth bonus");
+            for(int n=0;n<18;n++)Step();
+            Shoot("crown");
+            Do("ThreadStar",1,true);
+            Assert((int)Get("trail")==-1,"Unlimited growth bonus");
+            Debug.Log("VisitorCheck star trail PASS");
             Do("ResumeCheckpoint",snapshot,t);Step();Do("BeginVisit",1);
             for(int f=0;f<360;f++)Step();
             Assert((int)H("visitor")==0 && (int)H("rescues")==0,"Idle claimed reward");

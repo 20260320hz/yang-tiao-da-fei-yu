@@ -82,7 +82,7 @@ namespace Luma
             // Stable spectator plane. The player's head/camera is never repositioned.
             float sign=side==0?-1:1;
             bool intro=cue==TideDuel.Cue.Open;
-            dispatch.localPosition=new Vector3(final || intro?0:sign*.536f,eyeY+(final?.207f:intro?.216f:-.295f),1.22f);
+            dispatch.localPosition=new Vector3(final || intro?0:sign*.536f,eyeY+(final?.207f:intro?.216f:-.323f),1.22f);
             dispatch.localRotation=Quaternion.Euler(0,final || intro?0:sign*23,0);
             dispatch.localScale=Vector3.one*(final?1.19f:intro?1:.94f);
             bool focus=!final && age<1.46f && (cue==TideDuel.Cue.Flight || cue==TideDuel.Cue.FlyBy ||
@@ -100,8 +100,8 @@ namespace Luma
             var panel=portraits[side];var coat=features[side][0];
             var facing=Quaternion.LookRotation(ToScene(duel.units[side].face),Vector3.up);
             var local=Quaternion.Inverse(facing);
-            panel.localPosition=new Vector3(sign*.632f,eyeY-.042f,1.25f);
-            var medal=medals[side];Vector3 away=new Vector3(sign*.632f,-.042f,1.25f).normalized;
+            panel.localPosition=new Vector3(sign*.632f,eyeY-.068f,1.25f);
+            var medal=medals[side];Vector3 away=new Vector3(sign*.632f,-.068f,1.25f).normalized;
             medal.localPosition=panel.localPosition+away*.114f;
             medal.localRotation=Quaternion.LookRotation(away,Vector3.up)*Quaternion.Euler(0,0,age*33);
             panel.localScale=Vector3.one*(.363f*Mathf.SmoothStep(0,1,Mathf.Min(age/.14f,(1.46f-age)/.16f)));

@@ -58,7 +58,7 @@ namespace Luma {
                 message=menu==Desk.Quit?(Isolated?1:2):menu==Desk.Restart?18:3;
                 Button(7,-.117f,-.13f);Button(menu==Desk.Quit?8:menu==Desk.Restart?18:9,.117f,-.13f);
             }else{
-                float top=Step==Chapter.Fight?.154f:.094f;
+                float top=Step==Chapter.Fight?.114f:.094f;
                 Button(1,.302f,top,.56f,.87f);
                 if(Step==Chapter.Shell && t<TutorialAt)Button(2,-.302f,.094f,.56f,.87f);
                 else if(Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Guide && Step!=Chapter.Resume)

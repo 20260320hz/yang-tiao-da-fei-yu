@@ -12,7 +12,7 @@ namespace Luma {
             public int bites,weather,visit;
             public int visitor,lastVisitor,arrivals,rescues,progress,marks,companionSide;
             public float visitClock,nextVisit,targetX,followed;
-            public bool stimulus;
+            public bool stimulus,surge;
         }
         Habitat habitat=new Habitat();
         Transform garden,cub,beacon,reeds,bloomRing;
@@ -37,6 +37,7 @@ namespace Luma {
             float score=.117f;
             for(int i=0;i<fruit.Length;i++){
                 if(picked[i]>0 || food[i].sqrMagnitude<.0001f)continue;
+                if(i==trail)continue;
                 float cost=Abs(food[i].y-wish)+Abs(petPos.x-food[i].x)*.035f;
                 if(cost>=score)continue;
                 score=cost;best=i;
@@ -60,6 +61,49 @@ namespace Luma {
             }
             return -1;
         }
+        // A short optional trail between visitors. Reuse the existing twenty motes
+        // as a moving guide, then open them into a crown. No new scene objects.
+        int trail=-1,links,skipSeed=-1;
+        float trailTime,radiance;
+        void ClearTrail(){trail=-1;links=0;trailTime=0;skipSeed=-1;}
+        void ThreadStar(int caught,bool manual){
+            var h=habitat;
+            if(!manual || h.weather!=3 || h.surge || visitorLine>=0 || h.visitor!=0)return;
+            if(trail<0){
+                if(h.nextVisit-h.work<12 || Stages[challenge]-h.work<13)return;
+                skipSeed=caught;
+            }else{
+                if(caught!=trail)return;
+                if(++links==2){
+                    h.surge=true;h.work+=5;ClearTrail();radiance=2.14f;
+                    echoTime=1.52f;Signal(13,.72f);return;
+                }
+            }
+            int next=-1;float best=-1;
+            for(int j=0;j<fruit.Length;j++){
+                if(j==caught || j==skipSeed || picked[j]>0)continue;
+                // Cross the pool while varying height. The player can point or tap.
+                float score=Abs(food[j].x-food[caught].x)+.58f*Abs(food[j].y-food[caught].y);
+                if(score>best){next=j;best=score;}
+            }
+            if(next<0){ClearTrail();return;}
+            trail=next;trailTime=7;
+        }
+        void DrawTrail(float now){
+            for(int j=0;j<motes.Length;j++){
+                float f=Repeat(j/(float)motes.Length+now*1.13f,1);
+                if(trail>=0){
+                    var point=V.Lerp(petPos+V.up*.14f,food[trail],f);
+                    motes[j].localPosition=point+new V(0,Sin(PI*f)*.078f,-.047f);
+                    Scale(motes[j],(.77f+Sin(PI*f)*.59f)*Clamp01(trailTime*2));
+                }else{
+                    float t=1-Clamp01(radiance/2.14f),a=2*PI*j/motes.Length+3*t;
+                    float d=(.174f+.254f*t)*(j%2==0?1:.64f);
+                    motes[j].localPosition=petPos+new V(Cos(a)*d,.118f+.17f*Sin(PI*t)+Sin(a)*d*.53f,-.12f);
+                    Scale(motes[j],1.72f*Sin(PI*t));
+                }
+            }
+        }
         int reaction=4,chain,which=-1;
         readonly float[] picked=new float[5];
         readonly V[] food=new V[5];
@@ -79,6 +123,7 @@ namespace Luma {
             lastGarden=-1;interest=petition=jump=runSpeed=travel=afterGlow=joy=echoTime=nextMeal=0;
             mannequin=null;System.Array.Clear(food,0,food.Length);
             pointerGoal=lightPos=lastGoal=new V(0,.18f,0);petPos=V.zero;
+            ClearTrail();radiance=0;
             which=-1;chain=0;pupil=null;help=false;yawPet=180;
             System.Array.Clear(picked,0,picked.Length);
         }
@@ -99,13 +144,14 @@ namespace Luma {
             if(completed)return 12;
             if(visitorLine>=0)return visitorLine;
             if(help)return 5;
+            if(trail>=0)return 8;
             if(afterGlow>0)return reaction;
             if(copying || practiceWindow>0 && interest<=0)return 19;
             if(habitat.work>=Stages[challenge] && habitat.bites<2)return 4;
             if(habitat.time<5)return 4;
             if(interest<=0)return 4;
             if(habitat.weather==0)return 5;
-            return 5+habitat.weather;
+            return habitat.weather==3?5:5+habitat.weather;
         }
         void LearnFromHunt(int mode){
             var h=habitat;
@@ -144,6 +190,7 @@ namespace Luma {
             h.bites=0;h.sky=h.ground=h.chase=h.work=0;
             challenge++;round=challenge;completed=challenge>=HatchRounds;
             if(completed)firstDuel=true;
+            ClearTrail();h.surge=false;radiance=0;
             h.weather=1+(h.weather+rng.Next(2))%3;
             practiceWindow=0;copying=false;leadStar=-1;interest=0;
             h.nextVisit=0;h.visitor=0;ResetVisitors();
@@ -179,6 +226,8 @@ namespace Luma {
             garden.localPosition=new V(0,eyeY-.307f,1.11f);
             float dt=lastGarden<0?0:Clamp(t-lastGarden,0,.1f);lastGarden=t;
             var h=habitat;h.time+=dt;float now=h.time;
+            radiance-=dt;trailTime-=dt;
+            if(trail>=0 && (trailTime<=0 || picked[trail]>0 || h.visitor!=0))ClearTrail();
             interest-=dt;afterGlow-=dt;nextMeal-=dt;echoTime-=dt;joy-=dt;
             if(travel>.26f){petition=.56f;travel=0;}petition-=dt;
             var nearest=10f;int prey=-1;
@@ -208,7 +257,7 @@ namespace Luma {
                 food[j]=V.Lerp(food[j],V.Lerp(p,lightPos,pull*.8f),1-Exp(-dt*6));
                 fruit[j].localPosition=food[j];
                 fruit[j].localRotation=Quaternion.Euler(0,0,83*now+j*101);
-                Scale(fruit[j],(leadStar==j?1.48f:.97f)+.28f*pull+.095f*Sin(phase*5));
+                Scale(fruit[j],(trail==j?1.74f+.21f*Sin(now*9):leadStar==j?1.48f:.97f)+.28f*pull+.095f*Sin(phase*5));
                 float d=V.Distance(food[j],lightPos);
                 if(d<nearest){nearest=d;prey=j;}
             }
@@ -242,6 +291,7 @@ namespace Luma {
                     // Let actual low pursuit win over the last instant of a bobbing fruit.
                     int mode=lightPos.y>.254f && petPos.y>.038f?0:lightPos.y<.158f && petPos.y<.064f?1:2;
                     if(mode==2 && petition>0 && lightPos.y>=.158f && lightPos.y<=.254f)h.chase+=.42f;
+                    ThreadStar(prey,!copying);
                     if(!copying){taught=mode;practiceWindow=13.2f;thinkTime=3.15f;}
                     if(leadStar==prey){
                         copying=false;
@@ -257,12 +307,14 @@ namespace Luma {
                 if(h.work>=Stages[challenge] && h.bites>=2 && jump<=0)Molt();
             }
             VisitorStep(dt);
+            if(h.visitor!=0)ClearTrail();
             float fraction=completed?1:Min(.99f,h.work/Stages[challenge]);
             for(int j=0;j<pearls.Length;j++){
                 pearls[j].localPosition=new V((j-2.5f)*.047f,.017f,-.332f+.003f*Pow(j-2.5f,2));
                 Scale(pearls[j],j<challenge?1:j==challenge?.65f+fraction+.2f*Sin(6*now):.26f);
             }
-            for(int j=0;j<motes.Length;j++){
+            if(trail>=0 || radiance>0)DrawTrail(now);
+            else for(int j=0;j<motes.Length;j++){
                 float a=j*2.4f+now*(.5f+.11f*(j%3));float life=Repeat(now*.42f+j*.618f,1);
                 V swirl=new V(.432f*Cos(a),life*.35f,Sin(a)*.22f);
                 V gust=new V((life-.5f)*.94f,.058f+.014f*j,.08f*Sin(a));
