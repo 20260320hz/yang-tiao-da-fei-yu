@@ -10,6 +10,9 @@ namespace Luma {
         [System.Serializable] sealed class Habitat {
             public float time,work,sky,ground,chase;
             public int bites,weather,visit;
+            public int visitor,lastVisitor,arrivals,rescues,progress,marks,companionSide;
+            public float visitClock,nextVisit,targetX,followed;
+            public bool stimulus;
         }
         Habitat habitat=new Habitat();
         Transform garden,cub,beacon,reeds,bloomRing;
@@ -62,7 +65,7 @@ namespace Luma {
         readonly V[] food=new V[5];
         static readonly float[] Stages={18,72,94,110,126,144};
         void BindGarden(){
-            garden=F("Garden");cub=garden.Find("Cub");cubSockets=new Sockets(cub);
+            garden=F("Garden");cub=garden.Find("Cub");cubSockets=new Sockets(cub);BindVisitors();
             beacon=garden.Find("Beacon");reeds=garden.Find("LuminousReeds");bloomRing=garden.Find("MoltingHalo");
             for(int i=0;i<fruit.Length;i++)fruit[i]=garden.Find("Fruit"+i);
             for(int i=0;i<motes.Length;i++)motes[i]=garden.Find("Drift"+i);
@@ -70,6 +73,8 @@ namespace Luma {
         }
         void ResetGarden(Habitat state){
             habitat=state??new Habitat();
+            if(habitat.visitor<0 || habitat.visitor>4 || habitat.visitor!=0 && Abs(habitat.companionSide)!=1)habitat.visitor=0;
+            ResetVisitors();
             leadStar=-1;pursueTime=practiceWindow=thinkTime=0;taught=-1;copying=false;
             lastGarden=-1;interest=petition=jump=runSpeed=travel=afterGlow=joy=echoTime=nextMeal=0;
             mannequin=null;System.Array.Clear(food,0,food.Length);
@@ -92,6 +97,7 @@ namespace Luma {
         }
         int GardenMessage(){
             if(completed)return 12;
+            if(visitorLine>=0)return visitorLine;
             if(help)return 5;
             if(afterGlow>0)return reaction;
             if(copying || practiceWindow>0 && interest<=0)return 19;
@@ -140,6 +146,7 @@ namespace Luma {
             if(completed)firstDuel=true;
             h.weather=1+(h.weather+rng.Next(2))%3;
             practiceWindow=0;copying=false;leadStar=-1;interest=0;
+            h.nextVisit=0;h.visitor=0;ResetVisitors();
             h.visit++;pupil=mannequin=null;
             Stats(friend);SaveLab(Chapter.Hub);Layout(lastGarden);Play(6);
         }
@@ -243,13 +250,14 @@ namespace Luma {
                         Debug.Log($"[Hunt] caught seed {prey} habit {mode} at {h.time:F2}");
 #endif
                     }
-                    LearnFromHunt(mode);
+                    FeedVisitor();LearnFromHunt(mode);
                     h.work+=combo?.19f:.083f;
                     int sound=chain>=3?2:5;
                     source.PlayOneShot(music[sound],.48f);
                 }
                 if(h.work>=Stages[challenge] && h.bites>=2 && jump<=0)Molt();
             }
+            VisitorStep(dt);
             float fraction=completed?1:Min(.99f,h.work/Stages[challenge]);
             for(int j=0;j<pearls.Length;j++){
                 pearls[j].localPosition=new V((j-2.5f)*.047f,.017f,-.332f+.003f*Pow(j-2.5f,2));

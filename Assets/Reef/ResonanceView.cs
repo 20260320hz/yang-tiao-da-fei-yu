@@ -85,7 +85,7 @@ namespace Luma
                 for(int j=1;j<12;j++)if(priority[j]>priority[top])top=j;
                 priority[top]=-10;
                 Label(metric[k],60+top);
-                gauges.GetChild(k*2).localScale=new V(.00317f*Max(1,attribute[top]*100),.023f,.01f);
+                gauges.GetChild(k*2).localScale=new V((Step==Chapter.Hub?.424f:.317f)*Clamp(attribute[top],.01f,1),Step==Chapter.Hub?.028f:.023f,.01f);
             }
         }
         void Readout(bool fight){
@@ -107,11 +107,13 @@ namespace Luma
             for(int k=0;k<3;k++){
                 Show(metric[k],detail);
                 if(!detail)continue;
-                metric[k].localPosition=new V((k-1)*.45f,eyeY+(nursery?.528f:.417f),1.93f);
-                metric[k].localScale=V.one*.837f;
+                float slot=(k-1)*(nursery?.587f:.45f);
+                metric[k].localPosition=new V(slot,eyeY+(nursery?.539f:.417f),1.93f);
+                float bump=nursery && k==0?.073f*Clamp01(afterGlow):0;
+                metric[k].localScale=V.one*(nursery?1.05f+bump:.837f);
                 var fill=gauges.GetChild(k*2);var rail=gauges.GetChild(k*2+1);
-                rail.localPosition=new V((k-1)*.457f-.16f,eyeY+(nursery?.47f:.36f),1.95f);
-                rail.localScale=new V(.317f,.026f,.009f);
+                rail.localPosition=new V(slot-(nursery?.212f:.16f),eyeY+(nursery?.456f:.36f),1.95f);
+                rail.localScale=new V(nursery?.424f:.317f,nursery?.031f:.026f,.009f);
                 fill.localPosition=rail.localPosition-V.forward*.009f;
             }
         }

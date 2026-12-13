@@ -22,7 +22,7 @@ def check(apk):
               'Lesson': (72, 124), 'Selected': (0, 48),
               **{f'Metric{i}': (60, 72) for i in range(3)}}
     if any(node.get('name') == 'TideDesk' for node in nodes):
-        groups.update(TideDesk=(0, 24), Notes=(0, 20))
+        groups.update(TideDesk=(0, 24), Notes=(0, 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
     count = 0
     for key, bounds in groups.items():
         parent = next(node for node in nodes if node.get('name') == key)
@@ -47,6 +47,9 @@ def check(apk):
                 width, height = (512 if key == 'TideDesk' else 1024), 128
                 n = 2048 // width
                 left, top = num % n * width, num // n * height + (768 if key == 'Notes' else 0)
+                if key == 'Notes' and num >= 20:
+                    target = 'Arrival'
+                    left, top = (num-20) % n * width, (num-20) // n * height
             corners = {(round(u*2048)-left, round(v*2048)-top) for u, v in uv}
             if mat != target or corners != {(x, y) for x in (2, width-2) for y in (2, height-2)}:
                 raise ValueError(f'{key} {num}: unexpected texture {mat} or cell {corners}')

@@ -63,7 +63,7 @@ namespace Luma {
                 if(Step==Chapter.Hub){
                     message=GardenMessage();
                     Button(10,-.207f,-.258f);Button(11,0,-.258f);
-                    Button(completed?12:help?22:21,.207f,-.258f);
+                    if(visitorLine<0 || completed)Button(completed?12:help?22:21,.207f,-.258f);
                     if(completed)Button(17,-.303f,-.046f,.56f,.84f);
                 }
                 if(Step==Chapter.Result && bestFrameCount>1)Button(13,0,-.283f);
@@ -140,7 +140,7 @@ namespace Luma {
                 case 19:
                     SetMenu(Desk.Play,t);waiting=friend;friend=Starter();trial=true;teaching=ladder=false;
                     enemy=Opponent(1);State(Chapter.Fight,t);break;
-                case 21:case 22:help=!help;break;
+                case 21:case 22:if(visitorLine<0)help=!help;break;
             }
         }
     }
