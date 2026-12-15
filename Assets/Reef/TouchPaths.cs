@@ -210,7 +210,11 @@ namespace Luma
             int r=Hand(handSystem.rightHand,ref rightTip,aim,out var b,out var rp);
             int owner=pair.Select(a,lp,b,rp,Time.unscaledTime);
             if(juggling)HandBall(a,lp,b,rp);
-            if(showing)Lift(owner!=0,owner==1?lp:rp);
+            if(showing){
+                if(lastConductor!=owner)handRun=false;
+                lastConductor=owner;
+                Lift(owner!=0,owner==1?lp:rp);
+            }
             if(greeting)PetByHand(owner!=0,owner==1?lp:rp);
             if(owner!=0 && l<0 && r<0 && Touch.activeTouches.Count==0){
                 V p=owner==1?lp:rp;

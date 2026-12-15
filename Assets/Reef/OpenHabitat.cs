@@ -74,6 +74,9 @@ namespace Luma {
                     float sign=i%2==0?1:-1;
                     float angle=1.26f*i+sign*wanderTime*(.21f+.018f*i);
                     var fish=shoals[i];
+                    // Give the giant space, keep fish elsewhere in the sea.
+                    float front=showing?1f-SmoothStep(0,1,InverseLerp(.44f,1.04f,Abs(DeltaAngle(0,angle*Rad2Deg))*Deg2Rad)):0;
+                    Scale(fish,1-.9999f*front*ascent);
                     fish.localPosition=SweepPoint(angle,3.72f+.77f*Sin(i+wanderTime*.36f),1.26f+.94f*Sin(8*i+wanderTime*.64f));
                     fish.localRotation=Quaternion.Euler(9*Sin(i+wanderTime),angle*Rad2Deg+sign*90+7*Cos(wanderTime*6+i),6*Sin(i+wanderTime));
                 }

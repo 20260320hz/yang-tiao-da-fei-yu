@@ -7,7 +7,7 @@ namespace Luma {
         const int KeyBase=10;
         enum Desk { Play, Home, Pause, Quit, Abandon, Restart, Replay }
         Desk menu;
-        readonly Transform[] keys=new Transform[38];
+        readonly Transform[] keys=new Transform[39];
         Transform notes;
         int note=-2;
         float pausedAt,lastKey=-10;
@@ -61,7 +61,7 @@ namespace Luma {
                 message=menu==Desk.Quit?(Isolated?1:2):menu==Desk.Restart?18:3;
                 Button(7,-.117f,-.13f);Button(menu==Desk.Quit?8:menu==Desk.Restart?18:9,.117f,-.13f);
             }else{
-                float top=Step==Chapter.Fight?.114f:.094f;
+                float top=Step==Chapter.Fight?.114f:showing?.198f:.094f;
                 Button(1,.302f,top,.56f,.87f);
                 if(Step==Chapter.Shell && t<TutorialAt)Button(2,-.302f,.094f,.56f,.87f);
                 else if(Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Guide && Step!=Chapter.Resume)
@@ -73,7 +73,8 @@ namespace Luma {
                     Button(36,.323f,-.041f,.56f,.94f);
                 }else if(Step==Chapter.Hub && showing){
                     message=TitanHint;
-                    Button(36,.266f,-.167f,.56f,.98f);
+                    if(!big)Button(36,.278f,-.169f,.56f,.93f);
+                    else if(CanConduct)Button(38,.294f,-.173f,.56f,.93f);
                 }else if(Step==Chapter.Hub && greeting){
                     message=depart?-1:CloseMessage();
                     if(!depart)Button(29,.302f,-.13f,.56f,.89f);
@@ -186,6 +187,7 @@ namespace Luma {
                 case 35:Peek();break;
                 case 36:if(juggling)EndBall();else Stow();break;
                 case 37:StartBall();break;
+                case 38:JumpTogether(0);break;
                 case 21:case 22:if(visitorLine<0)help=!help;break;
             }
         }

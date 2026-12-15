@@ -11,6 +11,9 @@
 
 想看它一口长歪，点半空带光圈的奇物。每处轮流出现三种。草地可试墨镜香蕉，海底可以把一座小岛喂进去，天空能遇到电视。第一次喂奇物会立即破壳，点「就养它」保留这个样子。后面每段只吃一次奇物，搭配普通金果可以改变成长偏好。吃到一半点「返回」可取消。
 
+在「看真身」里点小伙伴或从下往上抬食指。巨大化以后，手在身前左右挥动，六个小跟班会一起跳。也可以点「全场起跳」。第三下翻跟头，点主角收回，点返回退出。演出期间不会消耗培养时间，断开手追踪后重新出现也不会直接触发。
+
+- `Encore.cs` 处理起跳与手部轨迹，`SkyThrow.cs` 按当前部件估算出场距离。重做用 `python Tools/Era.py` 和 `SkyReview.Refresh -encore -procession`。检查 528 个造型用 `SkyReview.Run -tourCasts`，输出 `Logs/Parade/fit.csv`。图案和 11 组跟班在 `ThunderMaker.cs` 中烘焙，演出不改变角色战斗体积。
 - `Strays.cs` 负责觅食、吞咽与破壳，`FindsMaker.cs` 构造九个独立可点物件。重做时先执行 `python Tools/Era.py`，再运行 `FindsReview.Remake -findMovie`。验收使用 `FindsReview.Run -realFinds`，输出 72 条记录到 `Logs/Strays/wild.csv`。点按与暂停用脚本触发，时间跟随电脑实时时钟。
 - `SunPhysics.cs` 在独立的 PhysX 物理空间中按每秒 90 次做抛物线运动与接触查询。美术和打招呼共用图集，改造型时执行 `python Tools/Era.py` 后用 `SunReview.Remake`。单独测接球使用 `SunReview.Run`，追加 `-sunSoak` 跑三地图共 33 回连续渲染，输出 `Logs/Solar/catch.csv`。手部坐标由脚本提供。
 - `Festival.cs` 让观众跟着真实命中起哄。青色星标标出自己的伙伴，地环分别标出双方，蛋靠滚动和震荡还击。新生潜力随真实培养进度和属性增长消退，回到幼年不会重复获得。

@@ -55,7 +55,20 @@ def check(apk, require_range=False):
                 for section,slots in [("Body",11),("Head",3),("Foot",8),("Fin",4),("Arm",6)]:
                     for i in range(slots):
                         require(kit,section+str(i))
-        groups.update(TideDesk=(0, 38 if forms else 30 if bond else 29 if outdoors else 24), Notes=(0, 89 if forms else 61 if bond else 53 if outdoors else 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
+        encore = any(node.get("name") == "Encore" for node in nodes)
+        if encore and require_range:
+            stage=require(require(wild,"Circus"),"Encore")
+            for form in range(11):
+                row=require(stage,f"Club{form}")
+                for j in range(6):
+                    require(row,f"Fan{j}")
+            for j in range(3):
+                require(stage,f"Pop{j}")
+            gems=require(wild,"Strays")
+            for j in range(9):
+                require(gems,f"Trinket{j}")
+            print("Eleven fan clubs, three comic bursts, nine roaming finds.")
+        groups.update(TideDesk=(0, 39 if encore else 38 if forms else 30 if bond else 29 if outdoors else 24), Notes=(0, 92 if encore else 89 if forms else 61 if bond else 53 if outdoors else 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
     count = 0
     for key, bounds in groups.items():
         parent = next(node for node in nodes if node.get('name') == key)
@@ -83,6 +96,13 @@ def check(apk, require_range=False):
                 if key == 'Notes' and num >= 20:
                     target = 'Arrival'
                     left, top = (num-20) % n * width, (num-20) // n * height
+            if (key=="Notes" and num>=89) or (key=="TideDesk" and num==38):
+                top = (num - 88)*128 if key == 'Notes' else 0
+                corners = {(round(u*1024), round(v*512)-top) for u,v in uv}
+                if mat != 'Thunder' or corners != {(x,y) for x in (2,width-2) for y in (2,126)}:
+                    raise ValueError(f'Encore label mismatch {key} {num} {corners}')
+                count += 1
+                continue
             if (key=="Notes" and num>=61) or (key=="TideDesk" and num>=30):
                 top=0 if key=="TideDesk" else 256
                 cell=num-(30 if key=="TideDesk" else 61)

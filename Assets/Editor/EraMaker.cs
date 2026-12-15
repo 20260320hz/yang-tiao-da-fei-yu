@@ -7,8 +7,8 @@ namespace Luma {
             BakeCircus(root);BakeSun(root);BakeFinds(root);
             var desk=root.Find("TideDesk");var notes=desk.Find("Notes");
             if(notes.childCount<61)throw new System.Exception("BakeRange must precede growth UI.");
-            for(int i=30;i<38;i++)if(desk.Find("Key"+i))Object.DestroyImmediate(desk.Find("Key"+i).gameObject);
-            for(int i=61;i<89;i++)if(notes.Find("Tag"+i))Object.DestroyImmediate(notes.Find("Tag"+i).gameObject);
+            for(int i=30;i<39;i++)if(desk.Find("Key"+i))Object.DestroyImmediate(desk.Find("Key"+i).gameObject);
+            for(int i=61;i<92;i++)if(notes.Find("Tag"+i))Object.DestroyImmediate(notes.Find("Tag"+i).gameObject);
             var label=Mat("Era");Transparent(label);
             for(int j=0;j<36;j++){
                 bool button=j<8;
@@ -21,6 +21,7 @@ namespace Luma {
                 if(button)target.gameObject.AddComponent<BoxCollider>().size=new V(.151f,.057f,.025f);
                 target.gameObject.SetActive(false);
             }
+            BakeEncore(root);
         }
     }
 }

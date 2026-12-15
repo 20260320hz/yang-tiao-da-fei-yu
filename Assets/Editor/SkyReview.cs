@@ -15,6 +15,9 @@ public static class SkyReview {
         ReefMaker.BakeLife();
         Run();
     }
+    public static void Refresh(){
+        ReefMaker.BakePlaymates();Run();
+    }
     public static void Run(){
         int HiddenActor(V a,V b,float first,float second)=>(int)typeof(FirstLight)
             .GetMethod("HiddenActor",BindingFlags.NonPublic|BindingFlags.Static)
@@ -40,12 +43,39 @@ public static class SkyReview {
         var old=RenderTexture.active;cam.targetTexture=rt;
         var tex=new Texture2D(w,h,TextureFormat.RGB24,false);
         bool movie=Array.IndexOf(Environment.GetCommandLineArgs(),"-procession")>=0;
+        bool suite=Array.IndexOf(Environment.GetCommandLineArgs(),"-tourCasts")>=0;
+        bool showcase=suite || Array.IndexOf(Environment.GetCommandLineArgs(),"-encore")>=0;
+        using var crops=new StreamWriter(folder+(suite?"fit.csv":"sample.csv"));
+        crops.WriteLine("family,variant,beat,peak,low,left,right,topPart");
+        int variant=0;
+        string prefix=showcase?"encore":"orbit";
         int counter=0;
         float time=15.2f;
         Transform Find(string path)=>c.transform.Find(path);
         bool Active(string path)=>Find(path).gameObject.activeInHierarchy;
         var target=Find("Wilds/Nuzzle");var pet=Find("Garden/Cub");
+        void Project(int kind,int beat){
+            // Use mesh vertices, not axis-aligned world bounds, to catch a clipped
+            // face or crown when the idol leans towards a narrow spectator camera.
+            float peak=-1f,floor=2f,left=2f,right=-1f;
+            string topName="";
+            var clip=cam.projectionMatrix*cam.worldToCameraMatrix;
+            foreach(var node in pet.GetComponentsInChildren<MeshFilter>()){
+                var mesh=node.sharedMesh;
+                if(!mesh || !mesh.isReadable || !node.GetComponent<MeshRenderer>().enabled)continue;
+                var model=clip*node.transform.localToWorldMatrix;
+                foreach(var v in mesh.vertices){
+                    var q=model.MultiplyPoint(v);
+                    if(q.y>peak){peak=q.y;topName=node.name;}
+                    floor=Mathf.Min(floor,q.y);
+                    left=Mathf.Min(left,q.x);right=Mathf.Max(right,q.x);
+                }
+            }
+            crops.WriteLine(FormattableString.Invariant($"{kind},{variant},{beat},{peak:F3},{floor:F3},{left:F3},{right:F3},{topName}"));
+            if(!suite)Debug.Log($"Idol {kind} {beat} x={left:F2}/{right:F2} y={floor:F2}/{peak:F2}");
+        }
         void Shot(string label){
+            if(suite)return;
             cam.Render();RenderTexture.active=rt;
             tex.ReadPixels(new Rect(0,0,w,h),0,0,false);
             File.WriteAllBytes(folder+label+".jpg",tex.EncodeToJPG(92));
@@ -53,7 +83,7 @@ public static class SkyReview {
         bool record=false;
         void Step(float dt=1f/24){
             time+=dt;c.Seek(time);
-            if(record && movie)Shot($"orbit-{counter++:D4}");
+            if(record && movie)Shot($"{prefix}-{counter++:D4}");
             if((bool)Read("showing")){
                 Check(eyes==cam.transform.position,"Camera moved");
                 Check(float.IsFinite(pet.position.y) && pet.position.z>.27f,"Near plane");
@@ -87,16 +117,16 @@ public static class SkyReview {
             Wait(4);Check(Active("Garden/Fruit2"),"Feeding failed to resume");
             Click(30);
             float lo=100,hi=0,up=0;
-            for(int form=0;form<=10;form++){
-                if(form>0){
+            for(variant=0;variant<(suite?48:1);variant++)for(int form=0;form<=10;form++){
+                if(form>0 || variant>0){
                     // An authored fixture in the editor only. Runtime and replay use
                     // identical constructors and the real camera, transforms and hit tests.
-                    Genome dna=LifeReview.Exemplar((form-1)%9,0);
+                    Genome dna=form==0?LifeReview.Specimen(4857+variant,0,0):LifeReview.Exemplar((form-1)%9,variant);
                     if(form==10)dna.keepsake=7;
-                    Set("friend",dna);Set("pupil",null);Set("challenge",6);
+                    Set("friend",dna);Set("pupil",null);Set("challenge",dna.Age);
                     Wait(3);
                 }
-                if(form>0)Click(24+(int)Read("biome"));
+                if(form>0 || variant>0)Click(24+(int)Read("biome"));
                 string Signature()=>Convert.ToBase64String(((Genome)Read("friend")).Pack());
                 string genome=Signature();before=Clock();
                 record=form==3 || form==8 || form==9 || form==10;
@@ -124,12 +154,45 @@ public static class SkyReview {
                     Click(1);Check(!Active("Garden/Cub") && !Active("Wilds/Circus"),"Visible while paused");
                     Click(3);Wait(6);Check(Active("Wilds/Circus"),"Lost the show");
                 }
+                if(showcase){
+                    const string club="Wilds/Circus/Encore";
+                    int family=(int)new LifePlan((Genome)Read("friend")).frame;
+                    var fans=Find(club+"/Club"+family);
+                    Check(Active(club) && fans.gameObject.activeInHierarchy && fans.childCount==6,"Wrong audience");
+                    Check(Active("TideDesk/Key38") && !Active("TideDesk/Key36"),"Missing dance switch");
+                    Check(Find(club).GetComponentsInChildren<Collider>(true).Length==0,"Decor caught input");
+                    Project(family,-1);
+                    int Votes()=>(int)Read("cheers");
+                    float head=(float)Read("eyeY");
+                    void Finger(float x,bool valid=true){
+                        Do("Lift",valid,new V(x,head-.18f,.45f));Step();
+                    }
+                    Finger(-.18f);Finger(.20f);Finger(.08f,false);Finger(-.18f);
+                    Wait(4);Finger(.12f);
+                    Check(Votes()==0,"Lost hand started party");
+                    int startFrame=counter;
+                    for(int turn=0;turn<3;turn++){
+                        float dir=turn==1?-1:1;
+                        if(turn==1 || form%2==1 && turn==2){Click(38);Wait(10);}
+                        else{
+                            Finger(0,false);
+                            for(int j=0;j<10;j++)Finger(dir*(j*.027f-.13f));
+                        }
+                        Check(Votes()==turn+1,"Missed cue "+form+" / "+turn);
+                        Click(38);Check(Votes()==turn+1,"Tap and motion counted twice");
+                        Wait(5);Project(family,turn);Shot("party"+form+"-"+turn);
+                        Wait(9);
+                    }
+                    Check(Clock()==before && genome==Signature(),"Dance changed the pet");
+                    Wait(5);Shot("after"+form);
+                    Debug.Log($"Encore {form}: family={family} start={startFrame} end={counter} score={Votes()}");
+                }
                 Tap();Wait(29);Check(!(bool)Read("big") && pet.lossyScale.x<.17f,"Return");
                 Click(36);Wait(4);record=false;
-                Check(!Active("Wilds/Circus") && Active("TideDesk/Key10") && !(bool)Read("showing"),"No return");
+                Check(!Active("Wilds/Circus") && !Active("TideDesk/Key38") && Active("TideDesk/Key10") && !(bool)Read("showing"),"No return");
                 Check(genome==Signature() && Clock()==before,"Changed on return");
             }
-            Debug.Log($"RangeTest Sky PASS egg+9+ash floorScale={lo:F2}..{hi:F2} upper={up:F2} hand=6 gaze=5 frames={counter}");
+            Debug.Log($"RangeTest Sky PASS casts={variant*11} egg+9+ash floorScale={lo:F2}..{hi:F2} upper={up:F2} hand={6*variant} gaze={5*variant} frames={counter}");
         }finally{
             cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);
             Object.DestroyImmediate(sky);Object.DestroyImmediate(tex);

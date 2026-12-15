@@ -43,7 +43,7 @@ captions=[
     "试试换个地方喂它，下一次会长成什么",
     "吃掉奇物  ·  下一次蜕变会记住它",
     "抬手把它抛上天  ·  也可以点它",
-    "再点一次，把这颗星球收回来",
+    "左右挥手带它跳  ·  点它收回来",
     "还差两次，就能拐走一颗小太阳",
     "最后一下  ·  小太阳戴好墨镜了",
     "三日同天  ·  你们把天空掏空了",
@@ -55,3 +55,9 @@ captions=[
 for i,words in enumerate(captions):
     card(i%2*1024,256+i//2*128,1024,words,gold if i<=14 else mint,46)
 sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Era.png")
+sheet=Image.new("RGBA",(1024,512))
+draw=ImageDraw.Draw(sheet)
+card(0,0,512,"全场起跳",gold,56)
+for i,words in enumerate(["它们在学你  ·  再挥一次手","全场准备  ·  再来一次！","地心引力  ·  今天请假"]):
+    card(0,128*(i+1),1024,words,(mint,gold,rose)[i],46)
+sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Thunder.png")

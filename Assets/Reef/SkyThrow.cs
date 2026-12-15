@@ -7,18 +7,19 @@ namespace Luma {
         // Move an existing character in metres, never rescale the garden, arena or viewer.
         bool showing,big,following,raising;
         float reveal,castTime,ascent,releaseX,upFrom,trackTime,tinySize,fullSize,viewDepth;
-        float homeHeading,homePace;
+        float homeHeading,homePace,normalMetre,normalDepth;
+        readonly System.Collections.Generic.List<MeshFilter> starMeshes=new System.Collections.Generic.List<MeshFilter>(96);
         V homeFeet,heldFeet,launchAt,trackedFinger;
         Transform circus;
         readonly Transform[] flares=new Transform[6];
         void BindCircus(){
-            circus=wilds.Find("Circus");
+            circus=wilds.Find("Circus");BindEncore();
             for(int j=0;j<flares.Length;j++)flares[j]=circus.Find("Sparks"+j);
         }
         // Coordinates are relative to the viewer's floor. This is also the fallback
         // for gaze-only play and devices which momentarily lose a fingertip.
         V ByMe=>new V(0,GroundDrop-.172f-.43f*tinySize,.577f);
-        int TitanHint=>big?80:following?86:79;
+        int TitanHint=>big?CheerLine():following?86:79;
         void Peek(){
             if(Frozen || juggling || showing || greeting || roaming || Step!=Chapter.Hub || friend==null)return;
             if(pupil==null || pupil.gene!=friend)pupil=new TideDuel.Swimmer(friend,0);
@@ -37,7 +38,15 @@ namespace Luma {
                 FrameKind.Ray=>.801f,_=>.94f
             };
             fullSize=Max(3.07f,fullSize*fit);
-            viewDepth+=.87f*(1-fit);
+            viewDepth+=.87f*(1-fit)+.39f;
+            // Keep the first full leap readable even in the narrow preview camera.
+            // Back the tallest sets off a little. Do not rotate a player's head.
+            viewDepth+=pupil.plan.frame switch{
+                FrameKind.Bell=>.93f,FrameKind.Crescent=>.47f,FrameKind.Ember=>.65f,
+                FrameKind.Forge=>.34f,FrameKind.Reef=>.39f,FrameKind.Prowler=>.24f,
+                _=>0
+            };
+            normalMetre=fullSize;normalDepth=viewDepth;
             heldFeet=launchAt=ByMe;
             help=false;rest=0;
             Decorate(false);Signal(14,.58f);
@@ -49,18 +58,51 @@ namespace Luma {
             petPos=homeFeet;yawPet=homeHeading;runSpeed=homePace;
             lastGarden=-1;rest=0;
         }
+        // Project active meshes into the upright character frame once per toss.
+        // This covers a tall mutation or a raised paw without taking control of
+        // the viewer. It needs no readable vertex buffer on the headset.
+        void FitStar(){
+            fullSize=normalMetre;viewDepth=normalDepth;
+            if(!cub || cub.lossyScale.x<.01f)return;
+            cub.GetComponentsInChildren(false,starMeshes);
+            Matrix4x4 root=cub.worldToLocalMatrix;
+            float rise=0;
+            // The Sunbird fully extends the tips of both wings after takeoff.
+            float stroke=pupil.plan.frame==FrameKind.Sunbird?.124f:0;
+            foreach(var item in starMeshes){
+                var mesh=item.sharedMesh;
+                if(!mesh)continue;
+                var bounds=mesh.bounds;
+                var matrix=root*item.transform.localToWorldMatrix;
+                for(int j=0;j<8;j++){
+                    var p=matrix.MultiplyPoint3x4(bounds.center+V.Scale(bounds.extents,
+                        new V((j&1)==0?-1:1,(j&2)==0?-1:1,(j&4)==0?-1:1)));
+                    // Lean, feet leaving the ground, and a 34-degree vertical half angle.
+                    float x=Abs(p.x);
+                    float tip=p.y+.145f+stroke+Min(.308f*x,.55f*x*x/Max(.01f,p.y));
+                    rise=Max(rise,tip/.626f-p.z+.113f*x);
+                }
+            }
+            starMeshes.Clear();
+            if(rise<.4f || !float.IsFinite(rise))return;
+            float head=(GroundDrop-(biome==1?.23f:.01f))/.626f;
+            const float limit=6.78f;
+            fullSize=Clamp((limit+head)/rise,3.07f,normalMetre);
+            viewDepth=Max(normalDepth,Min(limit,rise*fullSize-head));
+        }
         void Toss(){
             if(!showing || Frozen || reveal<.9f || castTime<1.18f)return;
             castTime=trackTime=0;big=!big;
             if(big){
-                launchAt=heldFeet;
+                NewStage();FitStar();launchAt=heldFeet;
                 releaseX=Clamp(heldFeet.x*2.4f,-.56f,.56f);
             }else heldFeet=ByMe;
             following=raising=false;
             Signal(big?13:15,.69f);
         }
         void Lift(bool valid,V tip){
-            if(!showing || Frozen || big || reveal<.88f || ascent>.001f)return;
+            if(big){Conduct(valid,tip);return;}
+            if(!showing || Frozen || reveal<.88f || ascent>.001f)return;
             if(!valid || tip.z<.26f || tip.z>.91f || Abs(tip.x)>.46f ||
                 tip.y<eyeY-.58f || tip.y>eyeY+.27f){
                 raising=false;return;
@@ -95,14 +137,18 @@ namespace Luma {
             V feet=V.Lerp(origin,V.Lerp(tiny,worldFeet,travel),u);
             feet.y+=.29f*Sin(PI*u)+(big?.86f:.43f)*Sin(PI*travel)+giant*.08f*Max(0,bounce);
             float metre=Lerp(tinySize,fullSize,giant);
-            yawPet=LerpAngle(homeHeading,180+Sin(wanderTime*1.37f)*(big?11:6),u);
+            float hop=JumpShape();
+            encoreLean=MoveTowards(encoreLean,big && handRun && castTime<=handUntil?Clamp(handLast*1.9f,-1,1):0,dt*3.8f);
+            feet.y+=hop*metre*.072f;
+            feet.x+=metre*.037f*encoreLean;
+            yawPet=LerpAngle(homeHeading,180-encoreLean*22+Sin(wanderTime*1.37f)*(big?11:6),u);
             runSpeed=.28f*(Sin(PI*u)+Sin(PI*p));
             petPos=(feet-V.forward*FieldDistance)/FieldSize;
             PoseCub(pupil,wanderTime,dt);
             cub.localPosition=petPos;
             float raw=cub.localScale.x;
             float roll=SmoothStep(0,1,p)*360*(releaseX<0?1:-1);
-            cub.localScale=new V(1-.08f*bounce,1+.16f*bounce,1)*
+            cub.localScale=new V(1-.08f*bounce,1+.16f*bounce+.041f*hop,1)*
                            Lerp(raw,metre/FieldSize,u);
             // Faces trump posture. Even a very tall pet leans to peer down at you.
             int count=pupil.anatomy.heads;
@@ -112,7 +158,7 @@ namespace Luma {
                 cubSockets.eyes[i].localRotation*=tilt;
             }
             cubSockets.display.Face(pupil);
-            cub.localRotation=Quaternion.Euler(3.7f*Sin(2*wanderTime),0,roll+3.1f*Sin(1.94f*wanderTime));
+            cub.localRotation=Quaternion.Euler(3.7f*Sin(2*wanderTime),0,roll+3.1f*Sin(1.94f*wanderTime)-hop*spinWay*14-encoreLean*4);
             FollowCub();
             var shade=cub.GetChild(4);
             Show(shade,biome!=1 && giant>.87f && !Frozen);
@@ -121,6 +167,7 @@ namespace Luma {
             Show(circus,big && p>.4f);
             if(!circus.gameObject.activeSelf)return;
             OrbitBurst(feet+V.forward*(.38f*metre)+V.up*(.52f*metre),metre,castTime-.53f,pupil.plan);
+            StageShow();
         }
         void OrbitBurst(V center,float size,float elapsed,LifePlan plan){
             circus.localPosition=center;
