@@ -140,6 +140,8 @@ public static class CarnivalLeague {
             int frames=0,events=0,peak=0;
             string prefix=home+"-"+visitor;
             bool saved=false,covered=false;
+            int lastQuote=-1,slogans=0;
+            var ticker=c.transform.Find("Voyage/Dispatch");
             while(c.Step==FirstLight.Chapter.Fight && age<50){
                 double wall=watch.Elapsed.TotalSeconds;
                 float dt=live?Mathf.Clamp((float)(wall-last),.0001f,.1f):1f/24;last=wall;
@@ -148,6 +150,21 @@ public static class CarnivalLeague {
                 if(movie)Snap($"bout{home}-{frames:D4}");else if(live)cam.Render();
                 frames++;
                 Check(cam.transform.position==eyes,"Camera");
+                int line=battle.Headline;
+                if(line!=lastQuote){
+                    lastQuote=line;
+                    Check(line>=0 && line<64 && ticker.Find("Tag"+line).gameObject.activeInHierarchy,"Commentary "+line);
+                    if(line>=32){
+                        int voice=(line-32)/16,kind=line%16;
+                        Check(battle.speaker==voice && (kind>=11?battle.cue==TideDuel.Cue.Win:
+                            battle.cue==TideDuel.Cue.Rush && kind==(int)battle.units[voice].plan.frame),"Wrong call");
+                        if(kind<11){
+                            Check((slogans&(1<<voice))==0,"Repeating catchphrase");
+                            slogans|=1<<voice;
+                        }
+                        Snap(prefix+"-quote"+voice+(kind>=11?"W":""));
+                    }
+                }
                 if(battle.Finished)continue;
                 if(frames==13)Snap(prefix+"-open");
                 if(sides[0].gameObject.activeInHierarchy || sides[1].gameObject.activeInHierarchy)show+=dt;
@@ -184,7 +201,7 @@ public static class CarnivalLeague {
             Click(13);Do("DrawReplay",.75f);Snap(prefix+"-repeat");Click(14);
             Tick(.64f);c.Choose(0,now);Tick();
             Check(c.Step==FirstLight.Chapter.Hub && left.Pack().SequenceEqual(((Genome)Read("friend")).Pack()),"Return");
-            Debug.Log($"Stands {id} {home}v{visitor} seconds={age:F1} frames={frames} overlap={occluded:F2} lost={miss:F2} worst={worst:F2} meshes={peak}");
+            Debug.Log($"Stands {id} {home}v{visitor} seconds={age:F1} frames={frames} overlap={occluded:F2} lost={miss:F2} worst={worst:F2} meshes={peak} quotes={slogans}");
         }finally{
             battle?.Dispose();
             cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);

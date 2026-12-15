@@ -11,6 +11,26 @@ namespace Luma
         public int cueCount {get;private set;}
         public int confirmedFlyBy {get;private set;}
         int importance;
+        // The overlay hears the same cue as the simulation. It cannot predict
+        // a dodge, change damage, consume RNG or replay a point as a KO.
+        public int Headline {get;private set;}
+        int quoted;
+        int HeadlineFor(int side,Cue moment){
+            var star=units[side];
+            int regular=16*side+(int)moment;
+            int offset=32+16*side;
+            if(moment==Cue.Rush && star.plan.expressed && (quoted & (1<<side))==0){
+                quoted|=1<<side;
+                return offset+(int)star.plan.frame;
+            }
+            if(moment!=Cue.Win)return regular;
+            if(star.hp==star.maximum)return offset+11;
+            if(star.hp*9<=star.maximum)return offset+12;
+            if(star.anatomy.launches>=2)return offset+13;
+            if(star.evades>=3)return offset+14;
+            if(star.blocks>=3)return offset+15;
+            return regular;
+        }
         readonly float[] lastFlight={-10,-10},lastRest={-10,-10};
         readonly int[] announced=new int[2];
         void Call(int side,Cue moment,int priority){
@@ -22,6 +42,7 @@ namespace Luma
             if(priority<10 && ((age<.97f && priority<8 && cue!=Cue.Open) || (priority<=importance && age<1.53f) ||
                 (cue==moment && side==speaker && age<2.4f)))return;
             cue=moment;speaker=side;called=Time;importance=priority;cueCount++;
+            Headline=HeadlineFor(side,moment);
         }
         void Observe(int side){
             var u=units[side];
@@ -96,7 +117,7 @@ namespace Luma
             var cue=duel.cue;
             float age=duel.Time-duel.called;
             bool final=duel.Finished;
-            int id=16*side+(int)cue;
+            int id=duel.Headline;
             Row(dispatch,final || age<1.82f?id:-1,ref dispatchId);
             // Stable spectator plane. The player's head/camera is never repositioned.
             float sign=side==0?-1:1;

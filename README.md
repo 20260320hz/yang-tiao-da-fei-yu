@@ -16,6 +16,7 @@
 - `Encore.cs` 处理起跳与手部轨迹，`SkyThrow.cs` 按当前部件估算出场距离。重做用 `python Tools/Era.py` 和 `SkyReview.Refresh -encore -procession`。检查 528 个造型用 `SkyReview.Run -tourCasts`，输出 `Logs/Parade/fit.csv`。图案和 11 组跟班在 `ThunderMaker.cs` 中烘焙，演出不改变角色战斗体积。
 - `Strays.cs` 负责觅食、吞咽与破壳，`FindsMaker.cs` 构造九个独立可点物件。重做时先执行 `python Tools/Era.py`，再运行 `FindsReview.Remake -findMovie`。验收使用 `FindsReview.Run -realFinds`，输出 72 条记录到 `Logs/Strays/wild.csv`。点按与暂停用脚本触发，时间跟随电脑实时时钟。
 - `SunPhysics.cs` 在独立的 PhysX 物理空间中按每秒 90 次做抛物线运动与接触查询。美术和打招呼共用图集，改造型时执行 `python Tools/Era.py` 后用 `SunReview.Remake`。单独测接球使用 `SunReview.Run`，追加 `-sunSoak` 跑三地图共 33 回连续渲染，输出 `Logs/Solar/catch.csv`。手部坐标由脚本提供。
+- `Nursery.cs` 为每颗新蛋安排七位本地陪练，按伙伴身份排出不同造型，避开当前外形。重新打开同一页不会重新抽签。教学对手、单机天梯、导入快照和真正的再战仍用原有规则。用 `RosterReview.Run -rivalTour -nographics` 抽 4,608 组并跑首战双向对照。冲撞解说和结尾战报只引用已经发生的事，换文案后运行 `python Tools/Calls.py`，再用 `CarnivalLeague.Remake` 更新场景。
 - `Festival.cs` 让观众跟着真实命中起哄。青色星标标出自己的伙伴，地环分别标出双方，蛋靠滚动和震荡还击。新生潜力随真实培养进度和属性增长消退，回到幼年不会重复获得。
 - 用 `CarnivalLeague.Spectate -stands -season 1` 检查 11 种身体互换站位的 110 场对战。`CarnivalLeague.Sweep -grandPrix -nographics` 跑快速数值测试。运行 `python Tools/CarnivalReport.py Logs/League/grandstand1-native.csv` 看近战、战局反转和遮挡，`BodyLeague.Run -everyAge -deep -nographics` 另测各阶段。
 - `Genome.cs` 写 63 字节 P3 快照，仍读 32 和 48 字节。独立身份、六段记忆、显示年龄都可还原。新旧头显端的双向兼容不作承诺。练习包不保存进度。

@@ -162,12 +162,39 @@ namespace Luma
             if(n==0)return Starter();
             if(n==8 && best!=null)return best;
             if(n==9 && imported!=null)return imported;
-            int tier=ladder?rank:2;
-            var r=new System.Random(351+997*n+tier*29);
+            return MakeChallenger(n,ladder?rank:2,ladder,friend);
+        }
+        // A pet's local exhibition roster is distinct from ranked fixtures.
+        // Step through a prime-sized ring to avoid duplicate silhouettes and
+        // skip our current form. Looking at a card never rolls player RNG.
+        static int GuestBody(uint key,int n,int avoid){
+            int slot=(int)(key%11);
+            int step=1+(int)(LifePlan.Fold(key^0x7429f3bu)%10);
+            while(true){
+                if(slot!=avoid && --n==0)return slot;
+                slot=(slot+step)%11;
+            }
+        }
+        static Genome MakeChallenger(int n,int tier,bool ranked,Genome partner){
+            if(n<1 || n>7)throw new System.ArgumentOutOfRangeException(nameof(n));
+            bool local=!ranked && partner!=null && partner.origin!=0;
+            int fixedSeed=351+997*n+tier*29;
+            var us=local?new LifePlan(partner):default;
+            var r=new System.Random(local?(int)(LifePlan.Fold(us.identity^(uint)fixedSeed)&0x7fffffffu):fixedSeed);
             var g=new Genome{seed=(uint)r.Next()};
             int recipe=new[]{0,0,1,0,2,3,4,5}[n];
-            int doses=ladder?2+tier/3:n==1?1:n>=6?4:3;
+            int doses=ranked?2+tier/3:n==1?(local?3:1):n>=6?4:3;
             for(int j=0;j<doses;j++)g.Inherit(j==0||j%2==1?recipe:r.Next(6),null,r);
+            if(local && n==1){
+                // An adult with one old training dose used to fight a fully trained
+                // youngster. Roll a moderate sparring budget, independent of player
+                // stats or result. The starter and the ladder keep their old draws.
+                int budget=r.Next(79,93);
+                float ratio=budget/(float)g.Mass;
+                g.lift=RoundToInt(g.lift*ratio);g.shell=RoundToInt(g.shell*ratio);
+                g.pulse=Max(0,budget-g.lift-g.shell);
+                g.Express();
+            }
             g.length=(byte)(n==3?237:r.Next(45,198));g.width=(byte)(n==2?237:r.Next(42,196));
             g.arch=(byte)r.Next(45,210);g.fin=(byte)r.Next(59,219);
             if(tier>=6)g.gifts=1<<(tier%5);
@@ -178,11 +205,25 @@ namespace Luma
                 int source=j==1 || j==4?r.Next(9):home;
                 g.Remember(source/3,source%3,r.Next(4));
             }
+            if(local){
+                int wanted=GuestBody(us.identity,n,(int)us.frame);
+                if(wanted==0)g.keepsake=1;
+                else if(wanted==10)g.keepsake=7;
+                else{
+                    // Keep every candidate legal and reversible. A first assignment
+                    // may inherit a secondary body, so vary only the NPC identity.
+                    int path=wanted-1;
+                    for(int j=0;j<6;j++)if(j!=1 && j!=4)
+                        g.seasons[j]=(byte)((g.seasons[j]&0xf0)+path+1);
+                    for(int tries=0;tries<32 && (int)new LifePlan(g).frame!=wanted;tries++)
+                        g.origin=((ulong)(uint)r.Next()<<32)|((uint)n+1);
+                }
+            }
             return g;
         }
         void OpenSculpt(float t){parameter=0;craftReturn=Step;State(Chapter.Sculpt,t);}
         void EnterMode(bool ranked,float t){
-            ladder=ranked;trial=false;mode=0;rivalIndex=ranked?1+(rank%7):firstDuel?1:0;
+            ladder=ranked;trial=false;mode=0;rivalIndex=ranked?1+(rank%7):firstDuel || (friend!=null && friend.origin!=0)?1:0;
             State(Chapter.Match,t);
         }
         void NextOpponent(float t){

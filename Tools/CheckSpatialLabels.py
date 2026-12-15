@@ -69,6 +69,9 @@ def check(apk, require_range=False):
                 require(gems,f"Trinket{j}")
             print("Eleven fan clubs, three comic bursts, nine roaming finds.")
         groups.update(TideDesk=(0, 39 if encore else 38 if forms else 30 if bond else 29 if outdoors else 24), Notes=(0, 92 if encore else 89 if forms else 61 if bond else 53 if outdoors else 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
+    if any(n.get("name")=="Dispatch" for n in nodes):
+        voices = next(n for n in nodes if n.get("name") == "Dispatch")
+        groups["Dispatch"]=(0,64 if len(voices["children"])>=64 else 32)
     count = 0
     for key, bounds in groups.items():
         parent = next(node for node in nodes if node.get('name') == key)
@@ -88,6 +91,10 @@ def check(apk, require_range=False):
             uv = [struct.unpack_from('<ff', buf, offset+i*view.get('byteStride', 8)) for i in range(4)]
             left, top = cell % 4 * 512, cell // 4 * 128 + 32
             width, height = 512, 64
+            if key == 'Dispatch':
+                target = 'Calls' if num < 32 else 'Chants'
+                width,height = 1024,128
+                left,top = ((num%32)//16)*1024,(num%16)*128
             if key in ('TideDesk', 'Notes'):
                 target = 'Garden'
                 width, height = (512 if key == 'TideDesk' else 1024), 128

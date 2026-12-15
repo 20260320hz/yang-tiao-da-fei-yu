@@ -286,7 +286,7 @@ namespace Luma
                 shock.localPosition=nova.localPosition=Place(hit.point);
             }
             Crowd(dt);TrackReplay(dt);ReadDispatch();
-            if(duel.Finished && dt-duel.EndTime>1.05f)State(Chapter.Result,t);
+            if(duel.Finished && dt-duel.EndTime>(duel.Headline>=32?1.64f:1.05f))State(Chapter.Result,t);
         }
         void Voyage(float t){
             Show(world,true);

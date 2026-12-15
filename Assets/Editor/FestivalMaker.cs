@@ -16,6 +16,16 @@ namespace Luma {
             if(!EditorSceneManager.SaveScene(stage))throw new System.Exception("Cannot save FirstLight");
         }
         static void AddFestival(Transform stage){
+            var desk=stage.parent.Find("Dispatch");
+            var saved=screen;
+            screen=Mat("Chants");Transparent(screen);
+            for(int k=0;k<32;k++){
+                string tag="Tag"+(32+k);
+                if(desk.Find(tag))Object.DestroyImmediate(desk.Find(tag).gameObject);
+                Plate(desk,tag,"Chants"+k,.586f,.07325f,(k/16)*1024,(k%16)*128,1024,128);
+                desk.Find(tag).gameObject.SetActive(false);
+            }
+            screen=saved;
             var enamel=Mat("Glaze");
             Transform Fresh(Transform group,string name){
                 var old=group.Find(name);if(old)Object.DestroyImmediate(old.gameObject);

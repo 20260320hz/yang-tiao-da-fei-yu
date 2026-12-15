@@ -33,3 +33,40 @@ for col,(name,color) in enumerate([("青方","#74ebff"),("绯方","#ff93ae")]):
         draw.text((x+102,y+85),tag,font=label,anchor="mm",fill="#f8d991")
         draw.text((x+602,y+60),body,font=title,anchor="mm",fill="#fff7e6")
 image.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Calls.png")
+
+# Only the first clean rush per fighter. The final five require the actual
+# finishing conditions. Default calls stay available for both sides.
+quotes=[
+    "蛋壳还没开，先把对面撞开了",
+    "花开了，带冲击波的那种",
+    "猫猫过弯，拒绝刹车",
+    "香蕉一个急停，对面替它刹车",
+    "水母撞上来了，软硬兼施",
+    "对面被一座岛撞了",
+    "飞毯送货上门，签收一下",
+    "小太阳落地，砸了个正着",
+    "插播一条紧急撞击",
+    "三个头全票通过，撞！",
+    "都成灰了，还在往前冲",
+    "一滴血没掉，直接拿下",
+    "就剩一丝血，赢了！",
+    "两次以上腾空，拿下本场",
+    "至少三次闪避，赢在脚下",
+    "挡下三次以上，守出了胜利"
+]
+assert len(quotes)==16
+image=Image.new("RGBA",(2048,2048))
+draw=ImageDraw.Draw(image)
+for side,(name,color,dark) in enumerate([("青方","#99fff3","#125e68"),("绯方","#ffb6ba","#84374f")]):
+    for row,words in enumerate(quotes):
+        x,y=side*1024,row*128
+        win=row>=11
+        ink="#ffdf8d" if win else color
+        draw.rounded_rectangle((x+4,y+5,x+1019,y+122),radius=29,fill="#081831f4",outline=ink,width=3)
+        draw.rounded_rectangle((x+9,y+10,x+188,y+117),radius=24,fill=dark)
+        draw.polygon([(x+151,y+12),(x+226,y+12),(x+171,y+116),(x+131,y+116)],fill=dark)
+        draw.text((x+97,y+38),name,font=label,anchor="mm",fill="#ffffff")
+        draw.text((x+97,y+84),"获胜" if win else "冲撞",font=label,anchor="mm",fill="#ffe4a5")
+        assert draw.textlength(words,font=title)<=763
+        draw.text((x+608,y+60),words,font=title,anchor="mm",fill="#fff4d7")
+image.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Chants.png")
