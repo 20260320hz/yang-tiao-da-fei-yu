@@ -250,8 +250,8 @@ namespace Luma
                 int point=s.currentPosition.sqrMagnitude>.0001f?Contact(s.currentPosition,.014f):-1;
                 if(menu==Desk.Replay && point<0 && !cancel)Scrub(transform.InverseTransformPoint(s.currentPosition));
                 if(!Frozen && Step==Chapter.Hub && point<0 && !cancel && s.currentPosition.sqrMagnitude>.001f){
-                    var p=transform.InverseTransformPoint(s.currentPosition);
-                    GuideLight(p.x,p.y-eyeY+.32f);
+                    var p=garden.InverseTransformPoint(s.currentPosition);
+                    GuideLight(p.x,p.y);
                 }
                 if(Step==Chapter.Shell && !Frozen && target<KeyBase && point<KeyBase){
                     if(cancel || touch.time-touch.startTime>.28)continue;

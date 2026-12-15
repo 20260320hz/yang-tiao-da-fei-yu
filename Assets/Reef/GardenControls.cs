@@ -7,7 +7,7 @@ namespace Luma {
         const int KeyBase=10;
         enum Desk { Play, Home, Pause, Quit, Abandon, Restart, Replay }
         Desk menu;
-        readonly Transform[] keys=new Transform[24];
+        readonly Transform[] keys=new Transform[29];
         Transform notes;
         int note=-2;
         float pausedAt,lastKey=-10;
@@ -16,9 +16,9 @@ namespace Luma {
         bool Frozen=>menu!=Desk.Play;
         void BindDesk(){
             var desk=F("TideDesk");
-            for(int i=0;i<keys.Length;i++)keys[i]=desk.GetChild(i);
+            for(int i=0;i<keys.Length;i++)keys[i]=desk.Find("Key"+i);
             notes=desk.Find("Notes");
-            BindGarden();
+            BindGarden();BindRange();
         }
         void SetMenu(Desk next,float t){
             if(!Frozen && next!=Desk.Play){
@@ -64,10 +64,12 @@ namespace Luma {
                 else if(Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Guide && Step!=Chapter.Resume)
                     Button(0,-.302f,top,.56f,.87f);
                 if(Step==Chapter.Hub){
-                    message=GardenMessage();
+                    message=roaming?52:GardenMessage();
+                    Button(24+biome,-.302f,-.004f,.56f,.89f);
+                    Button(roaming?28:27,.302f,-.004f,.56f,.89f);
                     Button(KnowsRival?23:10,-.207f,-.258f);Button(11,0,-.258f);
                     if(visitorLine<0 || completed)Button(completed?12:help?22:21,.207f,-.258f);
-                    if(completed)Button(17,-.303f,-.046f,.56f,.84f);
+                    if(completed)Button(17,-.303f,-.099f,.56f,.84f);
                 }
                 if(Step==Chapter.Result)message=scoutingNote;
                 if(HasReplay){
@@ -154,6 +156,9 @@ namespace Luma {
                 case 19:
                     SetMenu(Desk.Play,t);waiting=friend;friend=Starter();trial=true;teaching=ladder=false;
                     enemy=Opponent(1);State(Chapter.Fight,t);break;
+                case 24:case 25:case 26:SetBiome((biome+1)%landscapes.Length);break;
+                case 27:StartTrip();break;
+                case 28:ReturnPet();break;
                 case 21:case 22:if(visitorLine<0)help=!help;break;
             }
         }

@@ -23,3 +23,12 @@ messages=[
 for i,label in enumerate(messages):
     plate(i%2*1024,768+i//2*128,1024,label,1 if i>=9 else 0,49)
 sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Garden.png")
+
+
+# Half-size atlas for the roaming controls. Baked buttons use 512 x 128 cells.
+sheet=Image.new("RGBA",(1024,512))
+draw=ImageDraw.Draw(sheet)
+for i,label in enumerate(["去海底","去天空","去溪谷","自由探索","叫它回来"]):
+    plate(i%2*512,i//2*128,512,label,1 if i in (3,4) else 0,57)
+plate(0,384,1024,"转身找伙伴  ·  点「叫它回来」集合",1,46)
+sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Wild.png")

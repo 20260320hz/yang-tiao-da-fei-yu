@@ -17,7 +17,7 @@ namespace Luma
                 var rig=world.Find("Forum/Runner"+side);
                 if(!rig.Find("Anatomy"))Sockets(rig,side);
             }
-            BakeBroadcast(world);BakeGarden(world);
+            BakeBroadcast(world);BakeGarden(world);AddRange(world.parent);
             AssetDatabase.SaveAssets();
             if(!EditorSceneManager.SaveScene(scene))throw new System.Exception("Scene save failed");
         }

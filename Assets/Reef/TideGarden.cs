@@ -47,7 +47,7 @@ namespace Luma {
             interest=2.25f;thinkTime=3.6f;
         }
         int CallStar(Transform hit){
-            if(!hit || Step!=Chapter.Hub || Frozen || completed)return -1;
+            if(!hit || Step!=Chapter.Hub || Frozen || completed || roaming)return -1;
             for(int i=0;i<fruit.Length;i++){
                 if(hit!=fruit[i] || !hit.gameObject.activeInHierarchy || picked[i]>0)continue;
                 copying=false;leadStar=i;pursueTime=3.8f;
@@ -118,7 +118,7 @@ namespace Luma {
         void ResetGarden(Habitat state){
             habitat=state??new Habitat();
             if(habitat.visitor<0 || habitat.visitor>4 || habitat.visitor!=0 && Abs(habitat.companionSide)!=1)habitat.visitor=0;
-            ResetVisitors();
+            ResetVisitors();ResetTrip();
             leadStar=-1;pursueTime=practiceWindow=thinkTime=0;taught=-1;copying=false;
             lastGarden=-1;interest=petition=jump=runSpeed=travel=afterGlow=joy=echoTime=nextMeal=0;
             mannequin=null;System.Array.Clear(food,0,food.Length);
@@ -131,6 +131,7 @@ namespace Luma {
         // silhouette. No feeding targets, passive head movement or stat changes.
         float displayHeading=180,exhibit;
         void GuideLight(float x,float y,bool finger=true){
+            if(roaming)return;
             if(completed){
                 if(finger){
                     float turn=Clamp((Abs(x)-.032f)/.327f,0,1);
@@ -216,7 +217,7 @@ namespace Luma {
         TideDuel.Swimmer mannequin;
         void Showcase(float t){
             Show(beast,false);Show(spines[0],false);Show(morphs[0],false);Show(halos[0],false);
-            if(reeds.gameObject.activeSelf)Decorate(false);
+            if(beacon.gameObject.activeSelf || pearls[0].gameObject.activeSelf)Decorate(false);
             var g=Step==Chapter.Match?enemy:friend;
             if(mannequin==null || mannequin.gene!=g)mannequin=new TideDuel.Swimmer(g,0);
             garden.localPosition=new V(0,eyeY-.206f,1.68f);
@@ -230,11 +231,12 @@ namespace Luma {
             if(Step==Chapter.Result)title.localPosition=new V(0,eyeY+.619f,1.94f);
         }
         void GardenFrame(float t){
-            if(!reeds.gameObject.activeSelf)Decorate(true);
+
             Show(garden,true);Show(beast,false);Show(spines[0],false);Show(morphs[0],false);Show(halos[0],false);
             Show(dais,false);Show(lesson,false);Show(profile,false);Show(title,false);
-            garden.localPosition=new V(0,eyeY-.307f,1.11f);
+
             float dt=lastGarden<0?0:Clamp(t-lastGarden,0,.1f);lastGarden=t;
+            if(FieldFrame(dt))return;
             var h=habitat;h.time+=dt;float now=h.time;
             radiance-=dt;trailTime-=dt;
             if(trail>=0 && (trailTime<=0 || picked[trail]>0 || h.visitor!=0))ClearTrail();
@@ -289,7 +291,7 @@ namespace Luma {
             jump=Max(0,jump-dt*(h.weather==2?.99f:1.58f));
             float peak=Clamp(altitude+.03f,.11f,.246f+.00047f*friend.lift);
             petPos.y=peak*Sin(PI*jump);
-            petPos.z=.012f*Sin(now*.94f);
+            petPos.z=MoveTowards(petPos.z,led?target.z:.083f*Sin(now*.94f),dt*.27f);
             float desired=180-Clamp(dx*326,-68,68);
             if(interest<=0)desired=180+16*Sin(now*1.72f);
             if(completed){
@@ -363,7 +365,7 @@ namespace Luma {
                 }else if(p.kind==Organ.Head){
                     v.y+=.026f*Sin(t*3+cycle)+.067f*Max(0,joy);
                     v.z+=.039f*breathe;
-                    if(Step==Chapter.Hub && interest>0)v.y+=Clamp((lightPos.y-petPos.y-.16f)*.29f,-.045f,.071f);
+                    if(Step==Chapter.Hub && !roaming && interest>0)v.y+=Clamp((lightPos.y-petPos.y-.16f)*.29f,-.045f,.071f);
                 }else if(p.kind==Organ.Wing){
                     v.y+=Sin(t*(jump>0?19:3))*(jump>0?.233f:.051f);
                 }else if(p.kind==Organ.Tail)v.x+=.077f*Sin(t*6+cycle);
@@ -371,7 +373,12 @@ namespace Luma {
             }
             PoseRunner(0,u,t,1,true);
             cub.localPosition=petPos;
-            if(Step==Chapter.Hub && interest>0){
+            if(Step==Chapter.Hub && biome==1){
+                float cycle=wanderTime*3.6f;
+                cub.localPosition+=V.up*(.056f+.024f*Sin(cycle));
+                cub.localRotation=Quaternion.Euler(-6*Cos(cycle),0,8*Sin(cycle*.53f));
+            }else cub.localRotation=Quaternion.identity;
+            if(Step==Chapter.Hub && !roaming && interest>0){
                 var turn=Quaternion.Euler(-Clamp((lightPos.y-petPos.y-.16f)*89,-13,20),0,0);
                 for(int i=0;i<a.heads;i++){
                     cubSockets.faces[i].localRotation*=turn;

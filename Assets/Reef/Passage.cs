@@ -92,7 +92,13 @@ namespace Luma
             foreach(Transform row in parent)Show(row,row.name==key);
         }
         void State(Chapter next,float t){
+            if(Step==Chapter.Hub && next!=Chapter.Hub){
+                if(roaming)petPos=homePosition;
+                ResetTrip();
+                garden.localScale=V.one;
+            }
             entered=t;Step=next;buttons=0;
+            Show(wilds,next==Chapter.Hub);
             lastGarden=-1;
             Show(garden,false);
             Show(title,true);
@@ -287,7 +293,7 @@ namespace Luma
             if(Step==Chapter.Change && dt>=1.45f){FinishRound(t);dt=0;}
             bool fight=Step==Chapter.Fight;
             bool grow=Step==Chapter.Change || Step==Chapter.Hatch;
-            Show(lab,!fight);
+            Show(lab,!fight && Step!=Chapter.Hub);
             Show(garden,Step==Chapter.Hub || Step==Chapter.Result || Step==Chapter.Guide || Step==Chapter.Match || Step==Chapter.League);
             Show(forum,fight);
             if(fight){
@@ -316,7 +322,7 @@ namespace Luma
                 float a=i*2.4f+1.73f*t;
                 var r=.26f+.69f*bloom;
                 stars[i].localPosition=new V(r*Cos(a),eyeY+r*Sin(a),1.81f+.29f*Cos(3*a));
-                Scale(stars[i],.92f*bloom);
+                Scale(stars[i],Step==Chapter.Hub?0:.92f*bloom);
             }
             eyes.localScale=V.one;
             tail.localRotation=Quaternion.Euler(0,17*Sin(t*2),0);

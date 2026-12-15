@@ -14,15 +14,34 @@ def read_scene(apk):
     return json.loads(data[20:20+n]), memoryview(data)[28+n:]
 
 
-def check(apk):
+def check(apk, require_range=False):
     scene, buf = read_scene(apk)
     nodes = scene['nodes']
+    if require_range:
+        def require(parent, label):
+            children = [nodes[i] for i in parent['children'] if nodes[i].get('name') == label]
+            if len(children) != 1:
+                raise ValueError(f'Missing or duplicate {label}')
+            return children[0]
+        wild = next(n for n in nodes if n.get('name') == 'Wilds')
+        grove, sea, sky = [require(wild, f'Biome{i}') for i in range(3)]
+        for n in (grove, sky):
+            for label in ('Landscape', 'Sky', 'Grove'):
+                require(n, label)
+        for label in ('Sand', 'BlueWater', 'Outcrops', 'Coral'):
+            require(sea, label)
+        for owner, name, amount in [(sea, 'Shoal', 5), (sea, 'Bubbles', 14),
+                                    (wild, 'Hare', 3), (wild, 'Sprite', 7)]:
+            for i in range(amount):
+                require(owner, name+str(i))
+        print('Three biomes with underwater meshes and wildlife present.')
     groups = {'Action0': (0, 60), 'Action1': (0, 60),
               'Answer0': (48, 60), 'Answer1': (48, 60),
               'Lesson': (72, 124), 'Selected': (0, 48),
               **{f'Metric{i}': (60, 72) for i in range(3)}}
     if any(node.get('name') == 'TideDesk' for node in nodes):
-        groups.update(TideDesk=(0, 24), Notes=(0, 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
+        outdoors = any(node.get('name') == 'Wilds' for node in nodes)
+        groups.update(TideDesk=(0, 29 if outdoors else 24), Notes=(0, 53 if outdoors else 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
     count = 0
     for key, bounds in groups.items():
         parent = next(node for node in nodes if node.get('name') == key)
@@ -50,6 +69,14 @@ def check(apk):
                 if key == 'Notes' and num >= 20:
                     target = 'Arrival'
                     left, top = (num-20) % n * width, (num-20) // n * height
+            if (key == 'TideDesk' and num >= 24) or (key == 'Notes' and num == 52):
+                target = 'Wild'
+                left, top = ((num-24)%2*512, (num-24)//2*128) if key == 'TideDesk' else (0,384)
+                corners = {(round(u*1024)-left, round(v*512)-top) for u,v in uv}
+                if mat != target or corners != {(x,y) for x in (1,width-1) for y in (1,height-1)}:
+                    raise ValueError(f'Wild label mismatch {key} {num} {corners}')
+                count += 1
+                continue
             corners = {(round(u*2048)-left, round(v*2048)-top) for u, v in uv}
             if mat != target or corners != {(x, y) for x in (2, width-2) for y in (2, height-2)}:
                 raise ValueError(f'{key} {num}: unexpected texture {mat} or cell {corners}')
@@ -60,4 +87,6 @@ def check(apk):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('apk')
-    check(parser.parse_args().apk)
+    parser.add_argument('--require-range',action='store_true')
+    args = parser.parse_args()
+    check(args.apk, args.require_range)
