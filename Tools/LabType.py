@@ -1,8 +1,7 @@
 """World-space type atlas and two loopable instrumental beds for Luma Reef."""
 from PIL import Image,ImageFont,ImageDraw
 from pathlib import Path
-import numpy as np
-from scipy.io.wavfile import write
+import sys
 root=Path(__file__).resolve().parents[1]/'Assets/Reef'
 items=[
 ('云羽','提高速度'),('晶甲','增强防护'),('星火','增强脉冲'),
@@ -10,7 +9,7 @@ items=[
 ('返回实验室','继续培养'),('再战一次','相同对手'),('唤醒新卵','保留最佳纪录'),
 ('回声舱','轻点一份样本'),('回声舱   /   02','选择第二份样本'),('回声舱   /   03','选择最后一份样本'),
 ('云羽 · 生长','翼展与机动'),('晶甲 · 生长','耐力与防护'),('星火 · 生长','能量与射程'),
-('镜海    ·    试炼','轻点选择对手'),('镜海 · 自由战','青色是你的伙伴'),('胜 利','已记录本场战绩'),('惜 败','试试新的培育方向'),
+('镜海    ·    试炼','轻点选择对手'),('镜海 · 自由战','青星下是你的伙伴'),('胜 利','再来一局，还能赢吗'),('惜 败','它不服，还想再来'),
 ('对手回响','融合上局特征'),('风帆型','游走 · 变向'),('晶脊型','格挡 · 冲撞'),('星尾型','远距 · 蓄力'),('风甲型','滑翔冲撞'),
 ('流星型','闪避蓄能'),('镜壳型','格挡反蓄能'),('外来回声','离线快照'),('三相型','复合共鸣'),
 ('风晶','云羽 + 晶甲'),('流焰','云羽 + 星火'),('星珀','晶甲 + 星火'),('平 局','势均力敌')]
@@ -26,7 +25,8 @@ for i,(name,sub) in enumerate(items):
         d.text((x,y+off),text.replace('✦','·'),font=font,anchor='mm',fill=col)
 img.save(root/'LabType.png')
 # Keep the music generator independent from the label atlas.
-from SeaScore import arrange, cues
-arrange(False)
-arrange(True)
-cues()
+if "--labels-only" not in sys.argv:
+    from SeaScore import arrange, cues
+    arrange(False)
+    arrange(True)
+    cues()

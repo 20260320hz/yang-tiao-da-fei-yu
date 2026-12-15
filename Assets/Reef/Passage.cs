@@ -110,7 +110,7 @@ namespace Luma
             case Chapter.Change:header=12+trait;break;
             case Chapter.Fight:
                 header=16;SetTrack(1);ResetReplay();ClearCutaway();signs[0].at=signs[1].at=-2;
-                duel?.Dispose();duel=new TideDuel(friend,enemy,rng.Next());index=0;RecallOpening();
+                duel?.Dispose();duel=new TideDuel(friend,enemy,rng.Next());index=0;RecallOpening();FreshCrowd();
                 Show(nova,false);Show(shock,false);
                 break;
             case Chapter.Result:
@@ -242,6 +242,7 @@ namespace Luma
             duel.Advance(dt);
             while(index<duel.events.Count){
                 var hit=duel.events[index++];
+                CheersHit(hit);
                 signs[hit.side].last=hit;signs[hit.side].at=hit.when;
                 if(dt-hit.when<.21f)Play(hit.charged||hit.ram?4:5);
             }
@@ -252,7 +253,7 @@ namespace Luma
                 float fade=u.hp<=0?1-E(dt-duel.EndTime,.04f,.77f):1;
                 var rot=Quaternion.LookRotation(-forward,V.up);
                 FightView(i,u,pos,t);
-                PoseRunner(i,u,t,fade);ShowIntent(i,u,dt);
+                PoseRunner(i,u,t,fade);ShowIntent(i,u,dt);Flair(i,u,dt);
                 float ratio=(float)u.hp/u.maximum;
                 // Keep both bars on the near side of the arena. Scale
                 // with depth to retain the same apparent width and anchor.
@@ -284,7 +285,7 @@ namespace Luma
                 Scale(shock,age>0 && age<.37f?power*(1-(1-burst)*(1-burst))*.96f:0);
                 shock.localPosition=nova.localPosition=Place(hit.point);
             }
-            TrackReplay(dt);ReadDispatch();
+            Crowd(dt);TrackReplay(dt);ReadDispatch();
             if(duel.Finished && dt-duel.EndTime>1.05f)State(Chapter.Result,t);
         }
         void Voyage(float t){

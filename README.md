@@ -10,6 +10,8 @@
 点伙伴叫到眼前，或先点「就养它」，再按「接太阳」。用任意一只手的食指迎球，也可以直接点它。没接住时小太阳会在前面等你。每成功三次就有一颗跟班太阳跟着逛栖息地，最多三颗。每一颗新蛋都能重玩。当前练习局结束后清空，天梯不会加数值。
 
 - `SunPhysics.cs` 在独立的 PhysX 物理空间中按每秒 90 次做抛物线运动与接触查询。美术和打招呼共用图集，改造型时执行 `python Tools/Era.py` 后用 `SunReview.Remake`。单独测接球使用 `SunReview.Run`，追加 `-sunSoak` 跑三地图共 33 回连续渲染，输出 `Logs/Solar/catch.csv`。手部坐标由脚本提供。
+- `Festival.cs` 让观众跟着真实命中起哄。青色星标标出自己的伙伴，地环分别标出双方，蛋靠滚动和震荡还击。新生潜力随真实培养进度和属性增长消退，回到幼年不会重复获得。
+- 用 `CarnivalLeague.Spectate -stands -season 1` 检查 11 种身体互换站位的 110 场对战。`CarnivalLeague.Sweep -grandPrix -nographics` 跑快速数值测试。运行 `python Tools/CarnivalReport.py Logs/League/grandstand1-native.csv` 看近战、战局反转和遮挡，`BodyLeague.Run -everyAge -deep -nographics` 另测各阶段。
 - `Genome.cs` 写 63 字节 P3 快照，仍读 32 和 48 字节。独立身份、六段记忆、显示年龄都可还原。新旧头显端的双向兼容不作承诺。练习包不保存进度。
 - `LifePlan.cs` 组合体型和配色。`LifeRig.cs` 在预烘焙的网格之间切换，运行时为每只伙伴上色。足、翼、头和尾仍连着实际骨架，装饰臂只跟随动作。一般不需要重新烘焙。
 - 修改造型后，先运行 `python Tools/Era.py`。使用下方 Unity 命令，去掉 `-nographics` 并换成 `-executeMethod LifeReview.Cast -pilot 5 -relay 4 -bond`。它重建模型、验证外观分布与往返、拍摄 `Logs/Lineup`、跑锁龄和星灰四场战斗、核对回放、访客和手势，再跑四局。只验收可用 `EraReview.Verify`。保留实时脚本对比的 `-realJourney` 参数，另加 `-habitats` 在养成中实际切换地图，输出在 `Logs/Tideway编号`。

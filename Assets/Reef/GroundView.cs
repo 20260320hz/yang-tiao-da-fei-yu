@@ -40,6 +40,7 @@ namespace Luma
                 sockets[i]=new Sockets(runners[i]);
                 signs[i]=new Signs(runners[i].Find("Signs"));
             }
+            BindFestival();
         }
         static void Bone(Transform part,V root,V end){
             V v=end-root;

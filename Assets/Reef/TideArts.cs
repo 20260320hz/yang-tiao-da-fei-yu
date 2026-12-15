@@ -74,11 +74,15 @@ namespace Luma
         // also awaken resonances naturally, including for legacy specimens.
         public static int Known(Genome g){
             int mask=g.memory;
+            // An untrained egg carries a resonance of its own, derived from
+            // its identity. Both sides learn it from the same snapshot.
+            if(g.origin!=0 && g.Age==0)mask|=1<<(int)(LifePlan.Fold(g.seed^(uint)g.origin)%6);
             for(int j=0;j<6;j++)if(Affinity(g,j)>=(j<3?16:32))mask|=1<<j;
             return mask==0?1<<(g.Dominant-1):mask;
         }
         public static int Level(Genome g){
-            int n=1, mass=g.lift+g.shell+g.pulse;
+            // A round body can always pivot into a short sweep, even on its first outing.
+            int n=g.origin!=0?2:1, mass=g.lift+g.shell+g.pulse;
             while(n+1<Mastery.Length && mass>=Mastery[n+1])n++;
             return n;
         }

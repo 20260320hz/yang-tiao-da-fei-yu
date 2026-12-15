@@ -181,6 +181,13 @@ namespace Luma {
                 }
                 Wonder(body,k,t,charge,guard,recoil);
                 Face(u);
+                if(k.frame==FrameKind.Bud && Abs(u.shellTumble)>.001f){
+                    var tumble=rot*Quaternion.Euler(u.shellTumble,0,0)*Quaternion.Inverse(rot);
+                    body.localRotation=tumble*body.localRotation;
+                    var face=heads[0];
+                    face.localPosition=body.localPosition+tumble*(face.localPosition-body.localPosition);
+                    face.localRotation=tumble*face.localRotation;
+                }
                 for(int i=0;i<a.legs;i++){
                     var source=bones.legs[i];
                     var leg=feet[i];

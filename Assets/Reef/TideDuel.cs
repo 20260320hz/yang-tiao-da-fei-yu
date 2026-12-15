@@ -17,6 +17,22 @@ namespace Luma
             public Genome gene;
             public Anatomy anatomy;
             public readonly LifePlan plan;
+            // Unspent growth can be spent in the ring. Budget falls as actual
+            // memories or trained stats rise; rewinding a grown pet never refunds it.
+            public readonly float potential;
+            public float shellTumble,resonating;
+            public int rebounds;
+            public int caughtBy=-1,repeats,covers;
+            // An independent healthy head can watch the flank while another
+            // is committed to an attack. The advantage disappears under strain.
+            public float Lookouts {
+                get {
+                    if(!plan.expressed || anatomy.heads<2)return 0;
+                    float v=0;
+                    for(int j=0;j<anatomy.heads;j++)if(j!=activeHead)v+=anatomy.Head(j).Output;
+                    return v;
+                }
+            }
             public int activeHead,tiredTicks,partHits;
             public float stamina=100,flap,wingRest,recoverDelay,spent;
             public bool Spend(float cost){
@@ -64,14 +80,16 @@ namespace Luma
             public bool Charged=>energy>=.999f || echo;
             public Swimmer(Genome g,int side,int seed=0){
                 brain=new Random(unchecked(seed*397 ^ (int)g.seed ^ (side==0?35171:801317)));
-                gene=g;plan=new LifePlan(g);deck=TideArts.Learn(g);maximum=hp=169+(g.hp-92)*2/5+g.lift/5;
+                gene=g;plan=new LifePlan(g);deck=TideArts.Learn(g);
+                potential=g.origin==0?0:Math.Clamp(1-Max(g.Age/6f,g.Mass/114f),0,.848f);
+                maximum=hp=169+(g.hp-92)*2/5+g.lift/5+(int)Round(18*potential);
                 pos=new V((side==0?-1:1)*1.17f,0,side==0?-.31f:.31f);
                 previous=pos;face=Unit(-pos);anatomy=Anatomy.Express(this);
                 orbit=g.Allele(4)<.5f?-1:1;
                 attack=.3f+.38f*g.Allele(7)+Roll()*.51f;
                 if(Roll()<.35f)orbit*=-1;
                 rangedReady=(int)(Hz*(.37f+1.63f*g.Allele(27)));
-                energy=.12f+g.pulse*.003f+((g.gifts&8)!=0?.37f:0);
+                energy=Min(1,.12f+g.pulse*.003f+((g.gifts&8)!=0?.37f:0)+potential*.44f);
                 if((g.gifts&16)!=0)guard=.9f;
             }
         }
@@ -131,6 +149,7 @@ namespace Luma
         void UpdateTimers(int i){
             var me=units[i];
             me.recoverDelay-=Tick;me.wingRest-=Tick;
+            me.resonating-=Tick;
             if(me.flap>0){
                 me.flap-=Tick;
                 if(me.pos.Y>.43f || me.vel.Y>2.9f || !me.Spend((19+me.anatomy.wings*5)*Tick))me.flap=0;
@@ -220,7 +239,7 @@ namespace Luma
         void Plan(int i){
             var me=units[i];var other=units[1-i];var g=me.gene;
             if(Frames<me.rethink)return;
-            me.rethink=Frames+3+(int)(me.Roll()*6+2*(1-g.Allele(14)));
+            me.rethink=Frames+3+(int)(me.Roll()*6+2*(1-g.Allele(14)))-Math.Min(2,(int)Round(me.Lookouts));
             me.plans++;
             if((!me.grounded && me.flap<=0) || me.stagger>0 || me.dash>0 || me.wind>0 || me.dodge>0 || me.guard>0 || me.rest>0)return;
             V dir=other.pos-me.pos;
@@ -235,7 +254,13 @@ namespace Luma
             bool threat=shot.life>0 && (shot.form==Form.Mine ? delta.LengthSquared()<.64f :
                 eta>0 && eta<.22f+g.lift*.0005f && near.LengthSquared()<.26f);
             bool rush=other.dash>0 && dist<1.87f && V.Dot(other.heading,-toward)>.52f;
-            bool sweep=other.wind>0 && other.wind<.19f && other.kind==Form.Fan && dist<1.22f;
+            bool sweeping=other.wind>0 && other.kind==Form.Fan;
+            bool sweep=sweeping && other.wind<.19f+.019f*me.Lookouts && dist<1.22f;
+            // React to a repeated visible tell, not to a move which hasn't started.
+            if(me.plan.expressed && me.repeats>=2 && !rush && other.wind>0 && other.wind<.207f &&
+                other.kind==Form.Rush && me.caughtBy==(int)Form.Rush && dist<1.64f && me.Roll()<.54f){
+                rush=true;me.repeats=0;me.covers++;
+            }
             bool line=other.wind>0 && other.kind==Form.Ray && other.wind<.244f &&
                 V.Dot(other.heading,-toward)>.88f;
             // A light build can exploit a visible wind-up; a loaded body keeps its footing.
@@ -255,7 +280,7 @@ namespace Luma
                     rush && dist<1.12f || me.evades>me.blocks+1));
                 if(brace || me.stamina<13){
                     me.Spend(8);
-                    me.guard=.36f+.16f*me.Roll();me.defence=Max(1.42f,3.2f-g.shell*.008f);
+                    me.guard=.36f+.16f*me.Roll();me.defence=Max(1.42f,3.2f-g.shell*.008f-.18f*me.Lookouts);
                     me.intent=Intent.Guard;
                 }else{
                     me.Spend(13);
@@ -266,7 +291,7 @@ namespace Luma
                     if(me.anatomy.Lift>me.anatomy.totalMass*8.5f && (rush || line || threat))me.BeginFlap();
                     else if(rush && me.Build<.32f && me.Roll()<.65f)
                         arena.Push(i,(me.slip*2.7f+V.UnitY*1.58f)*me.Mass);
-                    me.defence=Max(1.62f,2.74f-.009f*g.lift);
+                    me.defence=Max(1.62f,2.74f-.009f*g.lift-.13f*me.Lookouts);
                     me.evades++;me.intent=Intent.Evade;
                     if(g.Has(5) || (g.gifts&2)!=0)me.energy=Min(1,me.energy+.24f);
                     if((g.gifts&1)!=0 || g.lift>=65){me.wake=.55f;me.decoy=me.pos;}
@@ -340,7 +365,7 @@ namespace Luma
                 delta.Y+=spec.gravity*lead*lead*.5f;
                 a.heading=Unit(delta);
             }
-            a.attack=Max(.72f,1.18f-g.lift*.0039f+.38f*a.Roll());
+            a.attack=Max(.72f,1.18f-g.lift*.0039f+.38f*a.Roll()-.12f*a.potential-.048f*a.Lookouts);
             a.rest=style==TideArts.Rhythm.Quick?.105f:style==TideArts.Rhythm.Hold?.34f:.20f;
             a.intent=Intent.Recover;
             a.stroke=(a.heading*spec.impulse+a.shift*.37f)*power;
@@ -423,6 +448,15 @@ namespace Luma
         void ContactStep(){
             arena.Advance(units,Tick);
             for(int j=0;j<2;j++){
+                var u=units[j];
+                if(!u.plan.expressed || u.plan.frame!=FrameKind.Bud)continue;
+                if(u.dash>0 || u.resonating>0){
+                    // Angular travel of a rolling shell, measured from the simulated root.
+                    float d=V.Dot(u.pos-u.previous,u.face);
+                    u.shellTumble=MathF.IEEERemainder(u.shellTumble+d*255,360);
+                }else u.shellTumble-=Clamp(u.shellTumble,Tick*514);
+            }
+            for(int j=0;j<2;j++){
                 var attacker=units[j];var defender=units[1-j];
                 if(attacker.dash<=0 || defender.grounded || defender.pos.Y<.18f || Time-lastFlight[1-j]>=1.1f)continue;
                 V up=V.UnitY*defender.pos.Y;
@@ -490,6 +524,8 @@ namespace Luma
             int amount=ram?Math.Clamp((int)MathF.Round(impulse*4.2f),4,36):
                 TideArts.Damage[TideArts.Family(id)]+a.gene.pulse/17;
             amount+=Math.Max(0,a.gene.lift-26)/24;
+            // Stored light is only released on a genuine melee contact.
+            if(TideArts.IsMelee(id))amount+=(int)Round(a.potential*(ram?6:4));
             amount+=Math.Max(0,Math.Max(a.gene.lift,Math.Max(a.gene.pulse,a.gene.shell))-45)/12;
             if(TideArts.Cast(id)==TideArts.Rhythm.Quick)amount=Math.Max(1,amount-2);
             if(TideArts.Cast(id)==TideArts.Rhythm.Hold)amount+=3;
@@ -526,6 +562,12 @@ namespace Luma
             amount=Math.Min(b.hp,amount);
             bool behind=(long)a.hp*b.maximum<(long)b.hp*a.maximum;
             b.hp-=amount;a.damage+=amount;b.impact=.32f;
+            b.repeats=b.caughtBy==(int)form && !block?b.repeats+1:1;
+            b.caughtBy=(int)form;
+            if(b.potential>0 && b.hp>0 && (block || amount>=13)){
+                b.energy=Min(1,b.energy+b.potential*(block?.32f:.184f));
+                b.resonating=.528f;
+            }
             bool strong=charged || ram || form==Form.Fan || form==Form.Ray;
             float push=block?.36f:strong?5.5f:2.9f;
             V away=Unit(b.pos-a.pos);
@@ -547,6 +589,14 @@ namespace Luma
                 else Call(i,form==Form.Fan?Cue.Sweep:Cue.Ranged,2);
             }
             if(!ram)arena.Jolted(1-i,part,away*push);
+            // Roll off a real contact in a compact shell. No second free hit:
+            // the next pass still needs stamina, a decision and a fresh collision.
+            if(ram && a.plan.expressed && a.plan.frame==FrameKind.Bud && a.grounded &&
+                a.stamina>=11 && a.Spend(3)){
+                float recoil=Min(3.25f,1.48f+.38f*impulse);
+                arena.Push(i,(-away*recoil+V.UnitY*1.37f)*a.Mass);
+                a.rebounds++;a.resonating=.42f;
+            }
             if(strong && !block && b.grounded && (ram || charged))
                 arena.Push(1-i,V.UnitY*1.54f);
             if(strong && !block)b.stagger=Max(b.stagger,.13f);
