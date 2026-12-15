@@ -20,7 +20,7 @@ namespace Luma {
         V ByMe=>new V(0,GroundDrop-.172f-.43f*tinySize,.577f);
         int TitanHint=>big?80:following?86:79;
         void Peek(){
-            if(Frozen || showing || greeting || roaming || Step!=Chapter.Hub || friend==null)return;
+            if(Frozen || juggling || showing || greeting || roaming || Step!=Chapter.Hub || friend==null)return;
             if(pupil==null || pupil.gene!=friend)pupil=new TideDuel.Swimmer(friend,0);
             homeFeet=petPos;homeHeading=yawPet;homePace=runSpeed;
             reveal=ascent=trackTime=releaseX=0;castTime=2;

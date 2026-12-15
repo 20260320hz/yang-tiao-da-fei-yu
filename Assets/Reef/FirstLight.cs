@@ -14,7 +14,7 @@ namespace Luma
         AudioSource source;
         Material sky;
         Color skyTint = Color.white;
-        void OnDestroy(){ ReleaseLife();duel?.Dispose();if(sky)Destroy(sky); }
+        void OnDestroy(){ gameBall?.Dispose();gameBall=null;ReleaseLife();duel?.Dispose();if(sky)Destroy(sky); }
         float start,answered=-99,eyeY=1.52f;
         int caption=-2;
         bool begun;

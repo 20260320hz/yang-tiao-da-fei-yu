@@ -29,7 +29,9 @@ namespace Luma {
                 if(!preview){start=Time.time-pausedAt;source.UnPause();}
                 wasReady=false;
             }
-            if(showing && circus)Show(circus,false);
+            if((showing || juggling) && circus)Show(circus,false);
+            if(juggling){Show(pocket,false);Show(streak,false);}
+            if(train)Show(train,false);
             menu=next;ResetHold();aimArmed=false;tap=default;
             Layout(t);
         }
@@ -64,12 +66,16 @@ namespace Luma {
                 if(Step==Chapter.Shell && t<TutorialAt)Button(2,-.302f,.094f,.56f,.87f);
                 else if(Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Guide && Step!=Chapter.Resume)
                     Button(0,-.302f,top,.56f,.87f);
-                if(Step==Chapter.Hub && showing){
+                if(Step==Chapter.Hub && juggling){
+                    message=RallyHint;
+                    Button(36,.323f,-.041f,.56f,.94f);
+                }else if(Step==Chapter.Hub && showing){
                     message=TitanHint;
                     Button(36,.266f,-.167f,.56f,.98f);
                 }else if(Step==Chapter.Hub && greeting){
                     message=depart?-1:CloseMessage();
                     if(!depart)Button(29,.302f,-.13f,.56f,.89f);
+                    if(!depart && approach>.91f)Button(37,-.302f,-.13f,.56f,.89f);
                 }else if(Step==Chapter.Hub){
                     message=roaming?52:GardenMessage();
                     Button(24+biome,-.302f,-.004f,.56f,.89f);
@@ -81,6 +87,7 @@ namespace Luma {
                         else Button(friend.Ash?33:34,-.302f,-.094f,.56f,.88f);
                         bool recall=completed && friend.Age>0 && !friend.Ash;
                         if(recall)Button(friend.VisibleAge>0?32:33,.302f,-.094f,.56f,.88f);
+                        if(completed)Button(37,-.302f,-.17f,.56f,.88f);
                         if(completed || visitorLine<0)Button(35,.302f,recall?-.17f:-.094f,.56f,.88f);
                     }
                 }
@@ -127,7 +134,7 @@ namespace Luma {
             if(Frozen){Key(menu==Desk.Replay?14:menu==Desk.Pause || menu==Desk.Home?3:7,t);return;}
             switch(Step){
                 case Chapter.Fight:SetMenu(Desk.Abandon,t);break;
-                case Chapter.Hub:if(showing){Stow();break;}if(greeting){depart=true;break;}help=false;SetMenu(Desk.Home,t);break;
+                case Chapter.Hub:if(juggling){EndBall();break;}if(showing){Stow();break;}if(greeting){depart=true;break;}help=false;SetMenu(Desk.Home,t);break;
                 case Chapter.Confirm:State(Chapter.Resume,t);break;
                 case Chapter.Match:if(ladder)State(Chapter.League,t);else GoHome(t);break;
                 case Chapter.Result:GoHome(t);break;
@@ -175,7 +182,8 @@ namespace Luma {
                 case 29:if(greeting)depart=true;break;
                 case 30:case 31:case 32:case 33:case 34:Keep(k);break;
                 case 35:Peek();break;
-                case 36:Stow();break;
+                case 36:if(juggling)EndBall();else Stow();break;
+                case 37:StartBall();break;
                 case 21:case 22:if(visitorLine<0)help=!help;break;
             }
         }

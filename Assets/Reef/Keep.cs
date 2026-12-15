@@ -16,7 +16,7 @@ namespace Luma {
             lastFamily=family;flare=1.4f;
         }
         void Keep(int k){
-            if(Frozen || Step!=Chapter.Hub || greeting || showing || roaming || friend==null)return;
+            if(Frozen || Step!=Chapter.Hub || greeting || showing || juggling || roaming || friend==null)return;
             if(k==30 && !completed){
                 // Keep the exact stage. Countdown, travelling fruit, and visitors
                 // all wait until the owner explicitly asks to grow again.

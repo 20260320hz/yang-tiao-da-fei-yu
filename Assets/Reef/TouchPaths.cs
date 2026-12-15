@@ -209,6 +209,7 @@ namespace Luma
             int l=Hand(handSystem.leftHand,ref leftTip,aim,out var a,out var lp);
             int r=Hand(handSystem.rightHand,ref rightTip,aim,out var b,out var rp);
             int owner=pair.Select(a,lp,b,rp,Time.unscaledTime);
+            if(juggling)HandBall(a,lp,b,rp);
             if(showing)Lift(owner!=0,owner==1?lp:rp);
             if(greeting)PetByHand(owner!=0,owner==1?lp:rp);
             if(owner!=0 && l<0 && r<0 && Touch.activeTouches.Count==0){
@@ -237,16 +238,18 @@ namespace Luma
         // A hand can leave the pet and land on a nearby button within one
         // tracked pinch. Commit world taps on release along with the UI, so a
         // stale start target cannot hide buttons before their point arrives.
-        const int PetTarget=1024,HandledWorld=-2;
+        const int PetTarget=1024,BallTarget=1100,HandledWorld=-2;
         int WorldTarget(Transform hit){
             if(!hit || Frozen || Step!=Chapter.Hub || !hit.gameObject.activeInHierarchy)return -1;
+            if(hit==pocket && juggling)return BallTarget;
             if(hit==nuzzle)return PetTarget;
             for(int i=0;i<fruit.Length;i++)if(hit==fruit[i])return PetTarget+1+i;
             return -1;
         }
         int ReleaseWorld(int selection){
             if(selection<PetTarget)return selection;
-            if(selection==PetTarget)Greet(nuzzle);
+            if(selection==BallTarget)Redirect(pocket);
+            else if(selection==PetTarget)Greet(nuzzle);
             else if(selection<PetTarget+1+fruit.Length)CallStar(fruit[selection-PetTarget-1]);
             return HandledWorld;
         }
@@ -332,7 +335,7 @@ namespace Luma
             if(Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame &&
                 Physics.Raycast(Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue()),out var hit))
             {
-                if(Greet(hit.transform) || CallStar(hit.transform)>=0)return -1;
+                if(Redirect(hit.transform) || Greet(hit.transform) || CallStar(hit.transform)>=0)return -1;
                 return Pick(hit.transform);
             }
 #endif

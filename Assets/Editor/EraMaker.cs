@@ -4,7 +4,7 @@ using V=UnityEngine.Vector3;
 namespace Luma {
     public static partial class ReefMaker {
         static void AddEra(Transform root){
-            BakeCircus(root);
+            BakeCircus(root);BakeSun(root);
             var desk=root.Find("TideDesk");var notes=desk.Find("Notes");
             if(notes.childCount<61)throw new System.Exception("BakeRange must precede growth UI.");
             for(int i=30;i<38;i++)if(desk.Find("Key"+i))Object.DestroyImmediate(desk.Find("Key"+i).gameObject);
