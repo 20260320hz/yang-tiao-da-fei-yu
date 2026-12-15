@@ -11,3 +11,5 @@ Also read `./PICO-UNITY-AGENTIC-TOOLS.AGENTS.md` for PICO Unity plugin guidance.
 后续迭代先读本目录 README.md 和主文档 docs/step-5-handoff.md。默认用 Tools/Prelude.ps1 检查、打包并指定模拟器测试。真机使用已确认的目标和同一 APK。先验收后更新文档和本地 Git，未测项单列。禁止把构建缓存、签名、凭据和本机调试配置放入提交。
 
 优先读主工作区 docs/step-7-mr-companion.md。示例和 MD 中的技术选型按实际 SDK 与验证结果调整，同步更新文档。
+
+2026-12-15 开发期约定：执行已授权的更新、重启和测试时可以结束本轮测试局，临时进度丢失无需另行确认。仍要核对目标设备并保留正式存档、最佳纪录和其他应用数据。详见主工作区 AGENTS.md 的「余光海开发期的临时进度」。
