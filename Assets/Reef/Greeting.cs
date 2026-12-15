@@ -49,7 +49,7 @@ namespace Luma {
         void Stroke(float side){
             if(!greeting || depart || approach<.87f || Frozen || again>0)return;
             float gap=wanderTime-strokeAt;
-            if(gap<.41f || answer>0)return;
+            if(gap<.20f || answer>0)return;
             // A second deliberate touch teaches the interval. The pet answers
             // twice at that same tempo and will not start an infinite loop.
             if(gap<=1.65f && caresses%2==1){beat=gap;answer=.63f;}
@@ -110,6 +110,7 @@ namespace Luma {
                 var eye=cubSockets.eyes[j];eye.localRotation*=look;
                 V size=eye.localScale;size.y*=Lerp(1,.15f,SmoothStep(0,1,2*snuggle));eye.localScale=size;
             }
+            cubSockets.display.Face(pupil);
             FollowCub();
             for(int j=0;j<chirps.Length;j++){
                 var heart=chirps[j];

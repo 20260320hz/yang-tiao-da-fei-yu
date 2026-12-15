@@ -14,8 +14,10 @@ namespace Luma
                 faces=new Transform[Anatomy.MaxHeads],eyes=new Transform[Anatomy.MaxHeads],
                 wings=new Transform[Anatomy.MaxWings],belly=new Transform[3],links=new Transform[Anatomy.MaxHeads+Anatomy.MaxTails];
             public Transform bar,bed,armor,tailFan;
+            public readonly LifeRig display;
             public Sockets(Transform rig){
                 var node=rig.Find("Anatomy");
+                display=new LifeRig(rig,this);
                 armor=node.Find("Carapace");tailFan=node.Find("PulseFan");
                 bar=node.Find("Stamina");bed=node.Find("Capacity");
                 for(int j=0;j<legs.Length;j++){
@@ -65,11 +67,13 @@ namespace Luma
             var rot=a.rotation*Quaternion.Euler(7*brace-8*hurt+4*push,0,-lean*2);
             rig.localScale=new V(1,fade,1);
             var coat=rig.GetChild(0);
+            bool legacy=!u.plan.expressed;
+            Show(coat,legacy);
             coat.localPosition=p;coat.localRotation=rot;
             coat.localScale=new V(u.Width,1+g.shell*.0013f+.11f*u.Build,u.Length);
             for(int j=0;j<slots.faces.Length;j++){
                 var mask=slots.faces[j];var iris=slots.eyes[j];var neck=slots.links[j];
-                Show(mask,j<a.heads);Show(iris,j<a.heads);Show(neck,j<a.heads);
+                Show(mask,legacy && j<a.heads);Show(iris,legacy && j<a.heads);Show(neck,legacy && j<a.heads);
                 if(j>=a.heads)continue;
                 var head=a.Head(j);
                 var bend=Quaternion.Euler(guard*14+load*8-hurt*12+head.strain*16,
@@ -81,11 +85,11 @@ namespace Luma
                 Bone(neck,p+rot*V.forward*.125f,head.position);
             }
             var plume=rig.GetChild(3);
-            Show(plume,a.tails>0);
+            Show(plume,legacy && a.tails>0);
             V joint=p-rot*V.forward*(.188f*u.Length);
             for(int j=0;j<Anatomy.MaxTails;j++){
                 var link=slots.links[j+Anatomy.MaxHeads];
-                Show(link,j<a.tails);if(j>=a.tails)continue;
+                Show(link,legacy && j<a.tails);if(j>=a.tails)continue;
                 var tail=a.parts[a.TailStart+j];Bone(link,joint,tail.position);
                 link.localScale=V.Scale(link.localScale,new V(tail.scale,1,tail.scale));
                 if(j==a.tails-1){
@@ -96,7 +100,7 @@ namespace Luma
                 joint=tail.position;
             }
             for(int j=0;j<slots.wings.Length;j++){
-                var fan=slots.wings[j];Show(fan,j<a.wings);if(j>=a.wings)continue;
+                var fan=slots.wings[j];Show(fan,legacy && j<a.wings);if(j>=a.wings)continue;
                 var part=a.parts[a.WingStart+j];float side=j%2==0?-1:1;
                 V socket=p+rot*new V(side*.117f,.121f,j<2?.036f:-.128f);
                 V d=Quaternion.Inverse(rot)*(part.position-socket);
@@ -105,18 +109,19 @@ namespace Luma
                     side*Clamp(Atan2(d.y,Abs(d.x))*Rad2Deg,-48,66));
                 fan.localScale=V.one*part.scale;
             }
-            Show(slots.armor,g.shell>=12);
+            Show(slots.armor,legacy && g.shell>=12);
             if(g.shell>=12){
                 slots.armor.localPosition=p;slots.armor.localRotation=rot;
                 slots.armor.localScale=new V(u.Width,1,u.Length)*(.91f+.0026f*g.shell);
             }
-            Show(slots.tailFan,g.pulse>=15 && a.tails>0);
+            Show(slots.tailFan,legacy && g.pulse>=15 && a.tails>0);
             if(slots.tailFan.gameObject.activeSelf){
                 slots.tailFan.localPosition=plume.localPosition;
                 slots.tailFan.localRotation=rot*Quaternion.Euler(0,22*Sin(6*t),0);
                 slots.tailFan.localScale=V.one*(.68f+.005f*g.pulse+.108f*Sin(t*11));
             }
             var shade=rig.GetChild(4);
+            Show(shade,!nursery || !greeting && biome!=1);
             shade.localPosition=new V(floor.x,.004f,floor.z);shade.localRotation=yaw;
             shade.localScale=new V(.348f*u.Width,1,.586f*u.Length)*Clamp(1-floor.y*.6f,.44f,1);
             var dust=rig.GetChild(5);
@@ -131,7 +136,7 @@ namespace Luma
             Show(dust,age>=0 && age<1);
             if(age>=0 && age<1)dust.localScale=new V(.76f+age,.3f+Sin(age*PI)*1.3f,.76f+age);
             for(int j=0;j<slots.belly.Length;j++){
-                Show(slots.belly[j],a.legs==0);
+                Show(slots.belly[j],a.legs==0 && (legacy || u.plan.frame==FrameKind.Ray));
                 if(a.legs!=0)continue;
                 slots.belly[j].localPosition=a.parts[j].position;
                 slots.belly[j].localRotation=rot;
@@ -151,7 +156,8 @@ namespace Luma
                 float offset=Sqrt(Max(.0004f,link*link-.25f*(ankle-hip).sqrMagnitude));
                 V knee=(hip+ankle)*.5f+bend*offset;
                 Bone(limb.GetChild(0),hip,knee);Bone(limb.GetChild(1),knee,ankle);
-                Show(limb.GetChild(2),!rolling);
+                Show(limb.GetChild(0),legacy);Show(limb.GetChild(1),legacy);
+                Show(limb.GetChild(2),legacy && !rolling);
                 limb.GetChild(2).localPosition=foot;limb.GetChild(2).localRotation=yaw;
                 if(rolling){
                     wheel.localPosition=part.position;
@@ -161,6 +167,7 @@ namespace Luma
                 print.localPosition=new V(foot.x,.006f,foot.z);
                 print.localScale=new V(.124f,1,.153f)*Clamp01(1-8*foot.y);print.localRotation=yaw;
             }
+            slots.display.Pose(u,plume,p,rot,t,load,guard,push);
             if(nursery){Show(slots.bar,false);Show(slots.bed,false);Show(dust,false);return;}
             // Thin gold gauge below HP. Coordinates are relative to the arena root.
             const float plane=1.12f,scale=plane/2.75f;

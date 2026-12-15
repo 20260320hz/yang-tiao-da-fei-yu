@@ -17,7 +17,7 @@ namespace Luma {
             var desk=root.Find("TideDesk");
             for(int i=24;i<30;i++)if(desk.Find("Key"+i))Object.DestroyImmediate(desk.Find("Key"+i).gameObject);
             var notes=desk.Find("Notes");
-            while(notes.childCount>52)Object.DestroyImmediate(notes.GetChild(notes.childCount-1).gameObject);
+            for(int i=52;i<89;i++)if(notes.Find("Tag"+i))Object.DestroyImmediate(notes.Find("Tag"+i).gameObject);
             BindScore(root.GetComponent<FirstLight>());
             AddRange(root);
             AssetDatabase.SaveAssets();
@@ -55,7 +55,7 @@ namespace Luma {
                 key.gameObject.SetActive(false);
             }
             var range=Node(root,"Wilds");
-            BakeGreeting(root,range,paint);
+            BakeGreeting(root,range,paint);AddEra(root);
             var bunny=new Shape();
             bunny.Ball(11,0,.13f,-.052f,.115f,.127f,.168f,0,10);
             bunny.Ball(11,0,.193f,.106f,.119f,.113f,.122f,0,10);

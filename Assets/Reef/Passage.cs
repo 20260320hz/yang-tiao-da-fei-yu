@@ -62,7 +62,7 @@ namespace Luma
                 best=ReadSnapshot(Convert.FromBase64String(PlayerPrefs.GetString(Record,"")));
                 peak=best==null?0:PlayerPrefs.GetInt(Record+".score",0);
                 var file=new FileInfo(Path.Combine(Application.persistentDataPath,"challenger.pt"));
-                if(file.Exists && (file.Length==32 || file.Length==Genome.SnapshotSize))imported=ReadSnapshot(File.ReadAllBytes(file.FullName));
+                if(file.Exists && Genome.Supported(file.Length))imported=ReadSnapshot(File.ReadAllBytes(file.FullName));
             }catch(Exception ex){ Debug.LogWarning(ex.Message); }
         }
         int nurseryFrame;

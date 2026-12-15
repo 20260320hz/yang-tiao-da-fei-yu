@@ -96,8 +96,12 @@ public static class GreetingReview {
                     Check(pet.position==place,"Drift");
                     Click(3);Advance(7);
                 }else{
-                    Touch();Advance(18);
+                    Touch();Advance(8);
                     Check((int)Read("caresses")==1,"Pointing failed");
+                    if(biome==1){
+                        Touch();Advance(30);
+                        Check((int)Read("caresses")==2 && sounds.FindAll(x=>x=="Trill").Count==2,"Fast rhythm lost");
+                    }else Advance(10);
                     Snap("purr"+biome);
                 }
                 Check(elapsed==Habitat("time") && work==Habitat("work") && genome==Signature(),"Unwanted growth");

@@ -53,6 +53,7 @@ namespace Luma
             int wings=g.fin+g.lift>300?4:g.fin+g.lift>170 || g.Allele(61)>.81f?2:0;
             int tails=Mathf.Clamp((g.tail+56)/85,0,3);
             int wheels=legs>0 && g.Allele(62)+g.shell*.005f>.84f?2:0;
+            u.plan.Structure(ref legs,ref heads,ref wings,ref tails,ref wheels);
             return new Anatomy(u,legs,heads,wings,tails,wheels);
         }
         public Anatomy(Pet u,int legs,int heads,int wings,int tails,int wheels=0){
@@ -80,7 +81,19 @@ namespace Luma
             for(int j=0;j<heads;j++){
                 float x=j-(heads-1)*.5f;
                 float size=u.HeadScale*(heads==1?1:heads==2?.81f:.66f);
-                Add(HeadStart+j,Organ.Head,j,new V(x*.373f*size,u.Height+.109f+(heads>1?.096f:0)-.108f*Mathf.Abs(x),.272f*u.Length-.052f*Mathf.Abs(x)),size,.148f*size,.092f*size);
+                var seat=new V(x*.373f*size,u.Height+.109f+(heads>1?.096f:0)-.108f*Mathf.Abs(x),.272f*u.Length-.052f*Mathf.Abs(x));
+                if(u.plan.expressed){
+                    switch(u.plan.frame){
+                        case FrameKind.Bud:seat=new V(0,u.Height-.019f,.143f);break;
+                        case FrameKind.Ember:seat=new V(0,u.Height+.182f,.025f);break;
+                        case FrameKind.Crescent:seat=new V(0,u.Height+.069f,.069f);break;
+                        case FrameKind.Bloom:seat=new V(0,u.Height+.245f,.058f);break;
+                        case FrameKind.Bell:seat=new V(0,u.Height+.041f,.107f);break;
+                        case FrameKind.Ray:seat.y-=.055f;break;
+                        case FrameKind.Chorus:seat.x*=1.38f;seat.y+=.056f;break;
+                    }
+                }
+                Add(HeadStart+j,Organ.Head,j,seat,size,.148f*size,.092f*size);
             }
             for(int j=0;j<wings;j++){
                 float size=(.8f+u.gene.fin*.00155f)*(j>=2?.74f:1);

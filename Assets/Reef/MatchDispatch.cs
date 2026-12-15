@@ -46,7 +46,7 @@ namespace Luma
             for(int i=0;i<2;i++){
                 medals[i]=world.Find("Medal"+i);
                 var panel=portraits[i]=world.Find("Closeup"+i);
-                var source=runners[i];var parts=features[i]=new Transform[panel.childCount];
+                var source=runners[i];var parts=features[i]=new Transform[panel.childCount-1];
                 for(int j=0;j<parts.Length;j++){
                     var name=panel.GetChild(j).name;
                     parts[j]=source.Find(name)??source.Find("Anatomy/"+name);
@@ -106,7 +106,15 @@ namespace Luma
             medal.localRotation=Quaternion.LookRotation(away,Vector3.up)*Quaternion.Euler(0,0,age*33);
             panel.localScale=Vector3.one*(.363f*Mathf.SmoothStep(0,1,Mathf.Min(age/.14f,(1.46f-age)/.16f)));
             medal.localScale=Vector3.one*panel.localScale.x*2.76f;
-            panel.localRotation=Quaternion.Euler(6,180+sign*(50+age*9),0);
+            var featured=duel.units[side];
+            panel.localRotation=Quaternion.Euler(6,180+sign*(featured.plan.expressed?15+age*8:50+age*9),0);
+            var bust=panel.GetChild(features[side].Length);
+            sockets[side].display.Portrait(bust,featured,local,coat.localPosition);
+            if(featured.plan.expressed){
+                float size=featured.anatomy.heads==3?.73f:featured.plan.frame==FrameKind.Bloom?.71f:.89f;
+                bust.localScale=Vector3.one*size;
+                bust.localPosition=Vector3.down*(featured.plan.frame==FrameKind.Bloom?.107f:.055f);
+            }
             for(int j=0;j<features[side].Length;j++){
                 var source=features[side][j];var target=panel.GetChild(j);
                 Show(target,source.gameObject.activeSelf);

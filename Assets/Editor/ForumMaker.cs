@@ -117,7 +117,7 @@ namespace Luma
             }
             s.Bake(stage,"Bunting",mat:stone);
             for(int i=0;i<2;i++)Runner(stage,i,shade,stone);
-            BakeBroadcast(world);BakeGarden(world);
+            BakeBroadcast(world);BakeGarden(world);AddRange(world.parent);AddLife(world.parent);
         }
         static void Runner(Transform parent,int id,Material shade,Material stone){
             var rig=Node(parent,"Runner"+id);

@@ -44,7 +44,18 @@ def check(apk, require_range=False):
         bond=any(node.get('name') == 'Nuzzle' for node in nodes)
         if require_range and not bond:
             raise ValueError('Missing cub interaction')
-        groups.update(TideDesk=(0, 30 if bond else 29 if outdoors else 24), Notes=(0, 61 if bond else 53 if outdoors else 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
+        forms=any(node.get("name")=="Lineage" for node in nodes)
+        if require_range and not forms:
+            raise ValueError('Missing lineage parts')
+        if forms and require_range:
+            kits=[n for n in nodes if n.get("name")=="Lineage"]
+            if len(kits)!=3:
+                raise ValueError("Expected one nursery kit and two fighters")
+            for kit in kits:
+                for section,slots in [("Body",11),("Head",3),("Foot",8),("Fin",4),("Arm",6)]:
+                    for i in range(slots):
+                        require(kit,section+str(i))
+        groups.update(TideDesk=(0, 38 if forms else 30 if bond else 29 if outdoors else 24), Notes=(0, 89 if forms else 61 if bond else 53 if outdoors else 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
     count = 0
     for key, bounds in groups.items():
         parent = next(node for node in nodes if node.get('name') == key)
@@ -72,6 +83,16 @@ def check(apk, require_range=False):
                 if key == 'Notes' and num >= 20:
                     target = 'Arrival'
                     left, top = (num-20) % n * width, (num-20) // n * height
+            if (key=="Notes" and num>=61) or (key=="TideDesk" and num>=30):
+                top=0 if key=="TideDesk" else 256
+                cell=num-(30 if key=="TideDesk" else 61)
+                left=cell % (2048//width)*width
+                top+=cell//(2048//width)*128
+                corners={(round(u*2048)-left,round(v*2048)-top) for u,v in uv}
+                if mat!='Era' or corners!={(x,y) for x in (2,width-2) for y in (2,height-2)}:
+                    raise ValueError(f'Era label mismatch {key} {num} {corners}')
+                count+=1
+                continue
             if key == 'Notes' and 53 <= num < 61:
                 corners = {(round(u*1024),round(v*1024)-(num-53)*128) for u,v in uv}
                 if mat != 'Bond' or corners != {(x,y) for x in (1,1023) for y in (1,127)}:

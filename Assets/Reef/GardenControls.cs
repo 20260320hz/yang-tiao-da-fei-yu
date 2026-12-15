@@ -7,7 +7,7 @@ namespace Luma {
         const int KeyBase=10;
         enum Desk { Play, Home, Pause, Quit, Abandon, Restart, Replay }
         Desk menu;
-        readonly Transform[] keys=new Transform[30];
+        readonly Transform[] keys=new Transform[38];
         Transform notes;
         int note=-2;
         float pausedAt,lastKey=-10;
@@ -35,9 +35,9 @@ namespace Luma {
         bool HasReplay=>Step==Chapter.Result && bestFrameCount>1;
         bool WideRow=>buttons==3 || HasReplay;
         void Layout(float t){
-            int mask=0;
+            ulong mask=0;
             void Button(int id,float x,float y,float z=.565f,float scale=1){
-                mask|=1<<id;
+                mask|=1UL<<id;
                 var key=keys[id];key.localPosition=new V(x,eyeY+y,z);
                 key.localRotation=Quaternion.LookRotation(new V(x,y,z));
                 key.localScale=V.one*scale;
@@ -72,7 +72,12 @@ namespace Luma {
                     Button(roaming?28:27,.302f,-.004f,.56f,.89f);
                     Button(KnowsRival?23:10,-.207f,-.258f);Button(11,0,-.258f);
                     if(visitorLine<0 || completed)Button(completed?12:help?22:21,.207f,-.258f);
-                    if(completed)Button(17,-.303f,-.099f,.56f,.84f);
+                    if(!roaming){
+                        if(challenge<HatchRounds)Button(completed?31:30,-.302f,-.094f,.56f,.88f);
+                        else Button(friend.Ash?33:34,-.302f,-.094f,.56f,.88f);
+                        if(completed && friend.Age>0 && !friend.Ash)
+                            Button(friend.VisibleAge>0?32:33,.302f,-.094f,.56f,.88f);
+                    }
                 }
                 if(Step==Chapter.Result)message=scoutingNote;
                 if(HasReplay){
@@ -80,7 +85,7 @@ namespace Luma {
                     else Button(13,0,-.157f,.618f,1.22f);
                 }
             }
-            for(int i=0;i<keys.Length;i++)Show(keys[i],(mask&(1<<i))!=0);
+            for(int i=0;i<keys.Length;i++)Show(keys[i],(mask&(1UL<<i))!=0);
             Row(notes,message,ref note);
             notes.localPosition=new V(0,eyeY+(menu==Desk.Play?.176f:menu==Desk.Replay?.31f:.064f),menu==Desk.Play?1.23f:.92f);
             if(menu==Desk.Play && Step==Chapter.Result)notes.localPosition=new V(0,eyeY+.235f,1.23f);
@@ -163,6 +168,7 @@ namespace Luma {
                 case 27:StartTrip();break;
                 case 28:ReturnPet();break;
                 case 29:if(greeting)depart=true;break;
+                case 30:case 31:case 32:case 33:case 34:Keep(k);break;
                 case 21:case 22:if(visitorLine<0)help=!help;break;
             }
         }

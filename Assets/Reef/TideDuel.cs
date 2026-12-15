@@ -16,6 +16,7 @@ namespace Luma
         {
             public Genome gene;
             public Anatomy anatomy;
+            public readonly LifePlan plan;
             public int activeHead,tiredTicks,partHits;
             public float stamina=100,flap,wingRest,recoverDelay,spent;
             public bool Spend(float cost){
@@ -34,9 +35,9 @@ namespace Luma
             public float Build=>Math.Clamp((gene.shell-gene.lift)*.012f+gene.Allele(23)*1.2f-.6f+gene.width/255f-.5f,-1,1);
             public float Length=>.85f+.3f*gene.length/255-.06f*Build;
             public float Width=>.83f+.32f*gene.width/255+.16f*Build;
-            public float Height=>.343f-.058f*Build;
-            public float HeadScale=>.93f+gene.width*.00055f+.11f*Build;
-            public float Mass=>.87f+.0041f*gene.shell+.00081f*gene.width+.13f*Build;
+            public float Height=>.343f-.058f*Build+plan.stature;
+            public float HeadScale=>(.93f+gene.width*.00055f+.11f*Build)*(plan.expressed?plan.faceScale:1);
+            public float Mass=>.87f+.0041f*gene.shell+.00081f*gene.width+.13f*Build+.022f*plan.arms;
             public Random brain;
             public int rethink,plans,rangedReady;
             // A learned habit biases only decisions. Cooldowns, cost and contact stay authoritative.
@@ -63,7 +64,7 @@ namespace Luma
             public bool Charged=>energy>=.999f || echo;
             public Swimmer(Genome g,int side,int seed=0){
                 brain=new Random(unchecked(seed*397 ^ (int)g.seed ^ (side==0?35171:801317)));
-                gene=g;deck=TideArts.Learn(g);maximum=hp=169+(g.hp-92)*2/5+g.lift/5;
+                gene=g;plan=new LifePlan(g);deck=TideArts.Learn(g);maximum=hp=169+(g.hp-92)*2/5+g.lift/5;
                 pos=new V((side==0?-1:1)*1.17f,0,side==0?-.31f:.31f);
                 previous=pos;face=Unit(-pos);anatomy=Anatomy.Express(this);
                 orbit=g.Allele(4)<.5f?-1:1;

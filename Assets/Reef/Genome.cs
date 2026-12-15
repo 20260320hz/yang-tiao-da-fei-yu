@@ -8,7 +8,23 @@ namespace Luma
     public sealed class Genome
     {
         public uint seed;
-        public const int SnapshotSize=48, Limit=2000;
+        // P3 adds the egg identity and six habitat memories. No mesh data is sent.
+        public const int SnapshotSize=63, PreviousSize=48, Limit=2000;
+        public ulong origin;
+        // 0 current, 1..6 an earlier stage, 7 the voluntary "stardust" form.
+        public byte keepsake;
+        public bool Ash=>keepsake==7;
+        public int VisibleAge=>keepsake==0 || Ash?Age:keepsake-1;
+        public readonly byte[] seasons=new byte[6];
+        public int Age {
+            get{int n=0;while(n<seasons.Length && seasons[n]!=0)n++;return n;}
+        }
+        public void Remember(int place,int action,int strength){
+            if((uint)place>=3 || (uint)action>=3 || (uint)strength>3 || Age>=6)
+                throw new ArgumentOutOfRangeException();
+            seasons[Age]=(byte)(1+3*place+action+16*strength);
+        }
+        public static bool Supported(long size)=>size==32 || size==PreviousSize || size==SnapshotSize;
         public int memory, imprint=-1, gifts;
         // One learned six-bit variant per delivery form, stored plus one (zero=innate).
         public readonly byte[] techniques=new byte[8];
@@ -114,7 +130,7 @@ namespace Luma
         {
             using var ms = new MemoryStream(new byte[SnapshotSize]);
             using var w = new BinaryWriter(ms);
-            w.Write((byte)80); w.Write((byte)84); w.Write((byte)2); w.Write((byte)2);
+            w.Write((byte)80); w.Write((byte)84); w.Write((byte)3); w.Write((byte)3);
             w.Write(seed);
             int id=0;
             checked {
@@ -131,6 +147,7 @@ namespace Luma
             w.Write((byte)memory);w.Write((byte)gifts);
             w.Write(length);w.Write(width);w.Write(fin);w.Write(eye);w.Write(tail);w.Write(arch);
             w.Write(techniques);
+            w.Write(origin);w.Write(seasons);w.Write(keepsake);
             ms.Position=SnapshotSize-4;
             w.Write(Checksum(ms.ToArray()));
             var b=ms.ToArray();
@@ -140,8 +157,8 @@ namespace Luma
         public static bool TryRead(byte[] b,out Genome specimen)
         {
             specimen=null;
-            if(b==null || b.Length>Limit || (b.Length!=32 && b.Length!=SnapshotSize))return false;
-            int version=b.Length==32?1:2;
+            if(b==null || b.Length>Limit || !Supported(b.Length))return false;
+            int version=b.Length==32?1:b.Length==PreviousSize?2:3;
             if(b[0]!=80 || b[1]!=84 || b[2]!=version || b[3]!=version)return false;
             using var r=new BinaryReader(new MemoryStream(b));
             r.BaseStream.Position=b.Length-4;
@@ -165,7 +182,7 @@ namespace Luma
                 (g.pulse==0 && (b[24]!=0 || g.skill==2))) return false;
             // v1 art derives gear from expressed traits. Reject noncanonical gear.
             if((b[23]==1)!=(g.shell>0) || (b[24]==1)!=(g.pulse>0)) return false;
-            if(version==2){
+            if(version>=2){
                 if(b[28]>63 || b[29]>63)return false;
                 g.memory=b[28];g.gifts=b[29];
                 g.length=b[30];g.width=b[31];g.fin=b[32];g.eye=b[33];g.tail=b[34];g.arch=b[35];
@@ -173,6 +190,19 @@ namespace Luma
                 int vitality=g.hp,strength=g.power,pace=g.speed,mode=g.skill,visual=g.style,tint=g.color;
                 g.Express();
                 if(vitality!=g.hp || strength!=g.power || pace!=g.speed || mode!=g.skill || visual!=g.style || tint!=g.color)return false;
+            }
+            if(version==3){
+                r.BaseStream.Position=44;
+                g.origin=r.ReadUInt64();
+                bool ended=false;
+                for(int n=0;n<g.seasons.Length;n++){
+                    byte mark=r.ReadByte();
+                    if(mark==0){ended=true;continue;}
+                    if(ended || mark>=64 || (mark&15)<1 || (mark&15)>9)return false;
+                    g.seasons[n]=mark;
+                }
+                g.keepsake=r.ReadByte();
+                if(g.keepsake>7 || (g.Ash?g.Age<6:g.keepsake>g.Age))return false;
             }
             specimen=g;
             return true;

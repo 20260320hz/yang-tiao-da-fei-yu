@@ -6,9 +6,11 @@ using N=System.Numerics.Vector3;
 namespace Luma {
     public sealed partial class FirstLight {
         // Only compact learning history belongs in the local checkpoint.
-        // Duels still receive a normal 48-byte Genome.
+        // A bout needs only the six past molts, never the current partial counts.
         [System.Serializable] sealed class Habitat {
             public float time,work,sky,ground,chase;
+            public int[] habits=new int[9];
+            public int previousRescues,sidestep;
             public int bites,weather,visit;
             public int visitor,lastVisitor,arrivals,rescues,progress,marks,companionSide;
             public float visitClock,nextVisit,targetX,followed;
@@ -30,7 +32,7 @@ namespace Luma {
         int taught=-1;
         void TryImitation(float dt){
             practiceWindow=Max(0,practiceWindow-dt);thinkTime-=dt;
-            if(interest>0 || leadStar>=0 || completed || practiceWindow<=1 || taught<0 || thinkTime>0)return;
+            if(habitat.visitor==2 || interest>0 || leadStar>=0 || completed || practiceWindow<=1 || taught<0 || thinkTime>0)return;
             // Repeat the last demonstrated motion. Never self-renew the learning window.
             int best=-1;
             float wish=taught==0?.377f:taught==1?.086f:.218f;
@@ -51,6 +53,11 @@ namespace Luma {
             for(int i=0;i<fruit.Length;i++){
                 if(hit!=fruit[i] || !hit.gameObject.activeInHierarchy || picked[i]>0)continue;
                 copying=false;leadStar=i;pursueTime=3.8f;
+                // A successful dodge is a place to stay, not a cue to chase a second seed.
+                if(habitat.visitor==2 && (i==0 || i==4)){
+                    habitat.sidestep=i==0?-1:1;
+                    habitat.stimulus=true;
+                }
                 pointerGoal=lastGoal=food[i];
                 interest=2.25f;
                 lastHand=Time.unscaledTime;
@@ -107,7 +114,7 @@ namespace Luma {
         int reaction=4,chain,which=-1;
         readonly float[] picked=new float[5];
         readonly V[] food=new V[5];
-        static readonly float[] Stages={18,72,94,110,126,144};
+        static readonly float[] Stages={7,19,18,15,19,18};
         void BindGarden(){
             garden=F("Garden");cub=garden.Find("Cub");cubSockets=new Sockets(cub);BindVisitors();
             beacon=garden.Find("Beacon");reeds=garden.Find("LuminousReeds");bloomRing=garden.Find("MoltingHalo");
@@ -118,7 +125,8 @@ namespace Luma {
         void ResetGarden(Habitat state){
             habitat=state??new Habitat();
             if(habitat.visitor<0 || habitat.visitor>4 || habitat.visitor!=0 && Abs(habitat.companionSide)!=1)habitat.visitor=0;
-            ResetVisitors();ResetTrip();ClearGreeting();visits=0;
+            if(habitat.habits==null || habitat.habits.Length!=9)habitat.habits=new int[9];
+            ResetVisitors();ResetTrip();ClearGreeting();visits=0;eraNote=flare=0;lastFamily=-1;
             leadStar=-1;pursueTime=practiceWindow=thinkTime=0;taught=-1;copying=false;
             lastGarden=-1;interest=petition=jump=runSpeed=travel=afterGlow=joy=echoTime=nextMeal=0;
             mannequin=null;System.Array.Clear(food,0,food.Length);
@@ -132,6 +140,7 @@ namespace Luma {
         float displayHeading=180,exhibit;
         void GuideLight(float x,float y,bool finger=true){
             if(roaming || greeting)return;
+            if(!finger && !completed && challenge==0 && habitat.bites==0 && interest<=0)return;
             if(completed){
                 if(finger){
                     float turn=Clamp((Abs(x)-.032f)/.327f,0,1);
@@ -152,7 +161,8 @@ namespace Luma {
             pointerGoal=point;
         }
         int GardenMessage(){
-            if(completed)return 12;
+            if(eraNote>0 && (completed || visitorLine<0))return eraMessage;
+            if(completed)return friend.Ash?71:friend.VisibleAge==0?84:friend.keepsake>0?73:challenge<HatchRounds?72:76;
             if(visitorLine>=0)return visitorLine;
             if(visits==0 && habitat.bites>=1 && afterGlow<=0 && habitat.time<12 && !help && trail<0)return 53;
             if(help)return 5;
@@ -160,6 +170,7 @@ namespace Luma {
             if(afterGlow>0)return reaction;
             if(copying || practiceWindow>0 && interest<=0)return 19;
             if(habitat.work>=Stages[challenge] && habitat.bites<2)return 4;
+            if(challenge==0 && habitat.time<5)return 61;
             if(habitat.time<5)return 4;
             if(visits==0 && habitat.time<10 && interest<=0)return 53;
             if(interest<=0)return 4;
@@ -168,6 +179,7 @@ namespace Luma {
         }
         void LearnFromHunt(int mode){
             var h=habitat;
+            h.habits[biome*3+mode]++;
             if(mode==0)h.sky+=h.weather==2?1.4f:1;
             if(mode==1)h.ground+=h.weather==1?1.4f:1;
             if(mode==2)h.chase+=h.weather==3?1.55f:1;
@@ -187,6 +199,13 @@ namespace Luma {
             float a=h.sky+.08f*friend.Allele(83+challenge);
             float b=h.ground+.08f*friend.Allele(93+challenge);
             int main=a>=b && a>=h.chase?0:b>=h.chase?1:2;
+            // Count real feedings. Switching scenery on the last frame cannot reroll the whole stage.
+            int place=biome;
+            for(int k=0;k<3;k++)if(h.habits[k*3+main]>h.habits[place*3+main])place=k;
+            int mark=(h.rescues>h.previousRescues?1:0)+(h.habits[place*3+main]*3>=h.bites*2?2:0);
+            if(friend.Age<6)friend.Remember(place,main,mark);
+            h.previousRescues=h.rescues;
+            System.Array.Clear(h.habits,0,9);
             int bonus=challenge==0?24:13;
             if(main==0){
                 friend.lift=Min(100,friend.lift+bonus);friend.fin=(byte)Min(255,friend.fin+59);
@@ -204,11 +223,11 @@ namespace Luma {
             challenge++;round=challenge;completed=challenge>=HatchRounds;
             if(completed){firstDuel=true;displayHeading=180;exhibit=0;}
             ClearTrail();h.surge=false;radiance=0;
-            h.weather=1+(h.weather+rng.Next(2))%3;
+            h.weather=challenge==3?3:1+(h.weather+rng.Next(2))%3;
             practiceWindow=0;copying=false;leadStar=-1;interest=0;
-            h.nextVisit=0;h.visitor=0;ResetVisitors();
+            h.nextVisit=challenge==3?90:0;h.visitor=0;ResetVisitors();
             h.visit++;pupil=mannequin=null;
-            Stats(friend);SaveLab(Chapter.Hub);Layout(lastGarden);Play(6);
+            Stats(friend);SaveLab(Chapter.Hub);AnnounceBody();Layout(lastGarden);Play(6);
         }
         void Decorate(bool feeding){
             for(int i=0;i<garden.childCount;i++){
@@ -239,6 +258,8 @@ namespace Luma {
 
             float dt=lastGarden<0?0:Clamp(t-lastGarden,0,.1f);lastGarden=t;
             if(FieldFrame(dt))return;
+            eraNote-=dt;
+            if(completed){DisplayPet(dt);return;}
             var h=habitat;h.time+=dt;float now=h.time;
             radiance-=dt;trailTime-=dt;
             if(trail>=0 && (trailTime<=0 || picked[trail]>0 || h.visitor!=0))ClearTrail();
@@ -280,6 +301,7 @@ namespace Luma {
             if(leadStar>=0)prey=leadStar;
             bool led=leadStar>=0 || (interest>0 && prey>=0 && nearest<.166f);
             V target=led?food[prey]:interest>0?lightPos:new V(.21f*Sin(now*.81f),.115f,.074f*Cos(now*.88f));
+            if(h.visitor==2 && h.sidestep!=0 && interest<=0)target.x=.317f*Sign(h.sidestep);
             if(completed)target=V.zero;
             if(h.weather==3 && interest>0)target.x+=Sin(now*6)*.04f;
             float glide=Max(.12f,.315f+friend.lift*.002f-friend.shell*.00084f);
@@ -325,7 +347,7 @@ namespace Luma {
                     h.work+=combo?.19f:.083f;
                     Signal(mode==0?9:mode==1?8:10,chain>=3?.66f:.53f);
                 }
-                if(h.work>=Stages[challenge] && h.bites>=2 && jump<=0)Molt();
+                if(h.work>=Stages[challenge] && h.bites>=2 && jump<=0 && h.visitor==0)Molt();
             }
             VisitorStep(dt);
             if(h.visitor!=0)ClearTrail();
@@ -404,6 +426,7 @@ namespace Luma {
                 }
                 var scale=eyes.localScale;scale.y*=.16f+.84f*SmoothStep(0,1,Clamp01(Abs(blink-.08f)*14));eyes.localScale=scale;
             }
+            cubSockets.display.Face(u);
         }
     }
 }

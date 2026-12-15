@@ -33,19 +33,40 @@ namespace Luma {
         bool[] beforeReplay,arenaVisibility;
         float scrubHold;
         void ResetReplay(){
-            if(historyNodes==null){
-                var group=new List<Transform>();
-                for(int i=0;i<2;i++)group.AddRange(runners[i].GetComponentsInChildren<Transform>(true));
-                historyNodes=group.ToArray();
-                portCoat=group.IndexOf(runners[0].GetChild(0));starboardCoat=group.IndexOf(runners[1].GetChild(0));
-                recent=new FrameNode[FramesToKeep*group.Count];highlight=new FrameNode[recent.Length];
-                beforeReplay=new bool[world.childCount];arenaVisibility=new bool[forum.childCount];
-            }
+            // Determine the visible kit after the first pose of each bout. Spare
+            // body plans never animate during a fight and need no rolling buffer.
+            historyNodes=null;
             headFrame=historyCount=bestFrameCount=bestWeight=candidate=0;
             nextFrame=cutAt=0;
         }
+        void BindReplay(){
+            var list=new List<Transform>(384);
+            for(int i=0;i<2;i++){
+                var rig=runners[i];
+                var p=duel.units[i].plan;
+                var kit=rig.Find("Lineage");
+                var centre=p.expressed?kit.GetChild((int)p.frame):rig.GetChild(0);
+                foreach(var node in rig.GetComponentsInChildren<Transform>(true)){
+                    if(node==kit || node.IsChildOf(kit)){
+                        if(!node.gameObject.activeInHierarchy)continue;
+                    }else if(p.expressed && node!=rig && !node.gameObject.activeSelf &&
+                             (node==rig.GetChild(0) || node==rig.GetChild(1) || node==rig.GetChild(2) || node==rig.GetChild(3)))continue;
+                    list.Add(node);
+                }
+                int anchor=list.IndexOf(centre);
+                if(anchor<0){list.Add(centre);anchor=list.Count-1;}
+                if(i==0)portCoat=anchor;else starboardCoat=anchor;
+            }
+            historyNodes=list.ToArray();
+            int needed=FramesToKeep*list.Count;
+            if(recent==null || recent.Length<needed){
+                recent=new FrameNode[needed];highlight=new FrameNode[needed];
+            }
+            beforeReplay??=new bool[world.childCount];arenaVisibility??=new bool[forum.childCount];
+        }
         void TrackReplay(float dt){
             if(dt<nextFrame || (duel.Finished && bestFrameCount>0 && candidate==0))return;
+            if(historyNodes==null)BindReplay();
             stamps[headFrame]=dt;
             nextFrame=dt+.044f;
             int n=historyNodes.Length;

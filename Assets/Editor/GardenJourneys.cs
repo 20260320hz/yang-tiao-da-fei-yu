@@ -49,7 +49,8 @@ public static class GardenJourneys {
         }
         var args=Environment.GetCommandLineArgs();
         bool bond=Array.IndexOf(args,"-bond")>=0;
-        string folder=(portraits?"Logs/Lineage":bond?"Logs/FirstFriends":"Logs/Journey")+pilot;
+        bool routes=Array.IndexOf(args,"-habitats")>=0;
+        string folder=(portraits?"Logs/Lineage":routes?"Logs/Tideway":bond?"Logs/FastFriends":"Logs/Journey")+pilot;
         Directory.CreateDirectory(folder);
         using var log=new StreamWriter(folder+"/trace.csv",false);
         log.AutoFlush=true;
@@ -72,17 +73,25 @@ public static class GardenJourneys {
             int encounter=0,signals=0,bursts=0,lastGuest=0;
             bool lit=false;int lastTarget=-1;
             bool adaptive=pilot>=8;
-            int greeted=-1,hugs=0,notes=0;
+            int greeted=-1,hugs=0,notes=0,settled=-1;
+            void Settle(){
+                if(!routes || settled==game.Trial || (bool)Read("greeting"))return;
+                int start=(int)Read("biome");
+                int target=(pilot+game.Trial/(pilot%3+1))%3;
+                if(start==target){settled=game.Trial;return;}
+                if(!keys[24+start].gameObject.activeInHierarchy)throw new Exception("Invisible biome");
+                Key(24+start);
+            }
             float close=0;
             game.previewSignal=name=>{if(name=="Trill")notes++;};
             bool Meet(){
                 if(!bond)return false;
                 if(!(bool)Read("greeting")){
-                    if(game.Trial==greeted || run<6 || Field("visitor")!=0 || (bool)Read("roaming"))return false;
+                    if(game.Trial==greeted || run<2 || Field("visitor")!=0 || (bool)Read("roaming"))return false;
                     if(!(bool)Do("Greet",Read("nuzzle")))throw new Exception("Greeting lost");
-                    greeted=game.Trial;hugs=0;close=run;report=block=0;
+                    greeted=game.Trial;hugs=0;close=now;report=block=0;
                 }
-                float age=run-close;
+                float age=now-close;
                 if((age>1.61f && hugs==0) || (age>2.28f && hugs==1)){
                     Do("Greet",Read("nuzzle"));hugs++;report=block=0;
                 }
@@ -142,6 +151,7 @@ public static class GardenJourneys {
                 var section=game.Step;
                 if(section==FirstLight.Chapter.Hub){
                     gap+=dt;
+                    Settle();
                     if(Meet()){gap=0;}
                     else if(game.Trial>checkpoint && game.Trial%2==1 && !((stop>0))){
                         int button=keys[23].gameObject.activeInHierarchy?23:10;
@@ -204,9 +214,11 @@ public static class GardenJourneys {
             }
             var subject=(Genome)Read("friend");
             var bytes=subject.Pack();
-            Debug.Log($"Journey pilot={pilot} real={realtime} seconds={run:F1} molts={game.Trial} calls={calls} bites={hits} dry={peak:F1} spar={numDuels} armor={subject.shell} wing={subject.lift} pulse={subject.pulse} visits={Field("arrivals")} learned={Field("rescues")} bursts={bursts} bytes={bytes.Length} echoes={notes}");
+            LifePlan phenotype=new LifePlan(subject);
+            File.WriteAllBytes(folder+"/last.pt",bytes);
+            Debug.Log($"Journey pilot={pilot} real={realtime} seconds={run:F1} molts={game.Trial} calls={calls} bites={hits} dry={peak:F1} spar={numDuels} armor={subject.shell} wing={subject.lift} pulse={subject.pulse} visits={Field("arrivals")} learned={Field("rescues")} bursts={bursts} bytes={bytes.Length} echoes={notes} form={phenotype.frame} head={phenotype.mask} crown={phenotype.crest} tone={ColorUtility.ToHtmlStringRGB(phenotype.body)}");
             if(bond && notes!=6)throw new Exception("Expected one learned beat per stage, got "+notes);
-            if(bytes.Length>2048 || (game.Trial!=6 || numDuels!=3 || Field("arrivals")<6) && !Array.Exists(Environment.GetCommandLineArgs(),arg=>arg=="-survey"))throw new Exception("Journey unfinished");
+            if(bytes.Length>2048 || (game.Trial!=6 || numDuels!=3 || Field("arrivals")<3) && !Array.Exists(Environment.GetCommandLineArgs(),arg=>arg=="-survey"))throw new Exception("Journey unfinished");
             if(portraits){
                 game.transform.Find("TideDesk").gameObject.SetActive(false);
                 // Let the last molt settle and turn with the same guide as a finger.

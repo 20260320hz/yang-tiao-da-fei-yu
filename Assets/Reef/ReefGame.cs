@@ -51,7 +51,7 @@ namespace Luma
                 string b=PlayerPrefs.GetString("reef.snapshot","");
                 if(!Genome.TryRead(Convert.FromBase64String(b),out best))bestScore=0;
                 string path=Path.Combine(Application.persistentDataPath,"challenger.pt");
-                if(File.Exists(path) && new FileInfo(path).Length==32 && Genome.TryRead(File.ReadAllBytes(path),out var custom))
+                if(File.Exists(path) && Genome.Supported(new FileInfo(path).Length) && Genome.TryRead(File.ReadAllBytes(path),out var custom))
                     imported=custom;
             } catch(Exception e){Debug.LogWarning(e.Message);}
         }

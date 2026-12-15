@@ -149,10 +149,11 @@ public static class VerifyTouchPaths
         Require(Call("CallStar",c.transform.Find("Garden/Fruit0"))<0,"Pause accepted a seed");
         Command(3);
         for(int i=0;i<360;i++)Wait(.05f);
-        Require(Bites()>before+1,"No imitation after one demonstration");
-        int afterPractice=Bites();
+        // One demonstration can now finish the short egg stage. Its counter resets on molt.
+        Require(c.Trial==1 || Bites()>before+1,"No imitation after one demonstration");
+        int afterPractice=Bites(),afterStage=c.Trial;
         for(int i=0;i<240;i++)Wait(.05f);
-        Require(Bites()==afterPractice && c.Trial==0,"Unattended feeding loop");
+        Require(Bites()==afterPractice && c.Trial==afterStage && c.Trial<=1,"Unattended feeding loop");
         RoundTrip(FirstLight.Chapter.Hub);
         Command(1);KeyVisible(3);KeyVisible(6);
         Command(6);KeyVisible(8);Command(7);Command(3);

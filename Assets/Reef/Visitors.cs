@@ -4,7 +4,7 @@ using V=UnityEngine.Vector3;
 namespace Luma {
     public sealed partial class FirstLight {
         // Cues 1–4 are stage visitors. Only the small quest state is local-save data.
-        // Permanent outcomes use existing trait fields in the same 48-byte genome.
+        // Permanent outcomes use the same trait fields as the battle snapshot.
         Transform visitors,drifter,port,starboard,pennant,spark,cage,moonGate,thread,signalTrack,sand;
         readonly Transform[] torches=new Transform[3],lit=new Transform[3];
         int visitorLine=-1;
@@ -34,7 +34,7 @@ namespace Luma {
             h.lastVisitor=kind;h.visitor=kind;h.visitClock=h.followed=0;h.progress=0;
             h.companionSide=friend.Allele(407+h.arrivals)<.5f?-1:1;
             h.arrivals++;
-            h.targetX=petPos.x;h.marks=0;h.stimulus=false;help=false;
+            h.targetX=petPos.x;h.sidestep=0;h.marks=0;h.stimulus=false;help=false;
             h.nextVisit=h.work+30+7*friend.Allele(507+h.arrivals);
             visitorLine=20+(kind-1)*2;
             Signal(kind==2?12:kind==3?13:11,kind==2?.46f:.60f);
@@ -105,8 +105,8 @@ namespace Luma {
                 }
                 releasing=false;
                 Show(visitors,false);
-                if(completed || challenge==0 || h.work<Max(6,h.nextVisit) ||
-                    Stages[challenge]-h.work<20 || interest<=0 && practiceWindow<=0)return;
+                if(completed || challenge==0 || h.work<Max(3.2f,h.nextVisit) ||
+                    Stages[challenge]-h.work<9 || interest<=0 && practiceWindow<=0)return;
                 // Walk a shuffled four-encounter deck. Never redraw the previous visitor.
                 int kind=1+(int)((friend.seed+(uint)h.arrivals*3u)%4u);
                 if(kind==h.lastVisitor)kind=kind%4+1;

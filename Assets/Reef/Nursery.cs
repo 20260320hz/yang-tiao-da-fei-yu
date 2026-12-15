@@ -35,12 +35,11 @@ namespace Luma
             ForgetSparring();
             teaching=trial=ladder=firstDuel=completed=false;
             friend=new Genome{seed=(uint)rng.Next()};
-            // Same basic silhouette on hatch. Still vary colour traits, rhythm and temperament by seed.
-            for(int i=0;i<96;i++){
-                if(friend.Allele(56)>=.11f && friend.Allele(57)>=.26f && friend.Allele(57)<.516f &&
-                   friend.Allele(61)<=.81f && friend.Allele(58)<.94f && friend.Allele(62)<=.84f)break;
-                friend.seed=(uint)rng.Next();
-            }
+            // Simulated eggs are reproducible. A real hatch receives an independent
+            // local ID. Do not filter out unusual genes to force a quadruped.
+            friend.origin=preview?((ulong)friend.seed<<32)|0x52f711u:
+                System.BitConverter.ToUInt64(System.Guid.NewGuid().ToByteArray(),0);
+            if(friend.origin==0)friend.origin=1;
             friend.fin=108;friend.width=112;
             friend.Express();enemy=null;
             round=challenge=encounter=score=0;learned=-1;
@@ -172,6 +171,13 @@ namespace Luma
             g.length=(byte)(n==3?237:r.Next(45,198));g.width=(byte)(n==2?237:r.Next(42,196));
             g.arch=(byte)r.Next(45,210);g.fin=(byte)r.Next(59,219);
             if(tier>=6)g.gifts=1<<(tier%5);
+            // Opponents follow the same rules and serialization as the player's pet.
+            int home=(n*5+tier*2)%9;
+            g.origin=((ulong)g.seed<<32)|(uint)(n+1);
+            for(int j=0;j<6;j++){
+                int source=j==1 || j==4?r.Next(9):home;
+                g.Remember(source/3,source%3,r.Next(4));
+            }
             return g;
         }
         void OpenSculpt(float t){parameter=0;craftReturn=Step;State(Chapter.Sculpt,t);}
