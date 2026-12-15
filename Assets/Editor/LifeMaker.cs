@@ -55,6 +55,7 @@ namespace Luma {
                 Put(rootPart,body,"Main","Coat"+i);
                 Put(rootPart,trim,"Accent","Edge"+i);
                 Put(rootPart,fixedColor,"Detail","Detail"+i);
+                Relics(rootPart,(FrameKind)i,glaze);
             }
             for(int i=0;i<5;i++){
                 var marks=new Shape();BornMark(marks,i);
@@ -100,6 +101,8 @@ namespace Luma {
                     var paw=new Shape();Foot(paw,(LimbKind)style);
                     Put(leg,paw,"Toe"+style,"Toe"+style);
                 }
+                var tentacle=new Shape();Tentacle(tentacle);Put(leg,tentacle,"Tentacle","Wisp");
+                var shoe=new Shape();Sneaker(shoe);Put(leg,shoe,"Shoe","Shoe");
             }
             for(int n=0;n<6;n++){
                 var arm=Node(kit,"Arm"+n);

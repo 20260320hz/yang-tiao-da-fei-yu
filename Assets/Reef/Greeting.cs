@@ -94,7 +94,8 @@ namespace Luma {
             float p=Clamp01(happy/1.48f),snuggle=Sin(PI*p);
             float nod=Sin(2*PI*p)*snuggle;
             float bound=Sin(PI*u);
-            var end=new V(.041f*oldLean*snuggle,GroundDrop-.302f+.026f*nod,
+            float rise=pupil.plan.frame==FrameKind.Crescent || pupil.plan.frame==FrameKind.Reef?.045f:0;
+            var end=new V(.041f*oldLean*snuggle,GroundDrop-.302f-rise+.026f*nod,
                           .791f-.047f*snuggle-FieldDistance)/FieldSize;
             petPos=V.Lerp(backTo,end,u)+V.up*(.127f*bound);
             yawPet=LerpAngle(oldYaw,180-7*oldLean*snuggle,u);

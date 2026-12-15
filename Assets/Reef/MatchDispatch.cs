@@ -111,9 +111,10 @@ namespace Luma
             var bust=panel.GetChild(features[side].Length);
             sockets[side].display.Portrait(bust,featured,local,coat.localPosition);
             if(featured.plan.expressed){
-                float size=featured.anatomy.heads==3?.73f:featured.plan.frame==FrameKind.Bloom?.71f:.89f;
+                float size=featured.anatomy.heads==3?.65f:featured.plan.frame==FrameKind.Bloom?.58f:
+                    featured.plan.frame==FrameKind.Crescent || featured.plan.frame==FrameKind.Reef?.63f:.83f;
                 bust.localScale=Vector3.one*size;
-                bust.localPosition=Vector3.down*(featured.plan.frame==FrameKind.Bloom?.107f:.055f);
+                bust.localPosition=Vector3.down*(featured.plan.frame==FrameKind.Bloom?.107f:featured.plan.frame==FrameKind.Crescent?.198f:.055f);
             }
             for(int j=0;j<features[side].Length;j++){
                 var source=features[side][j];var target=panel.GetChild(j);

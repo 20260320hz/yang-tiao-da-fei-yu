@@ -167,6 +167,7 @@ namespace Luma
                 print.localPosition=new V(foot.x,.006f,foot.z);
                 print.localScale=new V(.124f,1,.153f)*Clamp01(1-8*foot.y);print.localRotation=yaw;
             }
+            slots.display.delight=nursery && greeting?Clamp01(happy/1.48f):0;
             slots.display.Pose(u,plume,p,rot,t,load,guard,push);
             if(nursery){Show(slots.bar,false);Show(slots.bed,false);Show(dust,false);return;}
             // Thin gold gauge below HP. Coordinates are relative to the arena root.

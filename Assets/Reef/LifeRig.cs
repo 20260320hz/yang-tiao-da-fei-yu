@@ -7,7 +7,7 @@ using Actor=Luma.TideDuel.Swimmer;
 namespace Luma {
     public sealed partial class FirstLight {
         // The same sockets and physical positions drive all three actors, including replays.
-        sealed class LifeRig {
+        sealed partial class LifeRig {
             readonly Transform root;
             readonly Transform[] bodies=new Transform[11],marks=new Transform[5],heads=new Transform[3],
                 feet=new Transform[8],fins=new Transform[4],arms=new Transform[6],links=new Transform[6];
@@ -55,11 +55,11 @@ namespace Luma {
                 for(int i=0;i<bodies.Length;i++)Show(bodies[i],(int)k.frame==i);
                 var torso=bodies[(int)k.frame];
                 Tint(torso.GetChild(0),k.body);Tint(torso.GetChild(1),k.trim);
-                for(int i=0;i<marks.Length;i++)Show(marks[i],i==k.pattern);
+                for(int i=0;i<marks.Length;i++)Show(marks[i],k.HasFace && i==k.pattern);
                 Tint(marks[k.pattern],k.light);
                 for(int i=0;i<heads.Length;i++){
                     var head=heads[i];
-                    Show(head,i<a.heads);
+                    Show(head,k.HasFace && i<a.heads);
                     if(i>=a.heads)continue;
                     int face=(int)k.mask;
                     int crest=(int)k.crest;
@@ -73,11 +73,16 @@ namespace Luma {
                 }
                 for(int i=0;i<feet.Length;i++){
                     var leg=feet[i];
-                    Show(leg,i<a.legs);
+                    bool banana=k.frame==FrameKind.Crescent;
+                    bool wisp=k.frame==FrameKind.Bell;
+                    Show(leg,i<a.legs && (!banana || i<2));
                     if(i>=a.legs)continue;
+                    Show(leg.GetChild(0),!wisp);Show(leg.GetChild(1),!wisp);
+                    Show(leg.GetChild(6),wisp);Show(leg.GetChild(7),banana);
+                    if(wisp)Tint(leg.GetChild(6),i%2==0?k.light:k.trim);
                     Tint(leg.GetChild(0),k.body);
                     Tint(leg.GetChild(1),k.light);
-                    for(int j=0;j<4;j++)Show(leg.GetChild(j+2),j==(int)k.limb && a.parts[i].kind!=Organ.Roller);
+                    for(int j=0;j<4;j++)Show(leg.GetChild(j+2),!wisp && !banana && j==(int)k.limb && a.parts[i].kind!=Organ.Roller);
                     Tint(leg.GetChild((int)k.limb+2),k.trim);
                 }
                 for(int i=0;i<arms.Length;i++){
@@ -92,7 +97,7 @@ namespace Luma {
                     Tint(wing.GetChild(0),k.trim);Tint(wing.GetChild(1),k.light);
                 }
                 for(int j=0;j<links.Length;j++){
-                    bool live=(j<3?j<a.heads:j-3<a.tails) && k.frame!=FrameKind.Ember;
+                    bool live=(j<3?j<a.heads:j-3<a.tails) && (j>=3 || k.HasFace);
                     Show(links[j],live);
                     if(live)Tint(links[j],k.body);
                 }
@@ -105,10 +110,10 @@ namespace Luma {
                     portraitActor=u;
                     var source=new List<Transform>();var target=new List<Transform>();
                     void Match(Transform piece,Transform copy,bool anchor){
-                        bool active=piece.gameObject.activeSelf;
+                        bool active=piece.gameObject.activeSelf || piece.name.StartsWith("Motion");
                         Show(copy,active);
                         if(!active)return;
-                        if(anchor || piece.name.StartsWith("Eyes") || piece.name=="Accent"){
+                        if(anchor || piece.name.StartsWith("Eyes") || piece.name=="Accent" || piece.name.StartsWith("Motion")){
                             source.Add(piece);target.Add(copy);
                         }
                         var renderer=piece.GetComponent<MeshRenderer>();
@@ -121,6 +126,7 @@ namespace Luma {
                 }
                 for(int k=0;k<subject.Length;k++){
                     Transform from=subject[k],to=inset[k];
+                    Show(to,from.gameObject.activeSelf);
                     if(to.parent==bust){
                         to.localPosition=local*(from.localPosition-centre);
                         to.localRotation=local*from.localRotation;
@@ -131,7 +137,7 @@ namespace Luma {
             Actor portraitActor;
             Transform[] subject,inset;
             public void Face(Actor u){
-                if(!u.plan.expressed || !root)return;
+                if(!u.plan.expressed || !root || !u.plan.HasFace)return;
                 var k=u.plan;
                 for(int j=0;j<u.anatomy.heads;j++){
                     Transform from=bones.faces[j],head=heads[j];
@@ -170,19 +176,30 @@ namespace Luma {
                 float sway=k.frame==FrameKind.Bloom || k.frame==FrameKind.Bell?6:2;
                 trim.localRotation=k.frame==FrameKind.Ember?Quaternion.Euler(0,51*t,0):Quaternion.Euler(0,sway*.47f*live,sway*live);
                 trim.localScale=V.one*(1+.022f*live+.048f*charge);
-                if(k.frame==FrameKind.Crescent){trim.localScale=V.one;trim.localRotation=Quaternion.identity;}
+                if(k.frame==FrameKind.Crescent || k.frame==FrameKind.Forge || k.frame==FrameKind.Bell){
+                    trim.localScale=V.one;trim.localRotation=Quaternion.identity;
+                }
+                Wonder(body,k,t,charge,guard,recoil);
                 Face(u);
                 for(int i=0;i<a.legs;i++){
                     var source=bones.legs[i];
                     var leg=feet[i];
+                    if(k.frame==FrameKind.Bell){
+                        var wisp=leg.GetChild(6);
+                        var point=source.GetChild(2).localPosition;
+                        var arc=centre+rot*new V(a.parts[i].seat.x,.064f,a.parts[i].seat.z*.82f);
+                        Bone(wisp,arc,point+V.up*.009f);
+                        wisp.localRotation*=Quaternion.Euler(0,i*87+66*Sin(t*3.6f+i),0);
+                        continue;
+                    }
                     for(int j=0;j<2;j++){
                         var src=source.GetChild(j);var dst=leg.GetChild(j);
                         dst.localPosition=src.localPosition;
                         dst.localRotation=src.localRotation;
-                        float radius=(k.limb==LimbKind.Root?.62f:k.limb==LimbKind.Servo?1.18f:.90f)*k.roundness;
+                        float radius=(k.frame==FrameKind.Crescent?.54f:k.limb==LimbKind.Root?.62f:k.limb==LimbKind.Servo?1.18f:.90f)*k.roundness;
                         dst.localScale=new V(radius,src.localScale.y,radius);
                     }
-                    var toe=leg.GetChild((int)k.limb+2);
+                    var toe=leg.GetChild(k.frame==FrameKind.Crescent?7:(int)k.limb+2);
                     var paw=source.GetChild(2);
                     toe.localPosition=paw.localPosition;
                     toe.localRotation=paw.localRotation;
@@ -195,7 +212,7 @@ namespace Luma {
                     float wave=Sin(t*(4.13f+rank*.33f)*k.spring+n*.71f);
                     float reach=k.reach*(.95f+.16f*charge);
                     arm.localPosition=centre+rot*new V(.168f*s,.128f-.109f*rank,.021f-.051f*rank);
-                    arm.localScale=V.one*reach;
+                    arm.localScale=V.one*reach*(k.frame==FrameKind.Chorus?1.23f:1);
                     // Fold in for a block. Swing the leading pair on a real acceleration.
                     float tuck=23*guard,thrust=36*recoil;
                     Quaternion swivel=Quaternion.Euler(12+thrust+wave*9,-s*tuck,-s*(45+rank*34+wave*11+7*charge));

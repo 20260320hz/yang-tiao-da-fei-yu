@@ -17,6 +17,10 @@ namespace Luma {
         public readonly float reach,roundness,spread,spring,bodyScale,aspect,stature,faceScale;
         public readonly uint identity;
         public readonly bool expressed;
+        public bool HasFace=>frame!=FrameKind.Crescent && frame!=FrameKind.Bloom &&
+            frame!=FrameKind.Bell && frame!=FrameKind.Reef && frame!=FrameKind.Forge && frame!=FrameKind.Ember;
+        public bool HasFins=>frame!=FrameKind.Crescent && frame!=FrameKind.Bloom &&
+            frame!=FrameKind.Bell && frame!=FrameKind.Forge && frame!=FrameKind.Reef;
         public readonly Color body,trim,light;
         public readonly float molt;
         public static uint Fold(uint x){
@@ -84,7 +88,7 @@ namespace Luma {
             roundness=.87f+.28f*A(57);
             bodyScale=Lerp(.86f,1.02f,molt)*(.92f+.16f*A(52));
             aspect=.84f+.34f*A(53);
-            stature=frame==FrameKind.Bud || frame==FrameKind.Ember?-.051f:frame==FrameKind.Crescent || frame==FrameKind.Bloom || frame==FrameKind.Bell?-.063f:
+            stature=frame==FrameKind.Bud || frame==FrameKind.Ember?-.051f:frame==FrameKind.Crescent?.04f:frame==FrameKind.Bloom || frame==FrameKind.Bell?-.027f:
                 frame==FrameKind.Reef?-.035f:frame==FrameKind.Chorus?.037f:0;
             faceScale=(frame==FrameKind.Bud || frame==FrameKind.Ember?.82f:frame==FrameKind.Bell || frame==FrameKind.Bloom?1.02f:.95f)
                       *(.90f+.195f*A(59));
@@ -93,7 +97,7 @@ namespace Luma {
             float h=baseHue[bodyType]+hueWidth[bodyType]*(2*A(60)-1);
             float dh=accentOffset[bodyType]+(A(61)-.5f)*28;
             float s=Lerp(.41f,.75f,A(62));
-            if(frame==FrameKind.Crescent)s=.84f;
+            if(frame==FrameKind.Crescent)s=.92f;
             float v=Lerp(.86f,1,A(63));
             if(frame==FrameKind.Crescent)v=1;
             if(frame==FrameKind.Forge)v*=.81f;
@@ -141,16 +145,17 @@ namespace Luma {
             wheels=0;
             if(frame==FrameKind.Bloom || frame==FrameKind.Crescent)legs=Gene(76)<.48f?3:4;
             if(frame==FrameKind.Chorus)legs=4;
+            if(frame==FrameKind.Crescent)legs=3;
             if(frame==FrameKind.Forge){legs=4+extra;wheels=Gene(79)<.77f?2:0;}
             if(frame==FrameKind.Bell)legs=6+extra;
             if(frame==FrameKind.Ray)legs=Gene(76)>.5f?0:4;
             if(frame==FrameKind.Sunbird || frame==FrameKind.Ray)wings=Max(wings,Gene(77)>.57f?4:2);
-            if(frame==FrameKind.Bell || frame==FrameKind.Crescent)wings=age>=4 && Gene(79)>.76f?2:0;
+            if(!HasFins)wings=0;
             if(frame==FrameKind.Chorus)heads=3;
             else if(frame==FrameKind.Bloom || frame==FrameKind.Bell || frame==FrameKind.Crescent)heads=1;
             else heads=Min(heads,age>=3?2:1);
-            if(frame==FrameKind.Crescent || frame==FrameKind.Bell)tails=0;
-            else if(frame==FrameKind.Bloom)tails=1;
+            if(frame==FrameKind.Crescent || frame==FrameKind.Bell || frame==FrameKind.Reef || frame==FrameKind.Forge)tails=0;
+            else if(frame==FrameKind.Bloom)tails=0;
             else if(frame==FrameKind.Ray)tails=Max(2,tails);
         }
     }

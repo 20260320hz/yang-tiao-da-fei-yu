@@ -56,96 +56,25 @@ namespace Luma {
                     break;
                 }
                 case FrameKind.Prowler:{
-                    const bool kitten=false;
-                    coat.Ball(0,0,.012f,0,.178f,kitten?.151f:.169f,.313f,0,24);
+                    coat.Ball(0,0,.012f,0,.178f,.169f,.313f,0,24);
                     coat.Ball(0,0,.017f,.145f,.192f,.182f,.159f,0,19);
                     detail.Ball(5,0,-.024f,.183f,.135f,.146f,.148f,0,17);
                     for(int s=-1;s<=1;s+=2){
                         for(int j=0;j<4;j++){
                             float z=.162f-.09f*j;
                             Spindle(edge,j==0?2:0,P(.127f*s,.091f,z),P(.21f*s,.17f,z-.05f),
-                                P((kitten?.199f:.233f)*s,.081f+.028f*j,z-.201f),.047f,.002f,.78f);
+                                P(.233f*s,.081f+.028f*j,z-.201f),.047f,.002f,.78f);
                             coat.Ball(1,.166f*s,.007f,z-.057f,.025f,.078f,.031f,s*22,9);
                         }
                         Spindle(detail,5,P(.089f*s,-.023f,.249f),P(.204f*s,-.013f,.211f),P(.239f*s,.082f,.104f),.061f,.001f);
                     }
-                    Spindle(edge,0,P(0,.139f,.09f),P(0,.174f,-.146f),P(0,kitten?.184f:.291f,-.338f),.061f,.001f);
+                    Spindle(edge,0,P(0,.139f,.09f),P(0,.174f,-.146f),P(0,.291f,-.338f),.061f,.001f);
                     break;
                 }
-                case FrameKind.Bloom:{
-                    coat.Ball(0,0,-.007f,0,.165f,.166f,.172f,0,23);
-                    Spindle(detail,8,P(0,0,0),P(-.026f,.126f,0),P(0,.256f,.06f),.064f,.039f);
-                    for(int i=0;i<11;i++){
-                        float theta=i*2*PI/11;
-                        var delta=P(Cos(theta),Sin(theta),0);
-                        var centre=P(0,.248f,-.017f);
-                        var tip=centre+.308f*delta;
-                        // Silky radial petals, petal veins and a second layer.
-                        Leaf(coat,i%2==0?0:2,centre,tip,.084f,.033f,8);
-                        Leaf(edge,2,centre+delta*.045f+V.forward*.018f,centre+delta*.259f+V.forward*.029f,.038f,.042f,4);
-                        detail.Ball(7,.164f*Cos(theta),.248f+.164f*Sin(theta),.087f,.021f,.021f,.023f,0,8);
-                    }
-                    for(int d=-1;d<=1;d+=2){
-                        Leaf(detail,8,P(0,-.078f,0),P(.349f*d,.086f,-.115f),.123f,.075f,22*d);
-                        Leaf(edge,0,P(0,-.106f,0),P(.26f*d,.021f,.27f),.08f,.058f,-34*d);
-                    }
-                    detail.Ball(5,0,-.024f,.077f,.122f,.121f,.112f,0,17);break;
-                }
-                case FrameKind.Crescent:{
-                    // A ridged fruit swept along an asymmetric crescent, with both ends capped.
-                    V Curve(float t)=>P(.83f*(t-.5f),-.014f+1.24f*(t-.48f)*(t-.48f)+.061f*t,-.047f-.067f*Sin(PI*t));
-                    coat.Surface(24,32,0,(u,v)=>{
-                        var axis=(Curve(v+.001f)-Curve(v-.001f)).normalized;
-                        var normal=V.Cross(axis,V.forward);
-                        float t=u*2*PI,r=(.041f+.112f*Sin(PI*v))*(1+.033f*Cos(5*t));
-                        return Curve(v)+r*(V.forward*Cos(t)+normal*Sin(t));
-                    });
-                    for(int j=0;j<4;j++){
-                        float t=.22f+j*.125f;
-                        detail.Ball(15,Curve(t).x,Curve(t).y-.051f,.017f,.008f,.012f,.009f,24,8);
-                    }
-                    for(int side=-1;side<=1;side+=2){
-                        V p=Curve(side<0?0:1);
-                        V end=p+P(side*.031f,side<0?.028f:.105f,0);
-                        Spindle(edge,0,p-V.up*.018f,p+V.up*.038f,end,.054f,.033f);
-                        edge.Ball(0,p.x,p.y,p.z,.041f,.044f,.044f,0,11);
-                        detail.Ball(15,end.x,end.y,end.z,.034f,.028f,.042f,0,11);
-                        Leaf(edge,0,P(side*.108f,-.023f,-.082f),P(side*.229f,.161f,-.317f),.093f,.044f,31*side);
-                    }
-                    detail.Ball(5,0,.024f,.035f,.154f,.153f,.095f,0,19);
-                    break;
-                }
-                case FrameKind.Bell:{
-                    coat.Ball(0,0,.037f,-.032f,.188f,.143f,.19f,0,22);
-                    coat.Surface(40,14,2,(u,v)=>{
-                        float t=u*2*PI,b=v*PI*.52f;
-                        float r=(.308f+.015f*Cos(9*t)*v)*Sin(b);
-                        return P(r*Cos(t),.177f+.252f*Cos(b)-.014f*(1+Cos(t*9))*v*v,.88f*r*Sin(t)-.01f);
-                    });
-                    for(int i=0;i<12;i++){
-                        float t=i*PI/6;
-                        float x=Cos(t),z=Sin(t);
-                        edge.Ball(0,x*.283f,.163f,z*.244f-.012f,.046f,.041f,.046f,0,9);
-                        detail.Ball(11,x*.227f,.351f,z*.206f-.01f,.021f,.019f,.025f,0,8);
-                        if(z<=.1f)Spindle(edge,2,P(x*.252f,.164f,z*.22f),P(x*.317f,-.09f,z*.27f),
-                            P(x*.24f,-.174f-.046f*Sin(i*2.4f),z*.234f),.022f,.006f);
-                    }
-                    break;
-                }
-                case FrameKind.Reef:{
-                    coat.Ball(0,0,.001f,0,.263f,.165f,.311f,0,24);
-                    coat.Ball(1,0,.071f,-.02f,.258f,.172f,.291f,0,13);
-                    for(int i=0;i<7;i++){
-                        float t=i*2*PI/7;
-                        float x=Cos(t)*.184f,z=Sin(t)*.218f-.039f;
-                        edge.Ball(i%2==0?1:0,x,.115f,z,.101f,.067f,.096f,0,7);
-                        Spindle(edge,2,P(x,.123f,z),P(x*1.16f,.214f,z-.041f),P(x*1.26f,.243f+.079f*Cos(t*3),z-.083f),.056f,.002f,.85f,5,4);
-                        detail.Ball(7,x,.027f,z*1.19f,.038f,.04f,.039f,0,10);
-                    }
-                    edge.Ball(2,0,.193f,-.089f,.128f,.128f,.141f,0,8);
-                    detail.Ball(5,0,-.057f,0,.271f,.094f,.314f,0,20);
-                    break;
-                }
+                case FrameKind.Bloom:Eclipse(coat,edge,detail);break;
+                case FrameKind.Crescent:Slipper(coat,edge,detail);break;
+                case FrameKind.Bell:Saucer(coat,edge,detail);break;
+                case FrameKind.Reef:Planet(coat,edge,detail);break;
                 case FrameKind.Ray:{
                     coat.Ball(0,0,0,.036f,.216f,.101f,.361f,0,21);
                     detail.Ball(5,0,-.047f,0,.197f,.081f,.281f,0,20);
@@ -170,21 +99,7 @@ namespace Luma {
                     }
                     break;
                 }
-                case FrameKind.Forge:{
-                    coat.Ball(1,0,.011f,0,.234f,.176f,.279f,0,10);
-                    coat.Ball(0,0,.106f,-.031f,.217f,.123f,.248f,0,9);
-                    detail.Ball(4,0,.011f,.139f,.178f,.146f,.181f,0,11);
-                    for(int s=-1;s<=1;s+=2){
-                        coat.Ball(0,s*.208f,.034f,-.037f,.095f,.119f,.225f,0,9);
-                        edge.Ball(2,s*.212f,.024f,.154f,.054f,.061f,.035f,0,10);
-                        for(int j=0;j<4;j++){
-                            detail.Ball(12,s*.204f,.129f,.076f-.07f*j,.082f,.026f,.021f,0,7);
-                            Spindle(edge,0,P(.186f*s,.049f,-.156f),P(.237f*s,.129f,-.229f),
-                                P((.225f+.032f*j)*s,.167f,-.315f+.016f*j),.041f,.011f,.63f,6,4);
-                        }
-                    }
-                    break;
-                }
+                case FrameKind.Forge:Arcade(coat,edge,detail);break;
                 case FrameKind.Chorus:{
                     coat.Ball(0,0,.031f,0,.229f,.206f,.31f,0,22);
                     detail.Ball(5,0,.002f,.157f,.187f,.18f,.186f,0,16);

@@ -39,7 +39,11 @@ public static class LifeReview {
         }
         throw new Exception("No example for "+channel);
     }
-    static string Key(LifePlan p)=>$"{p.frame}/{p.mask}/{p.crest}/{p.limb}/{p.arms}/{p.pattern}/{p.eyeType}";
+    static string Key(LifePlan p){
+        string face=p.HasFace?$"{p.mask}/{p.crest}/{p.pattern}/{p.eyeType}":"sculpture";
+        string foot=p.frame==FrameKind.Crescent?"sneakers":p.frame==FrameKind.Bell?"tentacles":p.limb.ToString();
+        return $"{p.frame}/{face}/{foot}/{p.arms}";
+    }
     static string Palette(LifePlan p)=>ColorUtility.ToHtmlStringRGB(p.body)+ColorUtility.ToHtmlStringRGB(p.trim)+ColorUtility.ToHtmlStringRGB(p.light);
     static string ShapeKey(Genome g){
         var p=new LifePlan(g);
@@ -148,7 +152,7 @@ public static class LifeReview {
                 Check((int)p.frame==n+1 && kit.Find("Body"+(n+1)).gameObject.activeInHierarchy,"Invisible "+n);
                 Check(!cub.GetChild(0).gameObject.activeSelf,"Legacy body");
                 var visible=kit.GetComponentsInChildren<MeshRenderer>(false);
-                Check(visible.Length>10,"Faint kit");
+                Check(visible.Length>=6,"Faint kit");
                 int tri=0;
                 Bounds box=visible[0].bounds;
                 foreach(var r in visible){
@@ -164,7 +168,7 @@ public static class LifeReview {
                 float extent=Mathf.Max(box.extents.x,box.extents.y,box.extents.z*.84f);
                 void Pose(float yaw,float pitch,string name){
                     var direction=Quaternion.Euler(pitch,yaw,0);
-                    cam.transform.SetPositionAndRotation(focus-direction*V.forward*(.21f+extent*4.55f),direction);
+                    cam.transform.SetPositionAndRotation(focus-direction*V.forward*(.25f+extent*4.97f),direction);
                     Snap(name);
                 }
                 Pose(0,6,"front"+shot);
@@ -175,6 +179,8 @@ public static class LifeReview {
                     Check((bool)Act("Greet",Read("nuzzle")),"Touch "+n);
                     for(int f=0;f<41;f++)Step();
                     Snap("hello"+shot);
+                    Act("Greet",Read("nuzzle"));for(int f=0;f<18;f++)Step();
+                    Snap("heart"+shot);
                     Act("Key",29,time);
                     for(int f=0;f<37;f++)Step();
                 }

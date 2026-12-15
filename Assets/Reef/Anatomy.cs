@@ -72,7 +72,9 @@ namespace Luma
                 float side=(j%2==0?-1:1);
                 int count=(supports+(j%2==0?1:0))/2;
                 float z=count==1?0:1-2f*(j/2)/(count-1);
+                if(u.plan.frame==FrameKind.Crescent)z=j==2?-.44f:.18f;
                 float x=side*(.173f+.048f*(1-z*z))*u.Width;
+                if(u.plan.frame==FrameKind.Crescent)x=(j==2?0:.092f*side);
                 float phase=Mathf.Repeat((j/2)*.5f+(j%2)*.5f,1);
                 if(legs==0)Add(j,Organ.Segment,j,new V(0,.083f,(1-j)*.193f*u.Length),1,.084f,.062f,j/3f);
                 else if(j<wheels)Add(j,Organ.Roller,j,new V(x,.083f,.188f*z*u.Length),1,.084f,.065f,phase);
@@ -86,7 +88,7 @@ namespace Luma
                     switch(u.plan.frame){
                         case FrameKind.Bud:seat=new V(0,u.Height-.019f,.143f);break;
                         case FrameKind.Ember:seat=new V(0,u.Height+.182f,.025f);break;
-                        case FrameKind.Crescent:seat=new V(0,u.Height+.069f,.069f);break;
+                        case FrameKind.Crescent:seat=new V(0,u.Height+.32f,.039f);break;
                         case FrameKind.Bloom:seat=new V(0,u.Height+.245f,.058f);break;
                         case FrameKind.Bell:seat=new V(0,u.Height+.041f,.107f);break;
                         case FrameKind.Ray:seat.y-=.055f;break;
