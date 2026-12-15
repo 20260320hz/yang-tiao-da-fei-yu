@@ -31,7 +31,7 @@ namespace Luma {
             }
             if((showing || juggling) && circus)Show(circus,false);
             if(juggling){Show(pocket,false);Show(streak,false);}
-            if(train)Show(train,false);
+            if(train)Show(train,false);HideFinds();
             menu=next;ResetHold();aimArmed=false;tap=default;
             Layout(t);
         }
@@ -66,7 +66,9 @@ namespace Luma {
                 if(Step==Chapter.Shell && t<TutorialAt)Button(2,-.302f,.094f,.56f,.87f);
                 else if(Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Guide && Step!=Chapter.Resume)
                     Button(0,-.302f,top,.56f,.87f);
-                if(Step==Chapter.Hub && juggling){
+                if(Step==Chapter.Hub && tasting){
+                    message=-1;
+                }else if(Step==Chapter.Hub && juggling){
                     message=RallyHint;
                     Button(36,.323f,-.041f,.56f,.94f);
                 }else if(Step==Chapter.Hub && showing){
@@ -134,7 +136,7 @@ namespace Luma {
             if(Frozen){Key(menu==Desk.Replay?14:menu==Desk.Pause || menu==Desk.Home?3:7,t);return;}
             switch(Step){
                 case Chapter.Fight:SetMenu(Desk.Abandon,t);break;
-                case Chapter.Hub:if(juggling){EndBall();break;}if(showing){Stow();break;}if(greeting){depart=true;break;}help=false;SetMenu(Desk.Home,t);break;
+                case Chapter.Hub:if(tasting){CancelTaste();break;}if(juggling){EndBall();break;}if(showing){Stow();break;}if(greeting){depart=true;break;}help=false;SetMenu(Desk.Home,t);break;
                 case Chapter.Confirm:State(Chapter.Resume,t);break;
                 case Chapter.Match:if(ladder)State(Chapter.League,t);else GoHome(t);break;
                 case Chapter.Result:GoHome(t);break;

@@ -11,7 +11,7 @@ namespace Luma {
             public float time,work,sky,ground,chase;
             public int[] habits=new int[9];
             public int previousRescues,sidestep;
-            public int bites,weather,visit;
+            public int bites,weather,visit,trinket;
             public int visitor,lastVisitor,arrivals,rescues,progress,marks,companionSide;
             public float visitClock,nextVisit,targetX,followed;
             public bool stimulus,surge;
@@ -49,7 +49,7 @@ namespace Luma {
             interest=2.25f;thinkTime=3.6f;
         }
         int CallStar(Transform hit){
-            if(!hit || Step!=Chapter.Hub || Frozen || completed || roaming || greeting || showing || juggling)return -1;
+            if(!hit || Step!=Chapter.Hub || Frozen || completed || roaming || greeting || showing || juggling || tasting)return -1;
             for(int i=0;i<fruit.Length;i++){
                 if(hit!=fruit[i] || !hit.gameObject.activeInHierarchy || picked[i]>0)continue;
                 copying=false;leadStar=i;pursueTime=3.8f;
@@ -126,7 +126,8 @@ namespace Luma {
             habitat=state??new Habitat();
             if(habitat.visitor<0 || habitat.visitor>4 || habitat.visitor!=0 && Abs(habitat.companionSide)!=1)habitat.visitor=0;
             if(habitat.habits==null || habitat.habits.Length!=9)habitat.habits=new int[9];
-            ResetVisitors();ResetTrip();ClearGreeting();Stow();EndBall();suns=0;visits=0;eraNote=flare=0;lastFamily=-1;
+            ResetVisitors();ResetTrip();ClearGreeting();Stow();EndBall();suns=0;CancelTaste();curiosity=0;
+            if(habitat.trinket<0 || habitat.trinket>9)habitat.trinket=0;visits=0;eraNote=flare=0;lastFamily=-1;
             leadStar=-1;pursueTime=practiceWindow=thinkTime=0;taught=-1;copying=false;
             lastGarden=-1;interest=petition=jump=runSpeed=travel=afterGlow=joy=echoTime=nextMeal=0;
             mannequin=null;System.Array.Clear(food,0,food.Length);
@@ -139,7 +140,7 @@ namespace Luma {
         // silhouette. No feeding targets, passive head movement or stat changes.
         float displayHeading=180,exhibit;
         void GuideLight(float x,float y,bool finger=true){
-            if(roaming || greeting || showing || juggling)return;
+            if(roaming || greeting || showing || juggling || tasting)return;
             if(!finger && !completed && challenge==0 && habitat.bites==0 && interest<=0)return;
             if(completed){
                 if(finger){
@@ -202,6 +203,10 @@ namespace Luma {
             // Count real feedings. Switching scenery on the last frame cannot reroll the whole stage.
             int place=biome;
             for(int k=0;k<3;k++)if(h.habits[k*3+main]>h.habits[place*3+main])place=k;
+            if(challenge==0 && h.trinket!=0){
+                main=(h.trinket-1)%3;place=(h.trinket-1)/3;
+            }
+            h.trinket=0;
             int mark=(h.rescues>h.previousRescues?1:0)+(h.habits[place*3+main]*3>=h.bites*2?2:0);
             if(friend.Age<6)friend.Remember(place,main,mark);
             h.previousRescues=h.rescues;
@@ -227,7 +232,7 @@ namespace Luma {
             practiceWindow=0;copying=false;leadStar=-1;interest=0;
             h.nextVisit=challenge==3?90:0;h.visitor=0;ResetVisitors();
             h.visit++;pupil=mannequin=null;
-            Stats(friend);SaveLab(Chapter.Hub);AnnounceBody();Layout(lastGarden);Play(6);
+            Stats(friend);SaveLab(Chapter.Hub);AnnounceBody();PopMolt();Layout(lastGarden);Play(6);
         }
         void Decorate(bool feeding){
             for(int i=0;i<garden.childCount;i++){
@@ -411,7 +416,8 @@ namespace Luma {
             }
             float size=.318f+.058f*Clamp01(friend.Mass/180f);
             cub.localScale=new V(1,1+.024f*breathe,1)*size;
-            if(!greeting && !showing && !juggling)FollowCub();
+            GrowPose();
+            if(!greeting && !showing && !juggling && !tasting)FollowCub();
 
             for(int j=0;j<a.heads;j++){
                 float blink=Repeat(t+u.gene.Allele(22)+j*1.17f,3.39f+.23f*j);

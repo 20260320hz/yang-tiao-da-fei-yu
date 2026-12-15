@@ -25,7 +25,7 @@ namespace Luma {
         bool roaming,calling;
         V homePosition;
         void BindRange(){
-            wilds=F("Wilds");BindGreeting();BindCircus();BindBall();
+            wilds=F("Wilds");BindGreeting();BindCircus();BindBall();BindFinds();
             landscapes=new Transform[3];water=new Transform[3];
             for(int i=0;i<landscapes.Length;i++){
                 landscapes[i]=wilds.Find("Biome"+i);
@@ -112,7 +112,7 @@ namespace Luma {
             roaming=calling=false;rest=flight=0;
         }
         void StartTrip(){
-            if(greeting || roaming || Step!=Chapter.Hub || Frozen)return;
+            if(greeting || roaming || tasting || Step!=Chapter.Hub || Frozen)return;
             roaming=true;calling=false;rest=0;
             homePosition=petPos;
             var from=new V(petPos.x*FieldSize,0,FieldDistance+petPos.z*FieldSize);
@@ -183,7 +183,9 @@ namespace Luma {
             wilds.localPosition=V.up*(eyeY-GroundDrop);
             garden.localPosition=new V(0,eyeY-GroundDrop,FieldDistance);
             garden.localScale=V.one*FieldSize;
-            RangeStep(dt);Parade();
+            RangeStep(dt);Parade();HatchRibbons(dt);
+            if(tasting){TasteFrame(dt);return true;}
+            WanderFind(dt);
             if(juggling){PlayBall(dt);return true;}
             if(showing){TitanFrame(dt);return true;}
             if(greeting){GreetingFrame(dt);return true;}

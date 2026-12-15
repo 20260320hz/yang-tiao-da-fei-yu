@@ -9,6 +9,9 @@
 - `SkyThrow.cs` 用原有角色、手追踪和空间点按，`CircusMaker.cs` 预烘焙六组星轨。只复核此玩法可运行 `SkyReview.Run`，追加 `-procession` 导出四组 Unity 画面到 `Logs/Parade`。点按用松手前命中的面板纠正过早读到的宠物，战斗中按前排体型显示后排特写。六组冷暖和明暗方案仍由身份与经历决定。
 点伙伴叫到眼前，或先点「就养它」，再按「接太阳」。用任意一只手的食指迎球，也可以直接点它。没接住时小太阳会在前面等你。每成功三次就有一颗跟班太阳跟着逛栖息地，最多三颗。每一颗新蛋都能重玩。当前练习局结束后清空，天梯不会加数值。
 
+想看它一口长歪，点半空带光圈的奇物。每处轮流出现三种。草地可试墨镜香蕉，海底可以把一座小岛喂进去，天空能遇到电视。第一次喂奇物会立即破壳，点「就养它」保留这个样子。后面每段只吃一次奇物，搭配普通金果可以改变成长偏好。吃到一半点「返回」可取消。
+
+- `Strays.cs` 负责觅食、吞咽与破壳，`FindsMaker.cs` 构造九个独立可点物件。重做时先执行 `python Tools/Era.py`，再运行 `FindsReview.Remake -findMovie`。验收使用 `FindsReview.Run -realFinds`，输出 72 条记录到 `Logs/Strays/wild.csv`。点按与暂停用脚本触发，时间跟随电脑实时时钟。
 - `SunPhysics.cs` 在独立的 PhysX 物理空间中按每秒 90 次做抛物线运动与接触查询。美术和打招呼共用图集，改造型时执行 `python Tools/Era.py` 后用 `SunReview.Remake`。单独测接球使用 `SunReview.Run`，追加 `-sunSoak` 跑三地图共 33 回连续渲染，输出 `Logs/Solar/catch.csv`。手部坐标由脚本提供。
 - `Festival.cs` 让观众跟着真实命中起哄。青色星标标出自己的伙伴，地环分别标出双方，蛋靠滚动和震荡还击。新生潜力随真实培养进度和属性增长消退，回到幼年不会重复获得。
 - 用 `CarnivalLeague.Spectate -stands -season 1` 检查 11 种身体互换站位的 110 场对战。`CarnivalLeague.Sweep -grandPrix -nographics` 跑快速数值测试。运行 `python Tools/CarnivalReport.py Logs/League/grandstand1-native.csv` 看近战、战局反转和遮挡，`BodyLeague.Run -everyAge -deep -nographics` 另测各阶段。

@@ -242,13 +242,15 @@ namespace Luma
         int WorldTarget(Transform hit){
             if(!hit || Frozen || Step!=Chapter.Hub || !hit.gameObject.activeInHierarchy)return -1;
             if(hit==pocket && juggling)return BallTarget;
+            int treasure=FindAt(hit);if(treasure>=0)return treasure;
             if(hit==nuzzle)return PetTarget;
             for(int i=0;i<fruit.Length;i++)if(hit==fruit[i])return PetTarget+1+i;
             return -1;
         }
         int ReleaseWorld(int selection){
             if(selection<PetTarget)return selection;
-            if(selection==BallTarget)Redirect(pocket);
+            if(selection>=CharmTarget)Offer(selection);
+            else if(selection==BallTarget)Redirect(pocket);
             else if(selection==PetTarget)Greet(nuzzle);
             else if(selection<PetTarget+1+fruit.Length)CallStar(fruit[selection-PetTarget-1]);
             return HandledWorld;
@@ -335,7 +337,7 @@ namespace Luma
             if(Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame &&
                 Physics.Raycast(Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue()),out var hit))
             {
-                if(Redirect(hit.transform) || Greet(hit.transform) || CallStar(hit.transform)>=0)return -1;
+                if(Offer(FindAt(hit.transform)) || Redirect(hit.transform) || Greet(hit.transform) || CallStar(hit.transform)>=0)return -1;
                 return Pick(hit.transform);
             }
 #endif
