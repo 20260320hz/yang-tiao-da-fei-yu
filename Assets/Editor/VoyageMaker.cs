@@ -53,7 +53,7 @@ namespace Luma
         }
         static void BindScore(FirstLight story){
             string[] clips={"Nursery","Current","feed","heart","cast","hit","win","loss",
-                "CatchLow","CatchAir","CatchRun","Passing","Squall","Attune"};
+                "CatchLow","CatchAir","CatchRun","Passing","Squall","Attune","Hello","Purr","Trill"};
             story.music=new AudioClip[clips.Length];
             for(int i=0;i<clips.Length;i++){
                 story.music[i]=AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Reef/"+clips[i]+".wav");

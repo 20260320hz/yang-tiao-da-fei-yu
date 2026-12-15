@@ -7,7 +7,7 @@ namespace Luma {
         const int KeyBase=10;
         enum Desk { Play, Home, Pause, Quit, Abandon, Restart, Replay }
         Desk menu;
-        readonly Transform[] keys=new Transform[29];
+        readonly Transform[] keys=new Transform[30];
         Transform notes;
         int note=-2;
         float pausedAt,lastKey=-10;
@@ -63,7 +63,10 @@ namespace Luma {
                 if(Step==Chapter.Shell && t<TutorialAt)Button(2,-.302f,.094f,.56f,.87f);
                 else if(Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Guide && Step!=Chapter.Resume)
                     Button(0,-.302f,top,.56f,.87f);
-                if(Step==Chapter.Hub){
+                if(Step==Chapter.Hub && greeting){
+                    message=depart?-1:CloseMessage();
+                    if(!depart)Button(29,.302f,-.13f,.56f,.89f);
+                }else if(Step==Chapter.Hub){
                     message=roaming?52:GardenMessage();
                     Button(24+biome,-.302f,-.004f,.56f,.89f);
                     Button(roaming?28:27,.302f,-.004f,.56f,.89f);
@@ -114,7 +117,7 @@ namespace Luma {
             if(Frozen){Key(menu==Desk.Replay?14:menu==Desk.Pause || menu==Desk.Home?3:7,t);return;}
             switch(Step){
                 case Chapter.Fight:SetMenu(Desk.Abandon,t);break;
-                case Chapter.Hub:help=false;SetMenu(Desk.Home,t);break;
+                case Chapter.Hub:if(greeting){depart=true;break;}help=false;SetMenu(Desk.Home,t);break;
                 case Chapter.Confirm:State(Chapter.Resume,t);break;
                 case Chapter.Match:if(ladder)State(Chapter.League,t);else GoHome(t);break;
                 case Chapter.Result:GoHome(t);break;
@@ -159,6 +162,7 @@ namespace Luma {
                 case 24:case 25:case 26:SetBiome((biome+1)%landscapes.Length);break;
                 case 27:StartTrip();break;
                 case 28:ReturnPet();break;
+                case 29:if(greeting)depart=true;break;
                 case 21:case 22:if(visitorLine<0)help=!help;break;
             }
         }

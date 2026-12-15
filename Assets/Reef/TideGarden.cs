@@ -47,7 +47,7 @@ namespace Luma {
             interest=2.25f;thinkTime=3.6f;
         }
         int CallStar(Transform hit){
-            if(!hit || Step!=Chapter.Hub || Frozen || completed || roaming)return -1;
+            if(!hit || Step!=Chapter.Hub || Frozen || completed || roaming || greeting)return -1;
             for(int i=0;i<fruit.Length;i++){
                 if(hit!=fruit[i] || !hit.gameObject.activeInHierarchy || picked[i]>0)continue;
                 copying=false;leadStar=i;pursueTime=3.8f;
@@ -118,7 +118,7 @@ namespace Luma {
         void ResetGarden(Habitat state){
             habitat=state??new Habitat();
             if(habitat.visitor<0 || habitat.visitor>4 || habitat.visitor!=0 && Abs(habitat.companionSide)!=1)habitat.visitor=0;
-            ResetVisitors();ResetTrip();
+            ResetVisitors();ResetTrip();ClearGreeting();visits=0;
             leadStar=-1;pursueTime=practiceWindow=thinkTime=0;taught=-1;copying=false;
             lastGarden=-1;interest=petition=jump=runSpeed=travel=afterGlow=joy=echoTime=nextMeal=0;
             mannequin=null;System.Array.Clear(food,0,food.Length);
@@ -131,7 +131,7 @@ namespace Luma {
         // silhouette. No feeding targets, passive head movement or stat changes.
         float displayHeading=180,exhibit;
         void GuideLight(float x,float y,bool finger=true){
-            if(roaming)return;
+            if(roaming || greeting)return;
             if(completed){
                 if(finger){
                     float turn=Clamp((Abs(x)-.032f)/.327f,0,1);
@@ -154,12 +154,14 @@ namespace Luma {
         int GardenMessage(){
             if(completed)return 12;
             if(visitorLine>=0)return visitorLine;
+            if(visits==0 && habitat.bites>=1 && afterGlow<=0 && habitat.time<12 && !help && trail<0)return 53;
             if(help)return 5;
             if(trail>=0)return 8;
             if(afterGlow>0)return reaction;
             if(copying || practiceWindow>0 && interest<=0)return 19;
             if(habitat.work>=Stages[challenge] && habitat.bites<2)return 4;
             if(habitat.time<5)return 4;
+            if(visits==0 && habitat.time<10 && interest<=0)return 53;
             if(interest<=0)return 4;
             if(habitat.weather==0)return 5;
             return habitat.weather==3?5:5+habitat.weather;
@@ -387,6 +389,7 @@ namespace Luma {
             }
             float size=.318f+.058f*Clamp01(friend.Mass/180f);
             cub.localScale=new V(1,1+.024f*breathe,1)*size;
+            if(!greeting)FollowCub();
 
             for(int j=0;j<a.heads;j++){
                 float blink=Repeat(t+u.gene.Allele(22)+j*1.17f,3.39f+.23f*j);

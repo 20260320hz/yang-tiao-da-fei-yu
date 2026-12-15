@@ -28,7 +28,23 @@ sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Garden.png")
 # Half-size atlas for the roaming controls. Baked buttons use 512 x 128 cells.
 sheet=Image.new("RGBA",(1024,512))
 draw=ImageDraw.Draw(sheet)
-for i,label in enumerate(["去海底","去天空","去溪谷","自由探索","叫它回来"]):
+for i,label in enumerate(["去海底","去天空","去溪谷","自由探索","叫它回来","去玩吧"]):
     plate(i%2*512,i//2*128,512,label,1 if i in (3,4) else 0,57)
 plate(0,384,1024,"转身找伙伴  ·  点「叫它回来」集合",1,46)
 sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Wild.png")
+
+
+# Quiet encounter captions. A single draw-call per visible caption.
+sheet=Image.new("RGBA",(1024,1024))
+draw=ImageDraw.Draw(sheet)
+for i,label in enumerate([
+    "点一下伙伴  ·  它会跑来找你",
+    "摸摸它的头，或再点它一下",
+    "它眯着眼，往你手心蹭了蹭",
+    "它记住了你打招呼的节奏",
+    "它在等你  ·  点点伙伴，和它碰爪",
+    "它听见了，从远处跑了过来",
+    "它学着你的样子，轻轻歪了歪头",
+    "它又朝你靠近了一点"]):
+    plate(0,128*i,1024,label,1 if i>1 else 0,47)
+sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Bond.png")

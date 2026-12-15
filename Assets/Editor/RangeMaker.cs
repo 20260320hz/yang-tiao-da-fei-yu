@@ -15,9 +15,10 @@ namespace Luma {
             var root=Object.FindFirstObjectByType<FirstLight>().transform;
             if(root.Find("Wilds"))Object.DestroyImmediate(root.Find("Wilds").gameObject);
             var desk=root.Find("TideDesk");
-            for(int i=24;i<29;i++)if(desk.Find("Key"+i))Object.DestroyImmediate(desk.Find("Key"+i).gameObject);
+            for(int i=24;i<30;i++)if(desk.Find("Key"+i))Object.DestroyImmediate(desk.Find("Key"+i).gameObject);
             var notes=desk.Find("Notes");
-            if(notes.Find("Tag52"))Object.DestroyImmediate(notes.Find("Tag52").gameObject);
+            while(notes.childCount>52)Object.DestroyImmediate(notes.GetChild(notes.childCount-1).gameObject);
+            BindScore(root.GetComponent<FirstLight>());
             AddRange(root);
             AssetDatabase.SaveAssets();
             if(!EditorSceneManager.SaveScene(scene))throw new System.Exception("Cannot save FirstLight");
@@ -45,8 +46,8 @@ namespace Luma {
             Material paint=RangeColors(),labels=Mat("Wild");
             Transparent(labels);
             var desk=root.Find("TideDesk");
-            for(int i=0;i<6;i++){
-                var m=new Shape();bool line=i==5;
+            for(int i=0;i<7;i++){
+                var m=new Shape();bool line=i==6;
                 m.Surface(1,1,0,(u,v)=>new V((u-.5f)*(line?.736f:.147f),(.5f-v)*(line?.092f:.037f),0),
                     (u,v)=>new Vector2(((line?0:i%2*512)+1+(line?1022:510)*u)/1024,1-((line?384:i/2*128)+1+126*v)/512));
                 var key=m.Bake(line?desk.Find("Notes"):desk,line?"Tag52":"Key"+(24+i),"WildLabel"+i,labels);
@@ -54,6 +55,7 @@ namespace Luma {
                 key.gameObject.SetActive(false);
             }
             var range=Node(root,"Wilds");
+            BakeGreeting(root,range,paint);
             var bunny=new Shape();
             bunny.Ball(11,0,.13f,-.052f,.115f,.127f,.168f,0,10);
             bunny.Ball(11,0,.193f,.106f,.119f,.113f,.122f,0,10);

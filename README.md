@@ -1,5 +1,12 @@
 # LumaReef · 余光海
 
+## 开放栖息地与回应
+
+在培养界面点左边切换溪谷、海底、天空。点右边「自由探索」后可以转身找伙伴。「叫它回来」恢复追光。点伙伴本身会靠近，伸手摸或再点一下它会眯眼呼噜。间隔约半秒到一秒半再摸一次，听它用两声学你的节奏。点「去玩吧」或稍等，回到之前的位置。没有强制好感度刷分。近身和漫游期间培养事件暂停，暂停键仍保留。
+
+场景位置在 `Assets/Scenes/FirstLight.unity`。已有烘焙模型，平时直接运行。改动文字、声音或建模后，按需运行 `python Tools/Garden.py`、`python Tools/CompanionSound.py`，用下文 Unity 命令的 `-executeMethod GreetingReview.Remake` 重烘地图与打招呼模型。去掉 `-nographics`。只想复查可用 `GreetingReview.Run` 或 `RangeReview.Run`，查看 `Logs/OpenHabitat`。全流程回归用 `GreetingReview.Sweep -pilot 5 -relay 4 -bond`，追加 `-realJourney` 跑实际时长。每次成长都尝试一次两拍互动，结果看 `Logs/FirstFriends5` 至 `Logs/FirstFriends8` 和四行 `echoes=6`。仅模拟输入，眼手点击、距离和声音还需头显体验。
+
+
 **追光培养 · 2026-12-14**　新流程不再选水道。打开 LumaReef，点「跳过序幕」或等 15 秒。触碰光卵，左侧跟小潮试战，右侧直接培育。已有进度的正式版可以续养。体验包以 Practice 命名，不读写正式进度。
 
 - 点选金色光种让幼体追过去，或用指尖引导白色光圈。它会自己模仿刚才学的动作约 13 秒，再等你教下一次。贴地走有利于长甲，抬高手让它跳起来能发展翅膀。中间高度的追逐会积累脉冲。看前沿六颗珠子和上方三项变化。暂停时不会生长。

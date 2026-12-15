@@ -25,7 +25,7 @@ namespace Luma {
         bool roaming,calling;
         V homePosition;
         void BindRange(){
-            wilds=F("Wilds");
+            wilds=F("Wilds");BindGreeting();
             landscapes=new Transform[3];water=new Transform[3];
             for(int i=0;i<landscapes.Length;i++){
                 landscapes[i]=wilds.Find("Biome"+i);
@@ -112,7 +112,7 @@ namespace Luma {
             roaming=calling=false;rest=flight=0;
         }
         void StartTrip(){
-            if(roaming || Step!=Chapter.Hub || Frozen)return;
+            if(greeting || roaming || Step!=Chapter.Hub || Frozen)return;
             roaming=true;calling=false;rest=0;
             homePosition=petPos;
             var from=new V(petPos.x*FieldSize,0,FieldDistance+petPos.z*FieldSize);
@@ -174,7 +174,8 @@ namespace Luma {
             if(calling && (petPos-homePosition).sqrMagnitude<.00012f){
                 petPos=homePosition;
                 ResetTrip();interest=0;leadStar=-1;copying=false;
-                Signal(8,.45f);
+                if(wantsGreeting){wantsGreeting=false;BeginGreeting();}
+                else Signal(8,.45f);
             }
         }
         // Shortest return arc, centre of the habitat always clear of the player.
@@ -183,6 +184,7 @@ namespace Luma {
             garden.localPosition=new V(0,eyeY-GroundDrop,FieldDistance);
             garden.localScale=V.one*FieldSize;
             RangeStep(dt);
+            if(greeting){GreetingFrame(dt);return true;}
             if(!roaming && !completed && interest<=0 && practiceWindow<=0 && habitat.visitor==0 &&
                 visitorLine<0 && jump<=0 && trail<0 && !help && habitat.bites>0)rest+=dt;
             else rest=0;

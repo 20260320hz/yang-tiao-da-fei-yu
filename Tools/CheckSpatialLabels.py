@@ -41,7 +41,10 @@ def check(apk, require_range=False):
               **{f'Metric{i}': (60, 72) for i in range(3)}}
     if any(node.get('name') == 'TideDesk' for node in nodes):
         outdoors = any(node.get('name') == 'Wilds' for node in nodes)
-        groups.update(TideDesk=(0, 29 if outdoors else 24), Notes=(0, 53 if outdoors else 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
+        bond=any(node.get('name') == 'Nuzzle' for node in nodes)
+        if require_range and not bond:
+            raise ValueError('Missing cub interaction')
+        groups.update(TideDesk=(0, 30 if bond else 29 if outdoors else 24), Notes=(0, 61 if bond else 53 if outdoors else 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
     count = 0
     for key, bounds in groups.items():
         parent = next(node for node in nodes if node.get('name') == key)
@@ -69,6 +72,12 @@ def check(apk, require_range=False):
                 if key == 'Notes' and num >= 20:
                     target = 'Arrival'
                     left, top = (num-20) % n * width, (num-20) // n * height
+            if key == 'Notes' and 53 <= num < 61:
+                corners = {(round(u*1024),round(v*1024)-(num-53)*128) for u,v in uv}
+                if mat != 'Bond' or corners != {(x,y) for x in (1,1023) for y in (1,127)}:
+                    raise ValueError(f'Bond label mismatch {num} {corners}')
+                count += 1
+                continue
             if (key == 'TideDesk' and num >= 24) or (key == 'Notes' and num == 52):
                 target = 'Wild'
                 left, top = ((num-24)%2*512, (num-24)//2*128) if key == 'TideDesk' else (0,384)

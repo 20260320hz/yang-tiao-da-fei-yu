@@ -47,7 +47,9 @@ public static class GardenJourneys {
             photo=new Texture2D(960,600,TextureFormat.RGB24,false);
             view.targetTexture=output;
         }
-        string folder=(portraits?"Logs/Lineage":"Logs/Journey")+pilot;
+        var args=Environment.GetCommandLineArgs();
+        bool bond=Array.IndexOf(args,"-bond")>=0;
+        string folder=(portraits?"Logs/Lineage":bond?"Logs/FirstFriends":"Logs/Journey")+pilot;
         Directory.CreateDirectory(folder);
         using var log=new StreamWriter(folder+"/trace.csv",false);
         log.AutoFlush=true;
@@ -70,6 +72,24 @@ public static class GardenJourneys {
             int encounter=0,signals=0,bursts=0,lastGuest=0;
             bool lit=false;int lastTarget=-1;
             bool adaptive=pilot>=8;
+            int greeted=-1,hugs=0,notes=0;
+            float close=0;
+            game.previewSignal=name=>{if(name=="Trill")notes++;};
+            bool Meet(){
+                if(!bond)return false;
+                if(!(bool)Read("greeting")){
+                    if(game.Trial==greeted || run<6 || Field("visitor")!=0 || (bool)Read("roaming"))return false;
+                    if(!(bool)Do("Greet",Read("nuzzle")))throw new Exception("Greeting lost");
+                    greeted=game.Trial;hugs=0;close=run;report=block=0;
+                }
+                float age=run-close;
+                if((age>1.61f && hugs==0) || (age>2.28f && hugs==1)){
+                    Do("Greet",Read("nuzzle"));hugs++;report=block=0;
+                }
+                if(age>3.04f && hugs==2){report=block=0;hugs++;}
+                if(age>4.44f && keys[29].gameObject.activeInHierarchy)Key(29);
+                return true;
+            }
             float handDelay=0;
             // Follow visible changes after a human-scale reaction delay. The pilot
             // never changes weather, stage, gift flags or encounter timers.
@@ -122,7 +142,8 @@ public static class GardenJourneys {
                 var section=game.Step;
                 if(section==FirstLight.Chapter.Hub){
                     gap+=dt;
-                    if(game.Trial>checkpoint && game.Trial%2==1 && !((stop>0))){
+                    if(Meet()){gap=0;}
+                    else if(game.Trial>checkpoint && game.Trial%2==1 && !((stop>0))){
                         int button=keys[23].gameObject.activeInHierarchy?23:10;
                         if(!keys[button].gameObject.activeInHierarchy)throw new Exception("Hidden spar");
                         checkpoint=game.Trial;Key(button);numDuels++;gameStart=run;
@@ -183,7 +204,8 @@ public static class GardenJourneys {
             }
             var subject=(Genome)Read("friend");
             var bytes=subject.Pack();
-            Debug.Log($"Journey pilot={pilot} real={realtime} seconds={run:F1} molts={game.Trial} calls={calls} bites={hits} dry={peak:F1} spar={numDuels} armor={subject.shell} wing={subject.lift} pulse={subject.pulse} visits={Field("arrivals")} learned={Field("rescues")} bursts={bursts} bytes={bytes.Length}");
+            Debug.Log($"Journey pilot={pilot} real={realtime} seconds={run:F1} molts={game.Trial} calls={calls} bites={hits} dry={peak:F1} spar={numDuels} armor={subject.shell} wing={subject.lift} pulse={subject.pulse} visits={Field("arrivals")} learned={Field("rescues")} bursts={bursts} bytes={bytes.Length} echoes={notes}");
+            if(bond && notes!=6)throw new Exception("Expected one learned beat per stage, got "+notes);
             if(bytes.Length>2048 || (game.Trial!=6 || numDuels!=3 || Field("arrivals")<6) && !Array.Exists(Environment.GetCommandLineArgs(),arg=>arg=="-survey"))throw new Exception("Journey unfinished");
             if(portraits){
                 game.transform.Find("TideDesk").gameObject.SetActive(false);

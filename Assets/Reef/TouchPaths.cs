@@ -209,6 +209,7 @@ namespace Luma
             int l=Hand(handSystem.leftHand,ref leftTip,aim,out var a,out var lp);
             int r=Hand(handSystem.rightHand,ref rightTip,aim,out var b,out var rp);
             int owner=pair.Select(a,lp,b,rp,Time.unscaledTime);
+            if(greeting)PetByHand(owner!=0,owner==1?lp:rp);
             if(owner!=0 && l<0 && r<0 && Touch.activeTouches.Count==0){
                 V p=owner==1?lp:rp;
                 if(menu==Desk.Replay)Scrub(p);
@@ -245,7 +246,7 @@ namespace Luma
                 bool cancel=s.phase==Phase.Canceled || touch.phase==Phase.Canceled;
                 bool end=touch.phase==Phase.Ended || s.phase==Phase.Ended;
                 var hitObject=s.targetObject?s.targetObject.transform:null;
-                if(begin && !cancel && CallStar(hitObject)>=0)continue;
+                if(begin && !cancel && (Greet(hitObject) || CallStar(hitObject)>=0))continue;
                 int target=Pick(hitObject);
                 int point=s.currentPosition.sqrMagnitude>.0001f?Contact(s.currentPosition,.014f):-1;
                 if(menu==Desk.Replay && point<0 && !cancel)Scrub(transform.InverseTransformPoint(s.currentPosition));
@@ -314,7 +315,7 @@ namespace Luma
             if(Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame &&
                 Physics.Raycast(Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue()),out var hit))
             {
-                if(CallStar(hit.transform)>=0)return -1;
+                if(Greet(hit.transform) || CallStar(hit.transform)>=0)return -1;
                 return Pick(hit.transform);
             }
 #endif
