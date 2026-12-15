@@ -12,7 +12,7 @@ public static class EraReview {
     const string folder="Logs/Playful/";
     static void Check(bool ok,string error){if(!ok)throw new InvalidOperationException(error);}
     public static void Verify(){
-        Run();GreetingReview.Run();RangeReview.Run();VerifyVisitors.Suite();
+        Run();SkyReview.Run();GreetingReview.Run();RangeReview.Run();VerifyVisitors.Suite();
     }
     public static void Run(){
         const string path="Assets/Scenes/FirstLight.unity";

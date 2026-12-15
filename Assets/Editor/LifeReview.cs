@@ -31,7 +31,7 @@ public static class LifeReview {
         }
         g.Express();return g;
     }
-    static Genome Exemplar(int channel,int variation){
+    public static Genome Exemplar(int channel,int variation){
         for(int n=1;n<160;n++){
             var g=Specimen(5321+channel*71+variation*233+n,channel,6,variation!=0);
             var traits=new LifePlan(g);

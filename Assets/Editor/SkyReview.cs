@@ -1,0 +1,139 @@
+using System;
+using System.IO;
+using System.Reflection;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Luma;
+using Object=UnityEngine.Object;
+using V=UnityEngine.Vector3;
+
+public static class SkyReview {
+    const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
+    const string folder="Logs/Parade/";
+    static void Check(bool ok,string message){if(!ok)throw new InvalidOperationException(message);}
+    public static void Bake(){
+        ReefMaker.BakeLife();
+        Run();
+    }
+    public static void Run(){
+        int HiddenActor(V a,V b,float first,float second)=>(int)typeof(FirstLight)
+            .GetMethod("HiddenActor",BindingFlags.NonPublic|BindingFlags.Static)
+            .Invoke(null,new object[]{a,b,first,second});
+        var flower=new V(.31f,0,2.47f);var small=new V(0,0,3.11f);
+        Check(HiddenActor(flower,small,.45f,.23f)==1 && HiddenActor(small,flower,.23f,.45f)==0,"Missed large flower");
+        Check(HiddenActor(flower,small,.21f,.23f)<0 && HiddenActor(small,flower+V.right,.23f,.45f)<0,"False cover");
+        const string scene="Assets/Scenes/FirstLight.unity";
+        if(!Application.isBatchMode)throw new InvalidOperationException("Batch only");
+        EditorSceneManager.OpenScene(scene);
+        Directory.CreateDirectory(folder);
+        var c=Object.FindFirstObjectByType<FirstLight>();
+        c.preview=true;c.Bind();c.SeedPreview(1306);
+        var type=c.GetType();
+        object Read(string key)=>type.GetField(key,Flags).GetValue(c);
+        void Set(string key,object value)=>type.GetField(key,Flags).SetValue(c,value);
+        object Do(string key,params object[] a)=>type.GetMethod(key,Flags).Invoke(c,a);
+        var dome=c.transform.Find("Horizon").GetComponent<MeshRenderer>();
+        var sky=Object.Instantiate(dome.sharedMaterial);dome.sharedMaterial=sky;Set("sky",sky);
+        var cam=Camera.main;var eyes=cam.transform.position;
+        int w=1280,h=800;
+        var rt=RenderTexture.GetTemporary(w,h,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+        var old=RenderTexture.active;cam.targetTexture=rt;
+        var tex=new Texture2D(w,h,TextureFormat.RGB24,false);
+        bool movie=Array.IndexOf(Environment.GetCommandLineArgs(),"-procession")>=0;
+        int counter=0;
+        float time=15.2f;
+        Transform Find(string path)=>c.transform.Find(path);
+        bool Active(string path)=>Find(path).gameObject.activeInHierarchy;
+        var target=Find("Wilds/Nuzzle");var pet=Find("Garden/Cub");
+        void Shot(string label){
+            cam.Render();RenderTexture.active=rt;
+            tex.ReadPixels(new Rect(0,0,w,h),0,0,false);
+            File.WriteAllBytes(folder+label+".jpg",tex.EncodeToJPG(92));
+        }
+        bool record=false;
+        void Step(float dt=1f/24){
+            time+=dt;c.Seek(time);
+            if(record && movie)Shot($"orbit-{counter++:D4}");
+            if((bool)Read("showing")){
+                Check(eyes==cam.transform.position,"Camera moved");
+                Check(float.IsFinite(pet.position.y) && pet.position.z>.27f,"Near plane");
+                Check(pet.lossyScale.x<pet.position.z*1.45f,"Filled viewing cone");
+            }
+        }
+        void Wait(int ticks){for(int j=0;j<ticks;j++)Step();}
+        void Click(int n){
+            var b=Find("TideDesk/Key"+n);
+            Check(b.gameObject.activeInHierarchy && (int)Do("Pick",b)==10+n &&
+                (int)Do("Contact",b.position,0f)==10+n,"Unavailable "+n+" / "+c.Step+" / "+c.Trial);
+            Do("Key",n,time);Step();
+        }
+        void Tap(){
+            Physics.SyncTransforms();
+            var ray=new Ray(eyes,target.position-eyes);
+            Check(Physics.Raycast(ray,out var hit,12) && hit.transform==target,"Tap blocked by "+(hit.transform?hit.transform.name:"nothing"));
+            int code=(int)Do("WorldTarget",target);
+            Check(code>1000 && (int)Do("ReleaseWorld",code)==-2,"World release");
+        }
+        try{
+            c.Seek(time);c.Choose(0,time);Step(2);c.Choose(1,time);Step(.58f);
+            var habitat=Read("habitat");
+            float Clock()=>(float)habitat.GetType().GetField("time").GetValue(habitat);
+            float before=Clock();Click(35);Wait(22);
+            Check(!Active("Garden/Fruit2"),"Invisible button");
+            Click(1);float z=pet.position.z;Step(1.1f);time-=1.1f;
+            Check(!Active("Garden/Cub") && pet.position.z==z,"Pause leaked");
+            Click(3);Wait(8);Click(0);
+            Check(!(bool)Read("showing") && Math.Abs(Clock()-before)<.001f,"View consumed growth");
+            Wait(4);Check(Active("Garden/Fruit2"),"Feeding failed to resume");
+            Click(30);
+            float lo=100,hi=0,up=0;
+            for(int form=0;form<=10;form++){
+                if(form>0){
+                    // An authored fixture in the editor only. Runtime and replay use
+                    // identical constructors and the real camera, transforms and hit tests.
+                    Genome dna=LifeReview.Exemplar((form-1)%9,0);
+                    if(form==10)dna.keepsake=7;
+                    Set("friend",dna);Set("pupil",null);Set("challenge",6);
+                    Wait(3);
+                }
+                if(form>0)Click(24+(int)Read("biome"));
+                string Signature()=>Convert.ToBase64String(((Genome)Read("friend")).Pack());
+                string genome=Signature();before=Clock();
+                record=form==3 || form==8 || form==9 || form==10;
+                Click(35);Wait(27);Shot("tiny"+form);
+                Check(pet.lossyScale.x<.17f && pet.lossyScale.x>.1f && !Active("TideDesk/Key10"),"Too large");
+                if(form%2==0){
+                    float head=(float)Read("eyeY");
+                    var tip=new V(.08f,head-.32f,.51f);
+                    for(int t=0;t<10;t++){Do("Lift",true,tip);Step();}
+                    Do("Lift",false,tip);Wait(7);
+                    Do("Lift",true,tip+V.up*.22f);Step();
+                    Check(!(bool)Read("big"),"Tracking warp flung pet");
+                    for(int n=0;n<12;n++){
+                        Do("Lift",true,tip+V.up*(.22f-.02f*n));Step();
+                    }
+                    Shot("finger"+form);
+                    for(int n=0;n<11;n++){Do("Lift",true,tip+V.up*.021f*n);Step();}
+                }else Tap();
+                Check((bool)Read("big"),"Missed toss "+form);
+                Wait(12);Shot("spin"+form);Wait(15);Shot("burst"+form);Wait(21);Shot("reveal"+form);
+                Check(Active("Wilds/Circus") && pet.lossyScale.x>3,"No true size");
+                lo=Mathf.Min(lo,pet.lossyScale.x);hi=Mathf.Max(hi,pet.lossyScale.x);
+                up=Mathf.Max(up,pet.position.y+pet.lossyScale.x-eyes.y);
+                if(form==4){
+                    Click(1);Check(!Active("Garden/Cub") && !Active("Wilds/Circus"),"Visible while paused");
+                    Click(3);Wait(6);Check(Active("Wilds/Circus"),"Lost the show");
+                }
+                Tap();Wait(29);Check(!(bool)Read("big") && pet.lossyScale.x<.17f,"Return");
+                Click(36);Wait(4);record=false;
+                Check(!Active("Wilds/Circus") && Active("TideDesk/Key10") && !(bool)Read("showing"),"No return");
+                Check(genome==Signature() && Clock()==before,"Changed on return");
+            }
+            Debug.Log($"RangeTest Sky PASS egg+9+ash floorScale={lo:F2}..{hi:F2} upper={up:F2} hand=6 gaze=5 frames={counter}");
+        }finally{
+            cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);
+            Object.DestroyImmediate(sky);Object.DestroyImmediate(tex);
+            EditorSceneManager.OpenScene(scene);
+        }
+    }
+}

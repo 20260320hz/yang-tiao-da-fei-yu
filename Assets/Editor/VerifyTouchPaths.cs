@@ -76,6 +76,10 @@ public static class VerifyTouchPaths
             Tap(false,false,true,0,-1)==1 && Tap(false,false,true,0,0)<0,"Stale press hit");
         Require(Tap(true,false,false,1,1)<0 && Tap(false,true,true,1,1)<0,"Canceled press");
         Require(Tap(true,false,true,1,-1)==1,"Short tap");
+        Require(Tap(true,false,false,1024,-1)<0 && Tap(false,false,true,1024,20)==20,"Pet stole button at release");
+        Require(Tap(true,false,false,1024,-1)<0 && Tap(false,false,true,20,-1)==20,"Pet stole target correction");
+        Require(Tap(true,false,false,1024,-1)<0 && Tap(false,true,true,1024,-1)<0,"Canceled pet response");
+        Require(Tap(true,false,true,1024,-1)==1024,"Single-frame pet tap lost");
         c.Choose(0,15.2f);
         Require(c.Step==FirstLight.Chapter.Hatch,"One action must hatch");
         c.Choose(0,15.3f);

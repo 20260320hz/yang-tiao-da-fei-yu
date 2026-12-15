@@ -25,7 +25,7 @@ namespace Luma {
         bool roaming,calling;
         V homePosition;
         void BindRange(){
-            wilds=F("Wilds");BindGreeting();
+            wilds=F("Wilds");BindGreeting();BindCircus();
             landscapes=new Transform[3];water=new Transform[3];
             for(int i=0;i<landscapes.Length;i++){
                 landscapes[i]=wilds.Find("Biome"+i);
@@ -184,6 +184,7 @@ namespace Luma {
             garden.localPosition=new V(0,eyeY-GroundDrop,FieldDistance);
             garden.localScale=V.one*FieldSize;
             RangeStep(dt);
+            if(showing){TitanFrame(dt);return true;}
             if(greeting){GreetingFrame(dt);return true;}
             if(!roaming && !completed && interest<=0 && practiceWindow<=0 && habitat.visitor==0 &&
                 visitorLine<0 && jump<=0 && trail<0 && !help && habitat.bites>0)rest+=dt;

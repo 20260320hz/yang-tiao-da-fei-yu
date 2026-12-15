@@ -209,6 +209,7 @@ namespace Luma
             int l=Hand(handSystem.leftHand,ref leftTip,aim,out var a,out var lp);
             int r=Hand(handSystem.rightHand,ref rightTip,aim,out var b,out var rp);
             int owner=pair.Select(a,lp,b,rp,Time.unscaledTime);
+            if(showing)Lift(owner!=0,owner==1?lp:rp);
             if(greeting)PetByHand(owner!=0,owner==1?lp:rp);
             if(owner!=0 && l<0 && r<0 && Touch.activeTouches.Count==0){
                 V p=owner==1?lp:rp;
@@ -227,11 +228,27 @@ namespace Luma
                 if(!active || id!=pointer)return -1;
                 if(cancel){active=false;return -1;}
                 if(point>=0)selection=point;
-                else if(selection<0)selection=target;
+                else if(selection<0 || (selection>=PetTarget && target>=0 && target<PetTarget))selection=target;
                 if(!end)return -1;
                 active=false;
                 return selection;
             }
+        }
+        // A hand can leave the pet and land on a nearby button within one
+        // tracked pinch. Commit world taps on release along with the UI, so a
+        // stale start target cannot hide buttons before their point arrives.
+        const int PetTarget=1024,HandledWorld=-2;
+        int WorldTarget(Transform hit){
+            if(!hit || Frozen || Step!=Chapter.Hub || !hit.gameObject.activeInHierarchy)return -1;
+            if(hit==nuzzle)return PetTarget;
+            for(int i=0;i<fruit.Length;i++)if(hit==fruit[i])return PetTarget+1+i;
+            return -1;
+        }
+        int ReleaseWorld(int selection){
+            if(selection<PetTarget)return selection;
+            if(selection==PetTarget)Greet(nuzzle);
+            else if(selection<PetTarget+1+fruit.Length)CallStar(fruit[selection-PetTarget-1]);
+            return HandledWorld;
         }
         PendingTap tap;
         // Slide either size card horizontally. A short press still steps once.
@@ -246,11 +263,11 @@ namespace Luma
                 bool cancel=s.phase==Phase.Canceled || touch.phase==Phase.Canceled;
                 bool end=touch.phase==Phase.Ended || s.phase==Phase.Ended;
                 var hitObject=s.targetObject?s.targetObject.transform:null;
-                if(begin && !cancel && (Greet(hitObject) || CallStar(hitObject)>=0))continue;
                 int target=Pick(hitObject);
+                if(target<0)target=WorldTarget(hitObject);
                 int point=s.currentPosition.sqrMagnitude>.0001f?Contact(s.currentPosition,.014f):-1;
                 if(menu==Desk.Replay && point<0 && !cancel)Scrub(transform.InverseTransformPoint(s.currentPosition));
-                if(!Frozen && Step==Chapter.Hub && point<0 && !cancel && s.currentPosition.sqrMagnitude>.001f){
+                if(!Frozen && Step==Chapter.Hub && point<0 && target<0 && !cancel && s.currentPosition.sqrMagnitude>.001f){
                     var p=garden.InverseTransformPoint(s.currentPosition);
                     GuideLight(p.x,p.y);
                 }
@@ -283,7 +300,7 @@ namespace Luma
 #if DEVELOPMENT_BUILD
                 if(begin || end || cancel)Debug.Log($"[Crest] {Step} {touch.phase} target {target} point {point} selection {chosen}");
 #endif
-                if(chosen>=0)return chosen;
+                if(chosen>=0)return ReleaseWorld(chosen);
             }
             return -1;
         }
@@ -336,7 +353,7 @@ namespace Luma
             }
             int native=Spatial(pointer);
             int press=Desktop();
-            if(tap.active){ResetHold();return;}
+            if(tap.active || native==HandledWorld){ResetHold();return;}
             int dwell=Frozen || Step==Chapter.Sculpt || Step==Chapter.Tune || Step==Chapter.Confirm ?-1:Hold(aim,Time.unscaledDeltaTime);
             int choice=native>=0?native:direct>=0?direct:press>=0?press:dwell;
             if(choice<0 || Time.unscaledTime-lastKey<.44f)return;

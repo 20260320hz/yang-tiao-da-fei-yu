@@ -60,17 +60,36 @@ namespace Luma
         }
         // The same close-up meshes as commentary, activated by sustained
         // overlap from this player's eyes. Do not turn the player's camera.
+        static float Silhouette(TideDuel.Swimmer u){
+            if(!u.plan.expressed)return .30f;
+            float radius=u.plan.frame switch{
+                FrameKind.Bud=>.23f, FrameKind.Ember=>.25f, FrameKind.Bloom=>.451f,
+                FrameKind.Bell=>.421f, FrameKind.Chorus=>.465f, FrameKind.Reef=>.427f,
+                FrameKind.Forge=>.36f, FrameKind.Crescent=>.33f, _=>.31f
+            };
+            return u.plan.frame==FrameKind.Bud?radius:radius*Mathf.Clamp(u.Width*u.plan.bodyScale,.85f,1.32f);
+        }
+        static int HiddenActor(Vector3 a,Vector3 b,float ra,float rb){
+            float first=a.magnitude,second=b.magnitude;
+            if(first<.05f || second<.05f || Mathf.Abs(first-second)<.235f)return -1;
+            int back=first>second?0:1;
+            float aperture=back==0?rb/second+.24f*ra/first:ra/first+.24f*rb/second;
+            float arc=Mathf.Clamp(aperture,.045f,.33f);
+            return Vector3.Dot(a,b)>first*second*Mathf.Cos(arc)?back:-1;
+        }
         void ObserveOverlap(){
             var eye=Head().position;
             Vector3 one=features[0][0].position-eye,two=features[1][0].position-eye;
-            float a=one.magnitude,b=two.magnitude;
-            int back=a>b?0:1;
-            float aperture=Mathf.Clamp(.281f/Mathf.Max(.84f,Mathf.Min(a,b)),.041f,.192f);
-            bool blocked=Mathf.Abs(a-b)>.34f && Vector3.Dot(one,two)>a*b*Mathf.Cos(aperture);
-            if(!blocked){occludedAt=-1;return;}
+            int back=HiddenActor(one,two,Silhouette(duel.units[0]),Silhouette(duel.units[1]));
+            if(back<0){occludedAt=-1;return;}
             if(occludedAt<0 || back!=occludedSide){occludedSide=back;occludedAt=duel.Time;}
-            if(duel.Time-occludedAt<.115f || duel.Time-portraitStart<1.98f)return;
-            farSide=back;portraitStart=duel.Time;
+            if(duel.Time-occludedAt<.068f)return;
+            if(farSide==back && duel.Time-portraitStart<1.11f){
+                // Keep the inset fully legible while the collision continues.
+                portraitStart=Mathf.Max(portraitStart,duel.Time-.81f);
+                return;
+            }
+            farSide=back;portraitStart=duel.Time-.064f;
         }
         void ReadDispatch(){
             int side=duel.speaker;

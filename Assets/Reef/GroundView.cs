@@ -121,7 +121,7 @@ namespace Luma
                 slots.tailFan.localScale=V.one*(.68f+.005f*g.pulse+.108f*Sin(t*11));
             }
             var shade=rig.GetChild(4);
-            Show(shade,!nursery || !greeting && biome!=1);
+            Show(shade,!nursery || !greeting && !showing && biome!=1);
             shade.localPosition=new V(floor.x,.004f,floor.z);shade.localRotation=yaw;
             shade.localScale=new V(.348f*u.Width,1,.586f*u.Length)*Clamp(1-floor.y*.6f,.44f,1);
             var dust=rig.GetChild(5);

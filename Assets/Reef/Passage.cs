@@ -93,7 +93,7 @@ namespace Luma
         }
         void State(Chapter next,float t){
             if(Step==Chapter.Hub && next!=Chapter.Hub){
-                ClearGreeting();
+                ClearGreeting();Stow();
                 if(roaming)petPos=homePosition;
                 ResetTrip();
                 garden.localScale=V.one;

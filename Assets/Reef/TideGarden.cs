@@ -49,7 +49,7 @@ namespace Luma {
             interest=2.25f;thinkTime=3.6f;
         }
         int CallStar(Transform hit){
-            if(!hit || Step!=Chapter.Hub || Frozen || completed || roaming || greeting)return -1;
+            if(!hit || Step!=Chapter.Hub || Frozen || completed || roaming || greeting || showing)return -1;
             for(int i=0;i<fruit.Length;i++){
                 if(hit!=fruit[i] || !hit.gameObject.activeInHierarchy || picked[i]>0)continue;
                 copying=false;leadStar=i;pursueTime=3.8f;
@@ -126,7 +126,7 @@ namespace Luma {
             habitat=state??new Habitat();
             if(habitat.visitor<0 || habitat.visitor>4 || habitat.visitor!=0 && Abs(habitat.companionSide)!=1)habitat.visitor=0;
             if(habitat.habits==null || habitat.habits.Length!=9)habitat.habits=new int[9];
-            ResetVisitors();ResetTrip();ClearGreeting();visits=0;eraNote=flare=0;lastFamily=-1;
+            ResetVisitors();ResetTrip();ClearGreeting();Stow();visits=0;eraNote=flare=0;lastFamily=-1;
             leadStar=-1;pursueTime=practiceWindow=thinkTime=0;taught=-1;copying=false;
             lastGarden=-1;interest=petition=jump=runSpeed=travel=afterGlow=joy=echoTime=nextMeal=0;
             mannequin=null;System.Array.Clear(food,0,food.Length);
@@ -139,7 +139,7 @@ namespace Luma {
         // silhouette. No feeding targets, passive head movement or stat changes.
         float displayHeading=180,exhibit;
         void GuideLight(float x,float y,bool finger=true){
-            if(roaming || greeting)return;
+            if(roaming || greeting || showing)return;
             if(!finger && !completed && challenge==0 && habitat.bites==0 && interest<=0)return;
             if(completed){
                 if(finger){
@@ -411,7 +411,7 @@ namespace Luma {
             }
             float size=.318f+.058f*Clamp01(friend.Mass/180f);
             cub.localScale=new V(1,1+.024f*breathe,1)*size;
-            if(!greeting)FollowCub();
+            if(!greeting && !showing)FollowCub();
 
             for(int j=0;j<a.heads;j++){
                 float blink=Repeat(t+u.gene.Allele(22)+j*1.17f,3.39f+.23f*j);

@@ -13,7 +13,7 @@ namespace Luma {
         public readonly MaskKind mask;
         public readonly CrestKind crest;
         public readonly LimbKind limb;
-        public readonly int age,arms,secondary,pattern,eyeType;
+        public readonly int age,arms,secondary,pattern,eyeType,season;
         public readonly float reach,roundness,spread,spring,bodyScale,aspect,stature,faceScale;
         public readonly uint identity;
         public readonly bool expressed;
@@ -94,16 +94,29 @@ namespace Luma {
                       *(.90f+.195f*A(59));
             // Three constrained swatches plus fixed milk-white, cheek and dark iris.
             // Gold crescents, for example, stay in the yellow family even if mixed.
+            // A hue alone doesn't distinguish a family against the green meadow.
+            // Switch lightness and complementary contrast as well, while retaining
+            // a family resemblance when an individual changes form.
+            season=Min(5,FloorToInt(A(117)*6));
             float h=baseHue[bodyType]+hueWidth[bodyType]*(2*A(60)-1);
             float dh=accentOffset[bodyType]+(A(61)-.5f)*28;
-            float s=Lerp(.41f,.75f,A(62));
-            if(frame==FrameKind.Crescent)s=.92f;
-            float v=Lerp(.86f,1,A(63));
-            if(frame==FrameKind.Crescent)v=1;
-            if(frame==FrameKind.Forge)v*=.81f;
+            float s=Lerp(.48f,.77f,A(62)),v=Lerp(.89f,1,A(63));
+            float edge=.54f+.26f*A(64),rim=.78f+.22f*A(65);
+            switch(season){
+                case 1:h=334+48*A(60);dh=184+30*A(61);s*=.68f;rim*=.74f;break;
+                case 2:h=204+56*A(60);dh=134+61*A(61);v*=.72f;rim=1;break;
+                case 3:h=264+58*A(60);dh=97+57*A(61);s=.59f+.24f*A(62);rim=1;break;
+                case 4:h=145+58*A(60);dh=121+62*A(61);s*=.89f;rim*=.81f;break;
+                case 5:h=9+41*A(60);dh=163+41*A(61);edge*=.76f;rim*=.9f;break;
+            }
+            if(frame==FrameKind.Crescent){
+                h=42+11*A(60);v=1;s=.79f+.20f*A(62);
+                dh=72+216*A(61);
+            }
+            if(frame==FrameKind.Forge)v*=.92f;
             float shift=(Noise(record,53)-.5f)*(frame==FrameKind.Crescent?2:11);
             body=Swatch(h+shift,s,v);
-            trim=Swatch(h+dh+shift,.46f+.27f*A(64),.83f+.17f*A(65));
+            trim=Swatch(h+dh+shift,edge,rim);
             light=Swatch(h+.42f*dh+shift,.17f+.24f*Noise(record,66),1);
         }
         static Color Swatch(float hue,float s,float v)=>Color.HSVToRGB(Repeat(hue/360f,1),Clamp01(s),Clamp01(v));

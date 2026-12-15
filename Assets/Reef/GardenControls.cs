@@ -29,6 +29,7 @@ namespace Luma {
                 if(!preview){start=Time.time-pausedAt;source.UnPause();}
                 wasReady=false;
             }
+            if(showing && circus)Show(circus,false);
             menu=next;ResetHold();aimArmed=false;tap=default;
             Layout(t);
         }
@@ -63,7 +64,10 @@ namespace Luma {
                 if(Step==Chapter.Shell && t<TutorialAt)Button(2,-.302f,.094f,.56f,.87f);
                 else if(Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Guide && Step!=Chapter.Resume)
                     Button(0,-.302f,top,.56f,.87f);
-                if(Step==Chapter.Hub && greeting){
+                if(Step==Chapter.Hub && showing){
+                    message=TitanHint;
+                    Button(36,.266f,-.167f,.56f,.98f);
+                }else if(Step==Chapter.Hub && greeting){
                     message=depart?-1:CloseMessage();
                     if(!depart)Button(29,.302f,-.13f,.56f,.89f);
                 }else if(Step==Chapter.Hub){
@@ -75,8 +79,9 @@ namespace Luma {
                     if(!roaming){
                         if(challenge<HatchRounds)Button(completed?31:30,-.302f,-.094f,.56f,.88f);
                         else Button(friend.Ash?33:34,-.302f,-.094f,.56f,.88f);
-                        if(completed && friend.Age>0 && !friend.Ash)
-                            Button(friend.VisibleAge>0?32:33,.302f,-.094f,.56f,.88f);
+                        bool recall=completed && friend.Age>0 && !friend.Ash;
+                        if(recall)Button(friend.VisibleAge>0?32:33,.302f,-.094f,.56f,.88f);
+                        if(completed || visitorLine<0)Button(35,.302f,recall?-.17f:-.094f,.56f,.88f);
                     }
                 }
                 if(Step==Chapter.Result)message=scoutingNote;
@@ -93,7 +98,7 @@ namespace Luma {
             if(menu==Desk.Play && Step==Chapter.Hub){
                 // A leaping wing and a visitor may both cross the old caption plane.
                 // Hold the prompt still, clear of the jump, at the same angular size.
-                notes.localPosition=new V(0,eyeY+.213f,.84f);
+                notes.localPosition=new V(0,eyeY+(showing && big?-.38f:.213f),.84f);
                 notes.localScale=V.one*.67f;
             }
             if(Frozen){
@@ -122,7 +127,7 @@ namespace Luma {
             if(Frozen){Key(menu==Desk.Replay?14:menu==Desk.Pause || menu==Desk.Home?3:7,t);return;}
             switch(Step){
                 case Chapter.Fight:SetMenu(Desk.Abandon,t);break;
-                case Chapter.Hub:if(greeting){depart=true;break;}help=false;SetMenu(Desk.Home,t);break;
+                case Chapter.Hub:if(showing){Stow();break;}if(greeting){depart=true;break;}help=false;SetMenu(Desk.Home,t);break;
                 case Chapter.Confirm:State(Chapter.Resume,t);break;
                 case Chapter.Match:if(ladder)State(Chapter.League,t);else GoHome(t);break;
                 case Chapter.Result:GoHome(t);break;
@@ -169,6 +174,8 @@ namespace Luma {
                 case 28:ReturnPet();break;
                 case 29:if(greeting)depart=true;break;
                 case 30:case 31:case 32:case 33:case 34:Keep(k);break;
+                case 35:Peek();break;
+                case 36:Stow();break;
                 case 21:case 22:if(visitorLine<0)help=!help;break;
             }
         }

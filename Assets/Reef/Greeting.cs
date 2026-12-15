@@ -30,6 +30,7 @@ namespace Luma {
         }
         bool Greet(Transform hit){
             if(!hit || hit!=nuzzle || !hit.gameObject.activeInHierarchy || Frozen || Step!=Chapter.Hub)return false;
+            if(showing){Toss();return true;}
             if(roaming){
                 if(!calling)ReturnPet();
                 wantsGreeting=true;return true;
