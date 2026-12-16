@@ -116,6 +116,7 @@ namespace Luma
                 break;
             case Chapter.Result:
                 SetTrack(0);duels++;RememberSparring();
+                if(OwnPet && duel.Finished)friend.life.Finish(duel,friend);
                 Play(duel.Draw?3:duel.Victory?6:7);
                 if(!teaching && !trial)firstDuel=false;
                 if(ladder && duel.Victory){

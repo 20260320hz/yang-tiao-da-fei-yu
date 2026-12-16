@@ -5,9 +5,9 @@ namespace Luma {
     public sealed partial class FirstLight {
         // The first three indices are reserved for the legacy hand targets.
         const int KeyBase=10;
-        enum Desk { Play, Home, Pause, Quit, Abandon, Restart, Replay }
+        enum Desk { Play, Home, Pause, Quit, Abandon, Restart, Replay, Journal }
         Desk menu;
-        readonly Transform[] keys=new Transform[41];
+        readonly Transform[] keys=new Transform[49];
         Transform notes;
         int note=-2;
         float pausedAt,lastKey=-10;
@@ -18,7 +18,7 @@ namespace Luma {
             var desk=F("TideDesk");
             for(int i=0;i<keys.Length;i++)keys[i]=desk.Find("Key"+i);
             notes=desk.Find("Notes");
-            BindGarden();BindRange();BindWarm();
+            BindGarden();BindRange();BindWarm();BindJournal(desk);
         }
         void SetMenu(Desk next,float t){
             if(!Frozen && next!=Desk.Play){
@@ -46,7 +46,12 @@ namespace Luma {
                 key.localScale=V.one*scale;
             }
             int message=-1;
-            if(menu==Desk.Home){
+            Show(journal,menu==Desk.Journal);
+            if(menu==Desk.Journal){
+                Button(45,CanFuse?-.182f:-.103f,-.201f);
+                if(CanFuse)Button(46,0,-.201f);
+                if(friend.anomaly!=0 || friend.life.fuel>0)Button(friend.anomaly==0?43:44,CanFuse?.182f:.103f,-.201f);
+            }else if(menu==Desk.Home){
                 Button(3,-.1f,-.035f);Button(19,.1f,-.035f);
                 Button(17,-.1f,-.14f);Button(6,.1f,-.14f);
             }else if(menu==Desk.Pause){
@@ -81,6 +86,8 @@ namespace Luma {
                     if(!depart && approach>.91f)Button(37,-.302f,-.13f,.56f,.89f);
                 }else if(Step==Chapter.Hub){
                     message=roaming?52:GardenMessage();
+                    if(!roaming && OwnPet && visitorLine<0)
+                        Button(41,-.302f,.178f,.56f,.92f);
                     Button(24+biome,-.302f,-.004f,.56f,.89f);
                     Button(roaming?28:27,.302f,-.004f,.56f,.89f);
                     Button(KnowsRival?23:10,-.207f,-.258f);Button(11,0,-.258f);
@@ -94,6 +101,7 @@ namespace Luma {
                 }
                 if(Step==Chapter.Result){
                     message=VictoryNote(t);
+                    if(OwnPet)Button(CanFuse?42:47,-.296f,-.085f,.56f,.95f);
                     if(t-greetedAt>=3.06f)Button(Toast?39:40,-.278f,-.018f,.56f,.93f);
                 }
                 if(HasReplay){
@@ -135,6 +143,7 @@ namespace Luma {
             return id;
         }
         void Back(float t){
+            if(menu==Desk.Journal){SetMenu(Desk.Play,t);return;}
             if(Frozen){Key(menu==Desk.Replay?14:menu==Desk.Pause || menu==Desk.Home?3:7,t);return;}
             switch(Step){
                 case Chapter.Fight:SetMenu(Desk.Abandon,t);break;
@@ -189,6 +198,10 @@ namespace Luma {
                 case 36:if(juggling)EndBall();else Stow();break;
                 case 38:JumpTogether(0);break;
                 case 39:case 40:Acknowledge(t);break;
+                case 41:case 42:case 47:OpenBook(t);break;
+                case 45:if(menu==Desk.Journal)SetMenu(Desk.Play,t);break;
+                case 46:ApplyDiscovery(true,t);break;
+                case 43:case 44:ApplyDiscovery(false,t);break;
             }
         }
     }

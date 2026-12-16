@@ -13,7 +13,7 @@ namespace Luma {
         public readonly MaskKind mask;
         public readonly CrestKind crest;
         public readonly LimbKind limb;
-        public readonly int age,arms,secondary,pattern,eyeType,season,graft;
+        public readonly int age,arms,secondary,pattern,eyeType,season,graft,anomaly,secondaryGraft;
         public readonly float reach,roundness,spread,spring,bodyScale,aspect,stature,faceScale;
         public readonly uint identity;
         public readonly bool expressed;
@@ -83,6 +83,13 @@ namespace Luma {
                     if(weight>best){best=weight;graft=secondaryMeal;}
                 }
             }
+            anomaly=g.anomaly;
+            if(g.primary!=0){
+                // Preserve the food graft. Display the last two distinct sources.
+                secondaryGraft=graft==g.primary?0:graft;
+                for(int i=1;i<=9 && secondaryGraft==0;i++)if(i!=g.primary && g.HasRelic(i))secondaryGraft=i;
+                graft=g.primary;
+            }
             FrameKind faceSource=(FrameKind)(age>1 && A(41)<.24f?winner:bodyType);
             if(age>1 && next>.38f*high && A(42)<.24f)faceSource=(FrameKind)runner;
             mask=age==0 || g.Ash?MaskKind.Seed:Face(faceSource);
@@ -92,6 +99,7 @@ namespace Luma {
             if(frame==FrameKind.Bud)limb=LimbKind.Paw;
             arms=age==0 || g.Ash?0:frame==FrameKind.Chorus?6:frame==FrameKind.Forge?
                 A(6)>.5f?4:2:age>1 && runner==9?2:0;
+            if(anomaly==3 && HasFace && age>0)arms=6;
             pattern=Min(4,FloorToInt(A(51)*5));
             eyeType=mask==MaskKind.Visor?3:frame==FrameKind.Crescent?1:frame==FrameKind.Ember?4:
                 mask==MaskKind.Drake?5:A(49)<.34f?2:A(49)<.52f?1:A(49)<.72f?4:0;
@@ -184,6 +192,9 @@ namespace Luma {
             if(frame==FrameKind.Crescent || frame==FrameKind.Bell || frame==FrameKind.Reef || frame==FrameKind.Forge)tails=0;
             else if(frame==FrameKind.Bloom)tails=0;
             else if(frame==FrameKind.Ray)tails=Max(2,tails);
+            if(anomaly==3 && HasFace)heads=3;
+            if(anomaly==2){legs=Max(legs,4);wheels=2;}
+            if(anomaly==4)legs=8;
         }
     }
 }

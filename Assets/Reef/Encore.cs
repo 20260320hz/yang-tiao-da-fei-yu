@@ -35,7 +35,7 @@ namespace Luma {
         }
         void JumpTogether(int side){
             if(!CanConduct || castTime-beatAt<.59f)return;
-            cheers++;beatAt=castTime;spinWay=side!=0?side:-spinWay;
+            friend.life.encores++;cheers++;beatAt=castTime;spinWay=side!=0?side:-spinWay;
             if(cheers==3)floodAt=castTime;
             Signal(cheers%3==0?13:cheers%3==2?16:9,cheers%3==0?.77f:.65f);
         }

@@ -68,6 +68,7 @@ def check(apk, require_range=False):
             for j in range(9):
                 require(gems,f"Trinket{j}")
             print("Eleven fan clubs, three comic bursts, nine roaming finds.")
+        journal=any(node.get("name")=="Journal" for node in nodes)
         mixed=any(node.get("name")=="Graft1L" for node in nodes)
         if mixed and require_range:
             for kit in kits:
@@ -75,7 +76,7 @@ def check(apk, require_range=False):
                     for side in ("L","R"):
                         require(kit,f"Graft{slot}{side}")
         warm=any(node.get('name')=='Homecoming' for node in nodes)
-        groups.update(TideDesk=(0, 41 if warm else 39 if encore else 38 if forms else 30 if bond else 29 if outdoors else 24), Notes=(0, 110 if mixed else 99 if warm else 92 if encore else 89 if forms else 61 if bond else 53 if outdoors else 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
+        groups.update(TideDesk=(0, 49 if journal else 41 if warm else 39 if encore else 38 if forms else 30 if bond else 29 if outdoors else 24), Notes=(0, 110 if mixed else 99 if warm else 92 if encore else 89 if forms else 61 if bond else 53 if outdoors else 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
     if any(n.get("name")=="Dispatch" for n in nodes):
         voices = next(n for n in nodes if n.get("name") == "Dispatch")
         groups["Dispatch"]=(0,64 if len(voices["children"])>=64 else 32)
@@ -110,6 +111,13 @@ def check(apk, require_range=False):
                 if key == 'Notes' and num >= 20:
                     target = 'Arrival'
                     left, top = (num-20) % n * width, (num-20) // n * height
+            if key=="TideDesk" and num>=41:
+                x,y=(num-41)%4*512,(num-41)//4*88
+                corners={(round(u*2048)-x,round(v*2048)-y) for u,v in uv}
+                if mat!='Journal' or corners!={(a,b) for a in (2,510) for b in (2,86)}:
+                    raise ValueError(f'Journal label mismatch {num} {corners}')
+                count+=1
+                continue
             if key=="Notes" and num>=99:
                 corners={(round(u*1024),round(v*2048)-(num-99)*128) for u,v in uv}
                 if mat!='Mixed' or corners!={(x,y) for x in (2,1022) for y in (2,126)}:

@@ -54,6 +54,8 @@ namespace Luma
             int tails=Mathf.Clamp((g.tail+56)/85,0,3);
             int wheels=legs>0 && g.Allele(62)+g.shell*.005f>.84f?2:0;
             u.plan.Structure(ref legs,ref heads,ref wings,ref tails,ref wheels);
+            if(g.HasRelic(6) || g.HasRelic(7))wings=Mathf.Max(2,wings);
+            if(g.HasRelic(4))tails=Mathf.Max(tails,2);
             return new Anatomy(u,legs,heads,wings,tails,wheels);
         }
         public Anatomy(Pet u,int legs,int heads,int wings,int tails,int wheels=0){

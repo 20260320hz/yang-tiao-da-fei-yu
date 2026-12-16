@@ -9,6 +9,15 @@ namespace Luma
     {
         public uint seed;
         // P3 adds the egg identity and six habitat memories. No mesh data is sent.
+        // Optional P4 tail. Preserve the P3 wire format for untouched eggs.
+        public const int EvolvedSize=67;
+        public ushort relics;
+        public byte primary,anomaly;
+        public bool HasRelic(int id)=>id>=1 && id<=9 && (relics&(1<<(id-1)))!=0;
+        public int RelicCount {
+            get{int n=0;for(int i=relics;i>0;i>>=1)n+=i&1;return n;}
+        }
+        [NonSerialized] public readonly Chronicle life=new Chronicle();
         public const int SnapshotSize=63, PreviousSize=48, Limit=2000;
         public ulong origin;
         // 0 current, 1..6 an earlier stage, 7 the voluntary "stardust" form.
@@ -24,7 +33,7 @@ namespace Luma
                 throw new ArgumentOutOfRangeException();
             seasons[Age]=(byte)(1+3*place+action+16*strength);
         }
-        public static bool Supported(long size)=>size==32 || size==PreviousSize || size==SnapshotSize;
+        public static bool Supported(long size)=>size==32 || size==PreviousSize || size==SnapshotSize || size==EvolvedSize;
         public int memory, imprint=-1, gifts;
         // One learned six-bit variant per delivery form, stored plus one (zero=innate).
         public readonly byte[] techniques=new byte[8];
@@ -128,9 +137,12 @@ namespace Luma
         }
         public byte[] Pack()
         {
-            using var ms = new MemoryStream(new byte[SnapshotSize]);
+            bool evolved=relics!=0 || primary!=0 || anomaly!=0;
+            int size=evolved?EvolvedSize:SnapshotSize;
+            byte protocol=(byte)(evolved?4:3);
+            using var ms = new MemoryStream(new byte[size]);
             using var w = new BinaryWriter(ms);
-            w.Write((byte)80); w.Write((byte)84); w.Write((byte)3); w.Write((byte)3);
+            w.Write((byte)80); w.Write((byte)84); w.Write(protocol); w.Write(protocol);
             w.Write(seed);
             int id=0;
             checked {
@@ -148,7 +160,8 @@ namespace Luma
             w.Write(length);w.Write(width);w.Write(fin);w.Write(eye);w.Write(tail);w.Write(arch);
             w.Write(techniques);
             w.Write(origin);w.Write(seasons);w.Write(keepsake);
-            ms.Position=SnapshotSize-4;
+            if(evolved){w.Write(relics);w.Write(primary);w.Write(anomaly);}
+            ms.Position=size-4;
             w.Write(Checksum(ms.ToArray()));
             var b=ms.ToArray();
             if(!TryRead(b,out _)) throw new InvalidDataException("Invalid Reef specimen");
@@ -158,7 +171,7 @@ namespace Luma
         {
             specimen=null;
             if(b==null || b.Length>Limit || !Supported(b.Length))return false;
-            int version=b.Length==32?1:b.Length==PreviousSize?2:3;
+            int version=b.Length==32?1:b.Length==PreviousSize?2:b.Length==SnapshotSize?3:4;
             if(b[0]!=80 || b[1]!=84 || b[2]!=version || b[3]!=version)return false;
             using var r=new BinaryReader(new MemoryStream(b));
             r.BaseStream.Position=b.Length-4;
@@ -191,7 +204,7 @@ namespace Luma
                 g.Express();
                 if(vitality!=g.hp || strength!=g.power || pace!=g.speed || mode!=g.skill || visual!=g.style || tint!=g.color)return false;
             }
-            if(version==3){
+            if(version>=3){
                 r.BaseStream.Position=44;
                 g.origin=r.ReadUInt64();
                 bool ended=false;
@@ -203,6 +216,11 @@ namespace Luma
                 }
                 g.keepsake=r.ReadByte();
                 if(g.keepsake>7 || (g.Ash?g.Age<6:g.keepsake>g.Age))return false;
+            }
+            if(version==4){
+                g.relics=r.ReadUInt16();g.primary=r.ReadByte();g.anomaly=r.ReadByte();
+                if(g.origin==0 || g.relics>511 || g.anomaly>5 ||
+                    (g.relics==0 ? g.primary!=0 || g.anomaly==0 : !g.HasRelic(g.primary)))return false;
             }
             specimen=g;
             return true;

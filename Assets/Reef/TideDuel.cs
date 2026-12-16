@@ -57,11 +57,12 @@ namespace Luma
             public float Width=>.83f+.32f*gene.width/255+.16f*Build;
             public float Height=>.343f-.058f*Build+plan.stature;
             public float HeadScale=>(.93f+gene.width*.00055f+.11f*Build)*(plan.expressed?plan.faceScale:1);
-            public float Mass=>.87f+.0041f*gene.shell+.00081f*gene.width+.13f*Build+.022f*plan.arms;
+            public float Mass=>.87f+.0041f*gene.shell+.00081f*gene.width+.13f*Build+.022f*plan.arms+.016f*gene.RelicCount+(gene.anomaly==4?.15f:gene.anomaly==5?-.09f:0);
             public Random brain;
             public int rethink,plans,rangedReady;
             // A learned habit biases only decisions. Cooldowns, cost and contact stay authoritative.
-            public float Bias=>gene.Boldness-.24f*Build+((gene.gifts&4)!=0?.16f:0)-((gene.gifts&16)!=0?.13f:0);
+            public float disposition;
+            public float Bias=>disposition+gene.Boldness-.24f*Build+((gene.gifts&4)!=0?.16f:0)-((gene.gifts&16)!=0?.13f:0);
             public float Roll()=>(float)brain.NextDouble();
             public float prep,strokeAge,span,force,mute;
             public V shift,stroke;
@@ -85,9 +86,12 @@ namespace Luma
             public Swimmer(Genome g,int side,int seed=0){
                 brain=new Random(unchecked(seed*397 ^ (int)g.seed ^ (side==0?35171:801317)));
                 gene=g;plan=new LifePlan(g);deck=TideArts.Learn(g);
-                unhatched=g.origin!=0 && !g.Ash && g.Age==0 && g.Mass==0;
+                if(g.origin!=0)disposition=g.life.nature(g) switch{
+                    0=>-.16f,1=>-.055f,2=>.26f,3=>.13f,4=>-.24f,_=>.18f
+                };
+                unhatched=g.origin!=0 && !g.Ash && g.Age==0 && g.Mass==0 && g.relics==0 && g.anomaly==0;
                 potential=g.origin==0?0:Math.Clamp(1-Max(g.Age/6f,g.Mass/114f),0,.848f);
-                maximum=hp=169+(g.hp-92)*2/5+g.lift/5+(int)Round(18*potential);
+                maximum=hp=169+(g.hp-92)*2/5+g.lift/5+(int)Round(18*potential)+(g.HasRelic(5)?9:0)+(g.anomaly==4?18:g.anomaly==5?-9:0);
                 pos=new V((side==0?-1:1)*1.17f,0,side==0?-.31f:.31f);
                 previous=pos;face=Unit(-pos);anatomy=Anatomy.Express(this);
                 orbit=g.Allele(4)<.5f?-1:1;
@@ -153,7 +157,10 @@ namespace Luma
         }
         void UpdateTimers(int i){
             var me=units[i];
-            me.recoverDelay-=Tick;me.wingRest-=Tick;
+            me.recoverDelay-=Tick;
+            me.wingRest-=Tick*(me.gene.HasRelic(7)?1.32f:1);
+            if(me.gene.HasRelic(1) || me.gene.anomaly==1)me.defence-=.14f*Tick;
+            if(me.gene.HasRelic(8) || me.gene.anomaly==3)me.attack-=.08f*Tick;
             me.resonating-=Tick;
             if(me.flap>0){
                 me.flap-=Tick;
@@ -162,7 +169,7 @@ namespace Luma
             }
             if(me.stamina<14)me.tiredTicks++;
             if(me.recoverDelay<=0 && me.wind<=0 && me.dodge<=0 && me.dash<=0 && me.guard<=0 && me.grounded)
-                me.stamina=Min(100,me.stamina+Tick*(me.stamina<21?23:15));
+                me.stamina=Min(100,me.stamina+Tick*((me.stamina<21?23:15)+(me.gene.HasRelic(6)?2:0)+(me.gene.anomaly==5?4:0)-(me.gene.anomaly==3?2:0)));
             me.mute-=Tick;me.attack-=Tick;me.defence-=Tick;me.guard-=Tick;me.impact-=Tick;
             me.dodge-=Tick;me.rest-=Tick;me.flash-=Tick;me.chill-=Tick;me.mark-=Tick;
             me.fracture-=Tick;me.momentum-=Tick;me.wake-=Tick;me.stagger-=Tick;me.advantage-=Tick;me.resisted-=Tick;
@@ -448,6 +455,8 @@ namespace Luma
             V turn=me.dash>0?me.heading:face;
             var side=V.Cross(V.UnitY,me.face);
             float yaw=Atan2(V.Dot(side,turn),V.Dot(me.face,turn));
+            if(g.HasRelic(3) || g.anomaly==2)desired*=1.12f;
+            if(g.anomaly==1 || g.anomaly==4)desired*=.93f;
             arena.Steer(i,me,desired,grip,me.stroke*thrust,Clamp(yaw*12,me.dash>0?3.2f:10.3f));
         }
         void ContactStep(){
@@ -577,6 +586,9 @@ namespace Luma
                 b.storedHits++;
                 amount=Math.Max(1,amount-strain);
             }
+            if(!block && ram && a.gene.HasRelic(9))amount+=3;
+            if(!block && !ram && form==Form.Fan && a.gene.HasRelic(2))amount+=3;
+            if(block && b.gene.HasRelic(4))amount=Math.Max(1,amount-2);
             if(ram)a.ramCount++;
             a.drought=0;
             amount=Math.Min(b.hp,amount);

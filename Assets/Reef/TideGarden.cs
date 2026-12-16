@@ -261,6 +261,16 @@ namespace Luma {
             petPos=save;yawPet=facing;runSpeed=pace;
             dais.localPosition=new V(0,eyeY-.21f,1.68f);
             dais.localScale=V.one*.5f;
+            if(Step==Chapter.Match && OwnPet){
+                Show(journal,true);journal.localPosition=new V(0,eyeY+.44f,1);
+                int winner=48+Chronicle.Prize(enemy);
+                if(!wordsInBook[winner].gameObject.activeSelf || wordsInBook[winner].localPosition!=V.zero){
+                    foreach(var word in wordsInBook)if(word)Show(word,false);
+                    foreach(var digit in counters)Show(digit,false);
+                    Show(wordsInBook[winner],true);
+                    wordsInBook[winner].localPosition=V.zero;wordsInBook[winner].localScale=V.one*.81f;
+                }
+            }
             if(Step==Chapter.Result){
                 title.localPosition=new V(0,eyeY+.69f,1.94f);
                 Homecoming(t);

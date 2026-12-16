@@ -1,0 +1,114 @@
+using System;
+using System.IO;
+using System.Reflection;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Luma;
+using Object=UnityEngine.Object;
+
+// All routes use the live garden and fight clock. Do not set the trial, victor or form directly.
+public static class JournalReview {
+    const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+    const string folder="Logs/Journal/";
+    static void Check(bool ok,string error){if(!ok)throw new InvalidOperationException(error);}
+    public static void Verify(){
+        ReefMaker.BakeLife();Run();
+    }
+    public static void Run(){
+        const string path="Assets/Scenes/FirstLight.unity";
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene(path);
+        var c=Object.FindFirstObjectByType<FirstLight>();c.preview=true;c.Bind();c.SeedPreview(4016);
+        var type=c.GetType();
+        object Read(string key)=>type.GetField(key,flags).GetValue(c);
+        object Act(string key,params object[] a)=>type.GetMethod(key,flags).Invoke(c,a);
+        var dome=c.transform.Find("Horizon").GetComponent<MeshRenderer>();
+        var sky=Object.Instantiate(dome.sharedMaterial);dome.sharedMaterial=sky;type.GetField("sky",flags).SetValue(c,sky);
+        var cam=Camera.main;
+        var rt=RenderTexture.GetTemporary(1280,800,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+        var old=RenderTexture.active;cam.targetTexture=rt;
+        var tex=new Texture2D(1280,800,TextureFormat.RGB24,false);
+        float time=15.2f;
+        void Step(float dt=1f/24){time+=dt;c.Seek(time);}
+        void Snap(string name){
+            cam.Render();RenderTexture.active=rt;
+            tex.ReadPixels(new Rect(0,0,1280,800),0,0,false);
+            File.WriteAllBytes(folder+name+".jpg",tex.EncodeToJPG(91));
+        }
+        void Click(int n){
+            var b=c.transform.Find("TideDesk/Key"+n);
+            Check(b.gameObject.activeInHierarchy && (int)Act("Pick",b)==10+n &&
+                (int)Act("Contact",b.position,0f)==10+n,"Unavailable button "+n+" at "+c.Step+" / "+c.Trial);
+            Act("Key",n,time);Step();Step();
+        }
+        Genome Pet()=>(Genome)Read("friend");
+        bool Active(string key)=>c.transform.Find(key).gameObject.activeInHierarchy;
+        string DNA()=>Convert.ToBase64String(Pet().Pack());
+        void Advance(int n){for(int i=0;i<n;i++)Step();}
+
+        bool Key(int n)=>Active("TideDesk/Key"+n);
+        try{
+            c.Seek(time);c.Choose(0,time);Step(2);c.Choose(1,time);Step(.58f);
+            Click(30);Advance(42);
+            var owner=Pet();
+            Snap("first");var initial=DNA();
+            Click(41);Snap("welcome");Click(43);Advance(42);Snap("wild");
+            Check(owner.anomaly>0 && owner.Pack().Length==67,"No mutation");
+            Click(41);Snap("restore");Click(44);Advance(16);
+            Check(DNA()==initial,"Restoration changed DNA");
+            Click(41);Check(!Key(43),"Unlimited reroll");Click(45);
+            int wins=0,lost=0;
+            for(int k=0;k<18;k++){
+                Click(11);Advance(24);Snap("scout");
+                int seek=k%7;
+                for(int turn=0;turn<seek;turn++){c.Choose(1,time);Advance(15);}
+                var donor=(Genome)Read("enemy");
+                int id=Chronicle.Prize(donor);
+                c.Choose(0,time);Step();
+                Check(c.Step==FirstLight.Chapter.Fight,"No match");
+                var duel=(TideDuel)Read("duel");
+                var dna=DNA();
+                if(owner.primary>0)Check(Active("Voyage/Forum/Runner0/Lineage/Graft"+owner.primary+"L"),"Missing trophy");
+                for(int i=0;i<1350 && c.Step==FirstLight.Chapter.Fight;i++)Step();
+                Advance(15);Check(duel.Finished && owner.life.played==k+1,"No result");
+                Snap("result"+k);Click(13);Advance(4);Click(14);Advance(12);
+                Check(owner.life.played==k+1 && dna==DNA(),"Replay awarded twice");
+                if(duel.Victory && !duel.Draw && owner.primary!=id){
+                    wins++;Click(42);Snap("prize"+wins);Click(46);Advance(40);
+                    Check(owner.primary==id && owner.HasRelic(id) && c.Step==FirstLight.Chapter.Hub,"No prize");
+                    Check(Active("Garden/Cub/Lineage/Graft"+id+"R"),"Missing body");
+                    Snap("fused"+wins);
+                }else{
+                    if(!duel.Victory)lost++;
+                    Click(47);Snap("report"+k);Click(45);Click(0);Advance(16);
+                    Check(dna==DNA(),"Loss changed body");
+                }
+                if(lost>0 && owner.RelicCount>=2)break;
+            }
+            Check(lost>0 && wins>0,"Missing real result");
+            int runs=0;
+            for(int family=0;family<=10;family++){
+                var g=family==0?LifeReview.Specimen(2862,0,0):LifeReview.Exemplar((family-1)%9,2);
+                if(family==10)g.keepsake=7;
+                type.GetField("friend",flags).SetValue(c,g);
+                type.GetField("challenge",flags).SetValue(c,g.Age);
+                for(int v=1;v<=5;v++){
+                    g.anomaly=(byte)v;Chronicle.Fuse(g,(family+v)%9+1);
+                    type.GetField("pupil",flags).SetValue(c,null);
+                    Advance(12);Snap($"mutant{family}-{v}");
+                    var b=g.Pack();
+                    Check(Genome.TryRead(b,out var clone) && Convert.ToBase64String(clone.Pack())==DNA(),"Snapshot");
+                    b[60]^=1;Check(!Genome.TryRead(b,out _),"Bad checksum");
+                    using var fight=new TideDuel(g,LifeReview.Exemplar((family+v)%9,v),339+family+v);
+                    fight.Advance(33);
+                    Check(fight.Finished && fight.events.Count>0,"No fight");runs++;
+                }
+            }
+            Debug.Log($"RangeTest Journal PASS fusions={wins} defeats={lost} fights={runs} trophyTypes={owner.RelicCount}");
+        }finally{
+            cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);
+            Object.DestroyImmediate(tex);Object.DestroyImmediate(sky);
+            EditorSceneManager.OpenScene(path);
+        }
+    }
+}

@@ -54,7 +54,7 @@ namespace Luma {
             // A second deliberate touch teaches the interval. The pet answers
             // twice at that same tempo and will not start an infinite loop.
             if(gap<=1.65f && caresses%2==1){beat=gap;answer=.63f;}
-            caresses++;strokeAt=wanderTime;linger=5.5f;happy=1.48f;
+            friend.life.pats++;caresses++;strokeAt=wanderTime;linger=5.5f;happy=1.48f;
             lean=side;Signal(15,.71f);
         }
         bool handIn;

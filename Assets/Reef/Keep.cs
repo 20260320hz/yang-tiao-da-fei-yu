@@ -47,6 +47,7 @@ namespace Luma {
             yawPet=MoveTowardsAngle(yawPet,displayHeading,dt*241);
             PoseCub(pupil,wanderTime,dt);
             cub.localScale*=1+.235f*SmoothStep(0,1,exhibit);
+            IdleTrick(wanderTime);
             FollowCub();
             flare=Max(0,flare-dt);
             if(flare>0 || friend.Ash){
