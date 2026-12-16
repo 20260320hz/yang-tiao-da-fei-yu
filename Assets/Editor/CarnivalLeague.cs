@@ -60,15 +60,59 @@ public static class CarnivalLeague {
         int parries=a.blocks+b.blocks;
         file.WriteLine(FormattableString.Invariant($"{id},{a.plan.frame},{b.plan.frame},{value},{d.EndTime:F2},{d.events.Count},{melee},{blocks},{a.evades+b.evades},{parries},{charge},{reversals},{d.events[0].when:F2},{dry:F2},{Math.Min(a.hp,b.hp)},{depth:F2},{stuck:F2},{lead:F2},{behind:F2},{missed:F2},{peak:F2},{visible:F2},{active}"));
     }
+    // Use the real progression methods, including gift and training thresholds.
+    // Deliberately skip player input and elapsed time here. FindsReview and
+    // GardenJourneys cover those separately.
+    static Genome Raised(FirstLight c,int form,int rep,int stages){
+        var type=c.GetType();
+        object Do(string k,params object[] a)=>type.GetMethod(k,Flags).Invoke(c,a);
+        int primary=form==10?rep%9:form-1;
+        for(int k=0;k<160;k++){
+            int code=9282+form*701+rep*1237+k*13;
+            c.SeedPreview(code);
+            Do("NewEgg",17f);
+            var g=(Genome)type.GetField("friend",Flags).GetValue(c);
+            if(form==0)return g;
+            var r=new System.Random(code);
+            int other=(primary+1+r.Next(8))%9;
+            int alternate=r.Next(9);
+            for(int j=0;j<stages;j++){
+                int dish=j==1?other:j==4?alternate:primary;
+                type.GetField("biome",Flags).SetValue(c,dish/3);
+                for(int u=0;u<(j<2?1:3);u++)Do("LearnFromHunt",dish%3);
+                Do("Molt");
+            }
+            if(form==10)g.keepsake=7;
+            var plan=new LifePlan(g);
+            if((int)plan.frame!=form)continue;
+            Check(g.Age==stages && g.gifts!=0 && (form==10 || plan.graft>0),"Not a garden mix");
+            return g;
+        }
+        throw new Exception("No garden mix for "+form);
+    }
     public static void Sweep(){
         Check(Application.isBatchMode,"Batch");
-        int repeats=Option("-grandPrix")?10:2;
-        using var csv=Book("seeds");
+        int repeats=Option("-deepLeague")?30:Option("-grandPrix")?10:2;
+        var args=Environment.GetCommandLineArgs();
+        int start=Array.IndexOf(args,"-season");
+        int season=start<0?0:int.Parse(args[start+1]);
+        int stages=Option("-twoBites")?2:Option("-raised")?6:0;
+        FirstLight garden=null;
+        if(stages>0){
+            Check(!Option("-evenVitals"),"Use native traits for a garden cohort");
+            EditorSceneManager.OpenScene(scene);
+            garden=Object.FindFirstObjectByType<FirstLight>();
+            garden.preview=true;garden.Bind();
+            garden.Seek(15.2f);
+        }
+        using var csv=Book((stages==0?"seeds":"age"+stages)+(start<0?"":"-s"+season));
         int k=0;
-        for(int rep=0;rep<repeats;rep++){
+        for(int rep=season;rep<season+repeats;rep++){
+            var roster=new Genome[11];
+            for(int i=0;i<roster.Length;i++)roster[i]=garden?Raised(garden,i,rep,stages):Member(i,rep);
             for(int first=0;first<11;first++){
                 for(int second=first+1;second<11;second++){
-                    var p=Member(first,rep);var q=Member(second,rep);
+                    var p=roster[first];var q=roster[second];
                     for(int mirror=0;mirror<2;mirror++){
                         using var d=new TideDuel(mirror==0?p:q,mirror==0?q:p,413+first+second*17+rep*108);
                         d.Advance(33);

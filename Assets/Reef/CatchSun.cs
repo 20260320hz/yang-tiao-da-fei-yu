@@ -34,7 +34,7 @@ namespace Luma {
         }
         void EndBall(){
             if(!juggling)return;
-            Show(pocket,false);Show(streak,false);Show(circus,false);
+            Show(pocket,false);Show(streak,false);Show(circus,false);Show(encore,false);
             gameBall.Dispose();gameBall=null;
             petPos=oldPlace;yawPet=oldFacing;runSpeed=oldRunning;lastGarden=-1;rest=0;
             if(suns>0)Notice(suns==3?83:85);

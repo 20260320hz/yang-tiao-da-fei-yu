@@ -58,7 +58,7 @@ sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Era.png")
 sheet=Image.new("RGBA",(1024,512))
 draw=ImageDraw.Draw(sheet)
 card(0,0,512,"全场起跳",gold,56)
-for i,words in enumerate(["它们在学你  ·  再挥一次手","全场准备  ·  再来一次！","地心引力  ·  今天请假"]):
+for i,words in enumerate(["它们在学你  ·  再挥一次手","全场准备  ·  再来一次！","你身后  ·  全是粉丝！"]):
     card(0,128*(i+1),1024,words,(mint,gold,rose)[i],46)
 sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Thunder.png")
 sheet=Image.new("RGBA",(1024,1024))

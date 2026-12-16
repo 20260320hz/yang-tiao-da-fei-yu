@@ -79,6 +79,8 @@ namespace Luma {
                 }
                 mark.Bake(panel,"Wham"+layer,"ThunderWham"+layer,paint);
             }
+            var bleachers=Node(panel,"Bleachers");
+            bleachers.gameObject.SetActive(false);
             for(int kind=0;kind<11;kind++){
                 var fans=Node(panel,"Club"+kind);
                 var form=new Shape();
@@ -102,6 +104,8 @@ namespace Luma {
                 // components on the originals, and no untappable ghost targets.
                 string name=kind==0 || kind==10?"ThunderFan"+kind:"WildFind"+(kind-1);
                 for(int f=0;f<6;f++)form.Bake(fans,"Fan"+f,name,paint);
+                form.Bake(bleachers,"Guest"+kind,name,paint);
+                if(kind==10)form.Bake(bleachers,"Guest11",name,paint);
                 fans.gameObject.SetActive(false);
             }
             panel.gameObject.SetActive(false);

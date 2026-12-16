@@ -95,7 +95,9 @@ namespace Luma
             if(first<.05f || second<.05f || Mathf.Abs(first-second)<.235f)return -1;
             int back=first>second?0:1;
             float aperture=back==0?rb/second+.24f*ra/first:ra/first+.24f*rb/second;
-            float arc=Mathf.Clamp(aperture,.045f,.33f);
+            // Even a compact egg at the far end can obscure a lunge.
+            // Cover a 5.4-degree cone plus a small approach margin.
+            float arc=Mathf.Clamp(aperture,.103f,.33f);
             return Vector3.Dot(a,b)>first*second*Mathf.Cos(arc)?back:-1;
         }
         void ObserveOverlap(){
@@ -104,13 +106,13 @@ namespace Luma
             int back=HiddenActor(one,two,Silhouette(duel.units[0]),Silhouette(duel.units[1]));
             if(back<0){occludedAt=-1;return;}
             if(occludedAt<0 || back!=occludedSide){occludedSide=back;occludedAt=duel.Time;}
-            if(duel.Time-occludedAt<.068f)return;
+            if(duel.Time-occludedAt<.035f)return;
             if(farSide==back && duel.Time-portraitStart<1.11f){
                 // Keep the inset fully legible while the collision continues.
                 portraitStart=Mathf.Max(portraitStart,duel.Time-.81f);
                 return;
             }
-            farSide=back;portraitStart=duel.Time-.064f;
+            farSide=back;portraitStart=duel.Time-.078f;
         }
         void ReadDispatch(){
             int side=duel.speaker;

@@ -54,7 +54,7 @@ namespace Luma {
         void Stow(){
             if(!showing)return;
             showing=big=following=raising=false;
-            Show(circus,false);
+            Show(circus,false);Show(encore,false);
             petPos=homeFeet;yawPet=homeHeading;runSpeed=homePace;
             lastGarden=-1;rest=0;
         }
@@ -69,6 +69,9 @@ namespace Luma {
             float rise=0;
             // The Sunbird fully extends the tips of both wings after takeoff.
             float stroke=pupil.plan.frame==FrameKind.Sunbird?.124f:0;
+            // Secondary fins can swing a further 17 degrees during the finale.
+            bool fins=pupil.plan.graft==6 || pupil.plan.graft==7;
+            if(fins)stroke+=.109f;
             foreach(var item in starMeshes){
                 var mesh=item.sharedMesh;
                 if(!mesh)continue;
@@ -86,7 +89,7 @@ namespace Luma {
             starMeshes.Clear();
             if(rise<.4f || !float.IsFinite(rise))return;
             float head=(GroundDrop-(biome==1?.23f:.01f))/.626f;
-            const float limit=6.78f;
+            float limit=fins?7.47f:6.78f;
             fullSize=Clamp((limit+head)/rise,3.07f,normalMetre);
             viewDepth=Max(normalDepth,Min(limit,rise*fullSize-head));
         }

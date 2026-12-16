@@ -24,6 +24,7 @@ public static class SkyReview {
             .Invoke(null,new object[]{a,b,first,second});
         var flower=new V(.31f,0,2.47f);var small=new V(0,0,3.11f);
         Check(HiddenActor(flower,small,.45f,.23f)==1 && HiddenActor(small,flower,.23f,.45f)==0,"Missed large flower");
+        Check(HiddenActor(new V(.38f,0,4.1f),new V(0,0,5),.23f,.25f)==1,"Egg blocked the back row");
         Check(HiddenActor(flower,small,.21f,.23f)<0 && HiddenActor(small,flower+V.right,.23f,.45f)<0,"False cover");
         const string scene="Assets/Scenes/FirstLight.unity";
         if(!Application.isBatchMode)throw new InvalidOperationException("Batch only");
@@ -44,6 +45,8 @@ public static class SkyReview {
         var tex=new Texture2D(w,h,TextureFormat.RGB24,false);
         bool movie=Array.IndexOf(Environment.GetCommandLineArgs(),"-procession")>=0;
         bool suite=Array.IndexOf(Environment.GetCommandLineArgs(),"-tourCasts")>=0;
+        bool extended=suite && Array.IndexOf(Environment.GetCommandLineArgs(),"-allHabitats")>=0;
+        int clips=0;
         bool showcase=suite || Array.IndexOf(Environment.GetCommandLineArgs(),"-encore")>=0;
         using var crops=new StreamWriter(folder+(suite?"fit.csv":"sample.csv"));
         crops.WriteLine("family,variant,beat,peak,low,left,right,topPart");
@@ -71,6 +74,7 @@ public static class SkyReview {
                     left=Mathf.Min(left,q.x);right=Mathf.Max(right,q.x);
                 }
             }
+            if(peak>=1 || floor<=-1 || left<=-1 || right>=1)clips++;
             crops.WriteLine(FormattableString.Invariant($"{kind},{variant},{beat},{peak:F3},{floor:F3},{left:F3},{right:F3},{topName}"));
             if(!suite)Debug.Log($"Idol {kind} {beat} x={left:F2}/{right:F2} y={floor:F2}/{peak:F2}");
         }
@@ -117,16 +121,17 @@ public static class SkyReview {
             Wait(4);Check(Active("Garden/Fruit2"),"Feeding failed to resume");
             Click(30);
             float lo=100,hi=0,up=0;
-            for(variant=0;variant<(suite?48:1);variant++)for(int form=0;form<=10;form++){
+            for(variant=0;variant<(extended?144:suite?48:1);variant++)for(int form=0;form<=10;form++){
                 if(form>0 || variant>0){
                     // An authored fixture in the editor only. Runtime and replay use
                     // identical constructors and the real camera, transforms and hit tests.
-                    Genome dna=form==0?LifeReview.Specimen(4857+variant,0,0):LifeReview.Exemplar((form-1)%9,variant);
+                    Genome dna=form==0?LifeReview.Specimen(4857+variant,0,0):LifeReview.Exemplar((form-1)%9,variant%48);
                     if(form==10)dna.keepsake=7;
                     Set("friend",dna);Set("pupil",null);Set("challenge",dna.Age);
                     Wait(3);
                 }
                 if(form>0 || variant>0)Click(24+(int)Read("biome"));
+                if(extended && form==0 && variant>0 && variant%48==0)Click(24+(int)Read("biome"));
                 string Signature()=>Convert.ToBase64String(((Genome)Read("friend")).Pack());
                 string genome=Signature();before=Clock();
                 record=form==3 || form==8 || form==9 || form==10;
@@ -179,12 +184,37 @@ public static class SkyReview {
                             for(int j=0;j<10;j++)Finger(dir*(j*.027f-.13f));
                         }
                         Check(Votes()==turn+1,"Missed cue "+form+" / "+turn);
+                        Check(Active(club+"/Bleachers")==(turn==2),"Wrong time for surround");
                         Click(38);Check(Votes()==turn+1,"Tap and motion counted twice");
                         Wait(5);Project(family,turn);Shot("party"+form+"-"+turn);
                         Wait(9);
                     }
                     Check(Clock()==before && genome==Signature(),"Dance changed the pet");
                     Wait(5);Shot("after"+form);
+                    var ring=Find(club+"/Bleachers");
+                    int behind=0;
+                    Check(ring.childCount==12,"Small crowd");
+                    foreach(Transform seat in ring){
+                        var relative=seat.position-eyes;
+                        Check(seat.gameObject.activeInHierarchy && relative.magnitude>2.4f &&
+                            relative.magnitude<4.2f && V.Angle(relative,V.forward)>31,"Guest in front of player");
+                        if(relative.z<0)behind++;
+                    }
+                    Check(behind>=6,"No fans behind");
+                    if(!suite && (form==3 || form==8 || form==10)){
+                        var oldRotation=cam.transform.rotation;
+                        try{
+                            foreach(int turn in new[]{90,180,270}){
+                                cam.transform.rotation=Quaternion.AngleAxis(turn,V.up)*oldRotation;
+                                Shot("crowd"+form+"-"+turn);
+                            }
+                        }finally{cam.transform.rotation=oldRotation;}
+                    }
+                    if(form==3 && !suite){
+                        Click(1);Check(!ring.gameObject.activeInHierarchy,"Paused fans");
+                        Click(3);Wait(6);Check(ring.gameObject.activeInHierarchy,"Lost surround");
+                        Click(38);Wait(8);Check(Votes()==4,"No crowd wave");
+                    }
                     Debug.Log($"Encore {form}: family={family} start={startFrame} end={counter} score={Votes()}");
                 }
                 Tap();Wait(29);Check(!(bool)Read("big") && pet.lossyScale.x<.17f,"Return");
@@ -192,6 +222,7 @@ public static class SkyReview {
                 Check(!Active("Wilds/Circus") && !Active("TideDesk/Key38") && Active("TideDesk/Key10") && !(bool)Read("showing"),"No return");
                 Check(genome==Signature() && Clock()==before,"Changed on return");
             }
+            Check(clips==0,"Out of frame "+clips+" times. Review the projection CSV");
             Debug.Log($"RangeTest Sky PASS casts={variant*11} egg+9+ash floorScale={lo:F2}..{hi:F2} upper={up:F2} hand={6*variant} gaze={5*variant} frames={counter}");
         }finally{
             cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);
