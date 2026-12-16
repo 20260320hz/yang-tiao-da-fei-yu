@@ -22,6 +22,10 @@ namespace Luma
             public readonly float potential;
             public float shellTumble,resonating;
             public int rebounds;
+            // The unhatched shell can hold exactly one impact. An older
+            // companion wearing its baby shape cannot regain this defence.
+            public int spring,storedHits,spentHits;
+            public readonly bool unhatched;
             public int caughtBy=-1,repeats,covers;
             // An independent healthy head can watch the flank while another
             // is committed to an attack. The advantage disappears under strain.
@@ -81,6 +85,7 @@ namespace Luma
             public Swimmer(Genome g,int side,int seed=0){
                 brain=new Random(unchecked(seed*397 ^ (int)g.seed ^ (side==0?35171:801317)));
                 gene=g;plan=new LifePlan(g);deck=TideArts.Learn(g);
+                unhatched=g.origin!=0 && !g.Ash && g.Age==0 && g.Mass==0;
                 potential=g.origin==0?0:Math.Clamp(1-Max(g.Age/6f,g.Mass/114f),0,.848f);
                 maximum=hp=169+(g.hp-92)*2/5+g.lift/5+(int)Round(18*potential);
                 pos=new V((side==0?-1:1)*1.17f,0,side==0?-.31f:.31f);
@@ -556,6 +561,21 @@ namespace Luma
                 case Tone.Echo:b.mark=2.85f;break;
                 case Tone.Shade:
                     float steal=Min(.095f,b.energy);b.energy-=steal;a.energy=Min(1,a.energy+steal);break;
+            }
+            // A spring must reach the other actor in melee. No damage is
+            // reflected on receipt, on a miss, or through projectiles.
+            if(a.spring>0 && TideArts.IsMelee(id) && !block){
+                amount+=a.spring;
+                a.spring=0;a.spentHits++;a.resonating=.52f;
+            }
+            // Gift resonance is a counter to trained traits. Ordinary
+            // contacts only load the small spring on a successful guard.
+            bool gifted=a.gene.gifts!=0;
+            if(b.unhatched && b.spring==0 && (block || (gifted && amount>=13))){
+                int strain=!gifted?0:a.gene.Mass>=70?2:1;
+                b.spring=block?2+strain*2:2+strain;
+                b.storedHits++;
+                amount=Math.Max(1,amount-strain);
             }
             if(ram)a.ramCount++;
             a.drought=0;

@@ -88,6 +88,10 @@ namespace Luma {
             float reserve=Clamp01(model.resonating/.53f);
             mark.localScale=V.one*(.94f*model.Width+.11f*Clamp01(model.guard*4)+.04f*Sin(t*4)+.43f*Sin(PI*reserve));
             if(reserve>0)mark.localPosition+=V.up*(.55f*reserve);
+            if(model.spring>0){
+                mark.localPosition+=V.up*(.084f+.034f*Sin(12*t));
+                mark.localScale*=1.14f+.073f*Sin(12*t);
+            }
             var icon=fan.badge;
             Show(icon,model.hp>0 && !duel.Finished && index==0);
             if(icon.gameObject.activeSelf){

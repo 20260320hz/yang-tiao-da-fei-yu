@@ -41,6 +41,12 @@ public static class CarnivalLeague {
                         float behind=0,float missed=0,float peak=0,float visible=0,int active=0){
         var a=d.units[0];var b=d.units[1];
         Check(d.Finished && d.events.Count>0 && d.EndTime>0 && float.IsFinite(a.pos.Length()+b.pos.Length()),"Unfinished "+id);
+        if(a.unhatched || b.unhatched){
+            var egg=a.unhatched?a:b;
+            Check(egg.plan.frame==FrameKind.Bud && egg.spring>=0 && egg.spring<=6 &&
+                egg.storedHits-egg.spentHits==(egg.spring>0?1:0),"Duplicate spring");
+            Check(egg.spentHits<=d.events.Count(e=>e.side==(egg==a?0:1) && !e.blocked && TideArts.IsMelee(e.skill)),"Free spring");
+        }
         int w0=a.maximum,w1=b.maximum;
         int left=w0,right=w1,reversals=0,last=0;
         float near=0,dry=0;
@@ -105,12 +111,13 @@ public static class CarnivalLeague {
             garden.preview=true;garden.Bind();
             garden.Seek(15.2f);
         }
-        using var csv=Book((stages==0?"seeds":"age"+stages)+(start<0?"":"-s"+season));
+        bool eggOnly=Option("-shellLab");
+        using var csv=Book((eggOnly?"shell-":"")+(stages==0?"seeds":"age"+stages)+(start<0?"":"-s"+season));
         int k=0;
         for(int rep=season;rep<season+repeats;rep++){
             var roster=new Genome[11];
             for(int i=0;i<roster.Length;i++)roster[i]=garden?Raised(garden,i,rep,stages):Member(i,rep);
-            for(int first=0;first<11;first++){
+            for(int first=0;first<(eggOnly?1:11);first++){
                 for(int second=first+1;second<11;second++){
                     var p=roster[first];var q=roster[second];
                     for(int mirror=0;mirror<2;mirror++){
