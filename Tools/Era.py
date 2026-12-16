@@ -71,3 +71,20 @@ words=["这一场的掌声  ·  它分你一半","它冲向你，比刚才冲刺
 for i,line in enumerate(words):
     card(0,128*(i+1),1024,line,(gold if i<3 else rose),46)
 sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Homecoming.png")
+sheet=Image.new("RGBA",(1024,2048))
+draw=ImageDraw.Draw(sheet)
+for i,line in enumerate([
+    "再吃一件不同的奇物  ·  马上混搭",
+    "开了两只花眼  ·  一起偷看你",
+    "长出猫爪  ·  它想接管你的沙发",
+    "长出香蕉角  ·  天然回旋镖",
+    "水母灯笼  ·  今晚它值夜班",
+    "后背长树了  ·  自带两座公园",
+    "飞毯双翼  ·  地板开始羡慕它",
+    "小太阳成双  ·  今天没有阴面",
+    "两台小电视  ·  左右不同频道",
+    "又长两只拳头  ·  谁在偷偷练功",
+    "连吃同一种  ·  下次试试混搭"
+]):
+    card(0,i*128,1024,line,gold if i==0 else mint,46)
+sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Mixed.png")

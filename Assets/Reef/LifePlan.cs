@@ -13,7 +13,7 @@ namespace Luma {
         public readonly MaskKind mask;
         public readonly CrestKind crest;
         public readonly LimbKind limb;
-        public readonly int age,arms,secondary,pattern,eyeType,season;
+        public readonly int age,arms,secondary,pattern,eyeType,season,graft;
         public readonly float reach,roundness,spread,spring,bodyScale,aspect,stature,faceScale;
         public readonly uint identity;
         public readonly bool expressed;
@@ -69,6 +69,20 @@ namespace Luma {
             if(age>=3 && A(40)<.19f && runner>0)bodyType=runner;
             if(g.Ash)bodyType=(int)FrameKind.Ember;
             frame=(FrameKind)bodyType;
+            // Preserve trained proportions, movement and primary form. Show the
+            // strongest OTHER memory that was actually eaten, with a bias for
+            // recent meals. A hypothetical runner-up is not a real ingredient.
+            if(age>=2 && !g.Ash){
+                float best=0;
+                for(int i=0;i<age;i++){
+                    int secondaryMeal=g.seasons[i]&15;
+                    if(secondaryMeal==bodyType)continue;
+                    float weight=A(201+secondaryMeal)*.33f+(secondaryMeal==runner?.31f:0);
+                    for(int j=0;j<age;j++)if((g.seasons[j]&15)==secondaryMeal)
+                        weight+=1+.071f*j+.05f*(g.seasons[j]>>4);
+                    if(weight>best){best=weight;graft=secondaryMeal;}
+                }
+            }
             FrameKind faceSource=(FrameKind)(age>1 && A(41)<.24f?winner:bodyType);
             if(age>1 && next>.38f*high && A(42)<.24f)faceSource=(FrameKind)runner;
             mask=age==0 || g.Ash?MaskKind.Seed:Face(faceSource);

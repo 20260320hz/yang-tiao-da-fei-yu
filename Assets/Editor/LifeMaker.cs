@@ -139,6 +139,7 @@ namespace Luma {
             var lig=new Shape();
             Spindle(lig,1,V.zero,V.up*.5f,V.up,.078f,.052f,1,10,5);
             for(int j=0;j<6;j++)Put(kit,lig,"Link"+j,"Spine");
+            PutGrafts(kit,glaze);
             kit.gameObject.SetActive(false);
             for(int j=0;j<2;j++){
                 Object.Instantiate(kit,home.Find("Runner"+j),false).name="Lineage";
@@ -146,7 +147,7 @@ namespace Luma {
                 if(stage.Find("Bust"))Object.DestroyImmediate(stage.Find("Bust").gameObject);
                 var bust=Node(stage,"Bust");
                 foreach(Transform piece in kit){
-                    if(!piece.name.StartsWith("Head") && !piece.name.StartsWith("Body") && !piece.name.StartsWith("Mark"))continue;
+                    if(!piece.name.StartsWith("Head") && !piece.name.StartsWith("Body") && !piece.name.StartsWith("Mark") && !piece.name.StartsWith("Graft"))continue;
                     Object.Instantiate(piece,bust,false).name=piece.name;
                 }
                 bust.gameObject.SetActive(false);

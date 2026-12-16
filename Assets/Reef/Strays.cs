@@ -50,7 +50,9 @@ namespace Luma {
             if(!tap.active)curiosity+=dt;
             int tick=FloorToInt(curiosity/WatchFor);
             float u=Repeat(curiosity,WatchFor)/WatchFor;
-            int index=(tick+(int)(friend.seed%3)+challenge)%3+3*biome;
+            int start=((int)(friend.seed%3)+challenge)%3;
+            if(challenge==1 && (friend.seasons[0]&15)==start+3*biome+1)start=(start+1)%3;
+            int index=(tick+start)%3+3*biome;
             if(index!=wandering){
                 wandering=index;
                 for(int j=0;j<9;j++)Show(charms[j],j==index);
@@ -101,7 +103,7 @@ namespace Luma {
                 default:h.chase+=2;break;
             }
             jump=0;lastGoal=pointerGoal=lightPos=new V(0,.184f,0);
-            if(challenge==0){
+            if(challenge==0 || (challenge==1 && h.bites==1)){
                 Molt();
             }else{
                 h.work=Min(Stages[challenge],h.work+2.44f);

@@ -21,7 +21,7 @@ namespace Luma {
                 if(button)target.gameObject.AddComponent<BoxCollider>().size=new V(.151f,.057f,.025f);
                 target.gameObject.SetActive(false);
             }
-            BakeEncore(root);BakeWarm(root);
+            BakeEncore(root);BakeWarm(root);BakeMixedLabels(root);
         }
     }
 }

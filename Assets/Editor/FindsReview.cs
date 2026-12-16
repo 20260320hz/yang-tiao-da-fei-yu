@@ -16,25 +16,26 @@ public static class FindsReview {
     const string folder="Logs/Strays/";
     const BindingFlags Flags=BindingFlags.NonPublic|BindingFlags.Instance;
     static void Test(bool yes,string message){if(!yes)throw new InvalidOperationException(message);}
-    public static void Remake(){ReefMaker.BakePlaymates();Run();}
+    public static void Remake(){ReefMaker.BakeLife();Run();}
     public static void Run(){
         Test(Application.isBatchMode,"Batch only");
         Directory.CreateDirectory(folder);
         var args=Environment.GetCommandLineArgs();
         bool clip=Array.IndexOf(args,"-findMovie")>=0;
         bool real=Array.IndexOf(args,"-realFinds")>=0;
-        int runs=real?8:1;
-        using var report=new StreamWriter(folder+(real?"wild.csv":"cases.csv"));
-        report.WriteLine("sample,toy,genome,age,time,frames,wait,packed");
+        bool tour=Array.IndexOf(args,"-mixTour")>=0;
+        int runs=tour?9:1;
+        using var report=new StreamWriter(folder+(real?"wild-pairs.csv":tour?"ordered-pairs.csv":"couples.csv"));
+        report.WriteLine("sample,toy,genome,age,time,frames,wait,packed,second,accessory");
         for(int round=0;round<runs;round++){
             for(int item=0;item<9;item++){
-                Trip(item,round,clip && round==0,real,report);
+                Trip(item,round,clip && round==0,real,tour,report);
                 report.Flush();
             }
         }
-        Debug.Log($"RangeTest Finds PASS hatches={runs*9} real={real}");
+        Debug.Log($"RangeTest Finds PASS hatches={runs*9} second-meals={runs*9} real={real}");
     }
-    static void Trip(int n,int round,bool clip,bool real,StreamWriter report){
+    static void Trip(int n,int round,bool clip,bool real,bool tour,StreamWriter report){
         EditorSceneManager.OpenScene(scene);
         var c=Object.FindFirstObjectByType<FirstLight>();
         c.preview=true;c.Bind();c.SeedPreview(9276+round*161+n*13);
@@ -118,14 +119,39 @@ public static class FindsReview {
             Wait(.63f);capture=false;
             Click(31);Wait(.96f);
             Test(On("Wilds/Strays") && On("Garden/Fruit1"),"No next stage");
+            int wantedId=tour?(round+n+1)%9:(n+1)%3+3*(n/3);
+            if(clip)wantedId=(int)Read("wandering");
+            for(int j=0;j<3 && (int)Read("biome")!=wantedId/3;j++)Click(24+(int)Read("biome"));
+            float secondWait=0;
+            while((!On("Wilds/Strays/Trinket"+wantedId) || charms.localScale.x<.85f) && secondWait<30)
+                secondWait+=Tick();
+            Test(secondWait<30 && Pet().Age==1,"Missing second offering "+wantedId);
             int chosen=(int)Read("wandering");
+            capture=true;Wait(.23f);
             Accept(Find("Wilds/Strays/Trinket"+chosen));Wait(1.21f);
-            Test(Pet().Age==1 && !On("Wilds/Strays"),"Repeated boost");
-            // Confirm a second find acts as a single dietary influence, not
-            // a second instant hatch. No hidden menu, no automatic choice.
-            Click(30);Wait(.21f);Click(31);Wait(.32f);
+            Test(Pet().Age==2 && !On("Wilds/Strays"),"Second ingredient failed");
+            Click(30);Wait(1.57f);
+            var look=new LifePlan(Pet());
+            Test((Pet().seasons[1]&15)==wantedId+1,"Ingredient changed");
+            Test(n==wantedId?look.graft==0:look.graft==n+1 || look.graft==wantedId+1,"Forgot one ingredient");
+            string token="Garden/Cub/Lineage/Graft"+look.graft;
+            if(look.graft>0)Test(On(token+"L") && On(token+"R"),"Missing limbs");
+            Test(!On("Garden/Homecoming"),"Result keepsake leaked into habitat");
+            Save("pair"+n+"-"+wantedId);Wait(.46f);capture=false;
+            bytes=Pet().Pack();
+            Test(bytes.Length==63 && Genome.TryRead(bytes,out var two) &&
+                new LifePlan(two).graft==look.graft && two.Pack().SequenceEqual(bytes),"Pair restore");
+            Click(32);Wait(.27f);
+            Test(Pet().VisibleAge==1 && (look.graft==0 || !On(token+"R")),"Rewind leaked");
+            Click(31);Wait(.94f);
+            Test(Pet().VisibleAge==2 && (look.graft==0 || On(token+"L")),"Re-growth");
+            // Later meals still count as diet. They must not skip all remaining stages.
+            Test(On("Wilds/Strays"),"No next meal");
+            Accept(Find("Wilds/Strays/Trinket"+Read("wandering")));Wait(1.21f);
+            Test(Pet().Age==2 && !On("Wilds/Strays"),"Later stages skipped");
+            Click(30);Wait(.22f);Click(31);Wait(.38f);
             Test(!On("Wilds/Strays"),"Retention minted an extra snack");
-            report.WriteLine(FormattableString.Invariant($"{round},{n},{new LifePlan(Pet()).frame},{Pet().Age},{clock-17.78f:F3},{frames},{wait:F3},{bytes.Length}"));
+            report.WriteLine(FormattableString.Invariant($"{round},{n},{new LifePlan(Pet()).frame},{Pet().Age},{clock-17.78f:F3},{frames},{wait:F3},{bytes.Length},{chosen},{look.graft}"));
             Debug.Log($"Find sample {round}/{n} {new LifePlan(Pet()).frame} wait={wait:F2} frames={shot}");
         }finally{
             cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);

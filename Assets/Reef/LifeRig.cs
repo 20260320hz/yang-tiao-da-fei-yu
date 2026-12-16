@@ -24,7 +24,7 @@ namespace Luma {
                 }
                 Grab(bodies,"Body");Grab(marks,"Mark");Grab(heads,"Head");Grab(feet,"Foot");
                 Grab(fins,"Fin");Grab(arms,"Arm");Grab(links,"Link");
-                brush=root.Find("Brush");
+                brush=root.Find("Brush");BindGrafts();
             }
             public void Dispose(){
                 foreach(var mat in materials.Values){
@@ -52,6 +52,7 @@ namespace Luma {
                 var a=u.anatomy;
                 Show(root,k.expressed);
                 if(!k.expressed)return;
+                DressGrafts(k);
                 for(int i=0;i<bodies.Length;i++)Show(bodies[i],(int)k.frame==i);
                 var torso=bodies[(int)k.frame];
                 Tint(torso.GetChild(0),k.body);Tint(torso.GetChild(1),k.trim);
@@ -180,6 +181,7 @@ namespace Luma {
                     trim.localScale=V.one;trim.localRotation=Quaternion.identity;
                 }
                 Wonder(body,k,t,charge,guard,recoil);
+                MoveGrafts(u,body,t,charge,guard,recoil);
                 Face(u);
                 if(k.frame==FrameKind.Bud && Abs(u.shellTumble)>.001f){
                     var tumble=rot*Quaternion.Euler(u.shellTumble,0,0)*Quaternion.Inverse(rot);

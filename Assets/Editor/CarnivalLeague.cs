@@ -167,6 +167,12 @@ public static class CarnivalLeague {
                     }
                 }
                 if(battle.Finished)continue;
+                if(frames==13){
+                    for(int side=0;side<2;side++){
+                        int graft=battle.units[side].plan.graft;
+                        if(graft>0)Check(actors[side].Find("Lineage/Graft"+graft+"L").gameObject.activeInHierarchy,"No inherited limb");
+                    }
+                }
                 if(frames==13)Snap(prefix+"-open");
                 if(sides[0].gameObject.activeInHierarchy || sides[1].gameObject.activeInHierarchy)show+=dt;
                 var m=actors[0].GetChild(0).position-eyes;
@@ -226,7 +232,12 @@ public static class CarnivalLeague {
                      battle.Frames==done && battle.units[0].hp==hp && card.SequenceEqual(left.Pack()),"Mutated match");
                 Debug.Log($"Warm {home} {visitor} key={key} at={start} end={frames}");
             }
-            Click(13);Do("DrawReplay",.75f);Snap(prefix+"-repeat");Click(14);
+            Click(13);Do("DrawReplay",.75f);Snap(prefix+"-repeat");
+            for(int side=0;side<2;side++){
+                int graft=battle.units[side].plan.graft;
+                if(graft>0)Check(actors[side].Find("Lineage/Graft"+graft+"R").gameObject.activeInHierarchy,"Replay lost inherited limb");
+            }
+            Click(14);
             Tick(.64f);c.Choose(0,now);Tick();
             Check(c.Step==FirstLight.Chapter.Hub && left.Pack().SequenceEqual(((Genome)Read("friend")).Pack()),"Return");
             Debug.Log($"Stands {id} {home}v{visitor} seconds={age:F1} frames={frames} overlap={occluded:F2} lost={miss:F2} worst={worst:F2} meshes={peak} quotes={slogans}");

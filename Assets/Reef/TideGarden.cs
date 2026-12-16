@@ -172,6 +172,7 @@ namespace Luma {
             if(copying || practiceWindow>0 && interest<=0)return 19;
             if(habitat.work>=Stages[challenge] && habitat.bites<2)return 4;
             if(challenge==0 && habitat.time<5)return 61;
+            if(challenge==1 && habitat.bites==0 && CanTaste)return 99;
             if(habitat.time<5)return 4;
             if(visits==0 && habitat.time<10 && interest<=0)return 53;
             if(interest<=0)return 4;
@@ -203,7 +204,7 @@ namespace Luma {
             // Count real feedings. Switching scenery on the last frame cannot reroll the whole stage.
             int place=biome;
             for(int k=0;k<3;k++)if(h.habits[k*3+main]>h.habits[place*3+main])place=k;
-            if(challenge==0 && h.trinket!=0){
+            if(h.trinket!=0 && (challenge==0 || (challenge==1 && h.bites==1))){
                 main=(h.trinket-1)%3;place=(h.trinket-1)/3;
             }
             h.trinket=0;
@@ -232,12 +233,18 @@ namespace Luma {
             practiceWindow=0;copying=false;leadStar=-1;interest=0;
             h.nextVisit=challenge==3?90:0;h.visitor=0;ResetVisitors();
             h.visit++;pupil=mannequin=null;
-            Stats(friend);SaveLab(Chapter.Hub);AnnounceBody();PopMolt();Layout(lastGarden);Play(6);
+            Stats(friend);SaveLab(Chapter.Hub);AnnounceBody();PopMolt();
+            // Only describe traits that are visible on this very individual.
+            if(challenge==2){
+                var plan=new LifePlan(friend);
+                Notice(plan.graft>0?99+plan.graft:109,3.6f);
+            }
+            Layout(lastGarden);Play(6);
         }
         void Decorate(bool feeding){
             for(int i=0;i<garden.childCount;i++){
                 var item=garden.GetChild(i);
-                if(item!=cub)Show(item,feeding);
+                if(item!=cub && item!=warm)Show(item,feeding);
             }
         }
         TideDuel.Swimmer mannequin;
