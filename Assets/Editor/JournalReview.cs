@@ -52,7 +52,23 @@ public static class JournalReview {
             Click(30);Advance(42);
             var owner=Pet();
             Snap("first");var initial=DNA();
-            Click(41);Snap("welcome");Click(43);Advance(42);Snap("wild");
+            Click(41);Snap("welcome");
+            Click(49);
+            for(int buy=0;buy<2;buy++){
+                for(int i=0;i<6 && (int)Read("stock")!=buy;i++)Click(52);
+                Click(50);
+            }
+            Snap("deals");
+            Check(owner.Combo==1 && owner.life.tickets==0 && !Key(50),"Bad trade");
+            Click(52);Check(!Key(50),"Negative tickets");Click(45);Click(45);
+            initial=DNA();
+            Click(35);Advance(35);Click(56);Advance(20);Snap("speck");
+            var pet=c.transform.Find("Garden/Cub");
+            Check(pet.lossyScale.x<.034f,"Not tiny");
+            Click(54);Advance(25);Act("Toss");Advance(43);
+            Click(53);Advance(59);Snap("giant");Check(pet.lossyScale.x>18,"Not colossal");
+            Click(54);Advance(50);Click(0);Advance(5);
+            Click(41);Click(43);Advance(42);Snap("wild");
             Check(owner.anomaly>0 && owner.Pack().Length==67,"No mutation");
             Click(41);Snap("restore");Click(44);Advance(16);
             Check(DNA()==initial,"Restoration changed DNA");
@@ -71,7 +87,9 @@ public static class JournalReview {
                 if(owner.primary>0)Check(Active("Voyage/Forum/Runner0/Lineage/Graft"+owner.primary+"L"),"Missing trophy");
                 for(int i=0;i<1350 && c.Step==FirstLight.Chapter.Fight;i++)Step();
                 Advance(15);Check(duel.Finished && owner.life.played==k+1,"No result");
-                Snap("result"+k);Click(13);Advance(4);Click(14);Advance(12);
+                Snap("result"+k);Click(55);Advance(50);Snap("stolen"+k);
+                Check(dna==DNA() && Key(0) && Key(1),"Gag stole controls");Advance(65);
+                Click(13);Advance(4);Click(14);Advance(12);
                 Check(owner.life.played==k+1 && dna==DNA(),"Replay awarded twice");
                 if(duel.Victory && !duel.Draw && owner.primary!=id){
                     wins++;Click(42);Snap("prize"+wins);Click(46);Advance(40);
@@ -93,6 +111,7 @@ public static class JournalReview {
                 type.GetField("friend",flags).SetValue(c,g);
                 type.GetField("challenge",flags).SetValue(c,g.Age);
                 for(int v=1;v<=5;v++){
+                    g.pacts=(byte)(v%3==1?3:v%3==2?36:24);
                     g.anomaly=(byte)v;Chronicle.Fuse(g,(family+v)%9+1);
                     type.GetField("pupil",flags).SetValue(c,null);
                     Advance(12);Snap($"mutant{family}-{v}");

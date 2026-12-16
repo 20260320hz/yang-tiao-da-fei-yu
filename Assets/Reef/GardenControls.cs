@@ -5,9 +5,9 @@ namespace Luma {
     public sealed partial class FirstLight {
         // The first three indices are reserved for the legacy hand targets.
         const int KeyBase=10;
-        enum Desk { Play, Home, Pause, Quit, Abandon, Restart, Replay, Journal }
+        enum Desk { Play, Home, Pause, Quit, Abandon, Restart, Replay, Journal, Trade }
         Desk menu;
-        readonly Transform[] keys=new Transform[49];
+        readonly Transform[] keys=new Transform[57];
         Transform notes;
         int note=-2;
         float pausedAt,lastKey=-10;
@@ -18,7 +18,7 @@ namespace Luma {
             var desk=F("TideDesk");
             for(int i=0;i<keys.Length;i++)keys[i]=desk.Find("Key"+i);
             notes=desk.Find("Notes");
-            BindGarden();BindRange();BindWarm();BindJournal(desk);
+            BindGarden();BindRange();BindWarm();BindJournal(desk);BindBooth(desk);
         }
         void SetMenu(Desk next,float t){
             if(!Frozen && next!=Desk.Play){
@@ -47,7 +47,15 @@ namespace Luma {
             }
             int message=-1;
             Show(journal,menu==Desk.Journal);
+            Show(booth,menu==Desk.Trade);
+            if(menu==Desk.Trade){
+                Button(45,-.182f,-.187f);
+                if(friend.Pact(stock))Button(51,0,-.187f);
+                else if(CanBuy)Button(50,0,-.187f);
+                Button(52,.182f,-.187f);
+            }else
             if(menu==Desk.Journal){
+                Button(49,.298f,.075f,.56f,.92f);
                 Button(45,CanFuse?-.182f:-.103f,-.201f);
                 if(CanFuse)Button(46,0,-.201f);
                 if(friend.anomaly!=0 || friend.life.fuel>0)Button(friend.anomaly==0?43:44,CanFuse?.182f:.103f,-.201f);
@@ -78,8 +86,13 @@ namespace Luma {
                     Button(36,.323f,-.041f,.56f,.94f);
                 }else if(Step==Chapter.Hub && showing){
                     message=TitanHint;
+                    if(vast || pocketSize){
+                        message=-1;ClearBooth();Slip(vast?46:47,0,vast?-.292f:.21f,.98f);
+                    }
                     if(!big)Button(36,.278f,-.169f,.56f,.93f);
-                    else if(CanConduct)Button(38,.294f,-.173f,.56f,.93f);
+                    else if(CanConduct && !vast)Button(38,.294f,-.173f,.56f,.93f);
+                    if(CanConduct)Button(vast?54:53,-.294f,-.173f,.56f,.93f);
+                    if(!big && reveal>.92f)Button(pocketSize?54:56,-.278f,-.169f,.56f,.93f);
                 }else if(Step==Chapter.Hub && greeting){
                     message=depart?-1:CloseMessage();
                     if(!depart)Button(29,.302f,-.13f,.56f,.89f);
@@ -101,8 +114,9 @@ namespace Luma {
                 }
                 if(Step==Chapter.Result){
                     message=VictoryNote(t);
+                    if(OwnPet && t-stolen>4.5f && t-greetedAt>3.06f)Button(55,.296f,-.085f,.56f,.95f);
                     if(OwnPet)Button(CanFuse?42:47,-.296f,-.085f,.56f,.95f);
-                    if(t-greetedAt>=3.06f)Button(Toast?39:40,-.278f,-.018f,.56f,.93f);
+                    if(t-stolen>4.5f && t-greetedAt>=3.06f)Button(Toast?39:40,-.278f,-.018f,.56f,.93f);
                 }
                 if(HasReplay){
                     if(buttons==3)Button(13,.276f,-.015f,.575f,1.12f);
@@ -143,6 +157,7 @@ namespace Luma {
             return id;
         }
         void Back(float t){
+            if(menu==Desk.Trade){Trade(45,t);return;}
             if(menu==Desk.Journal){SetMenu(Desk.Play,t);return;}
             if(Frozen){Key(menu==Desk.Replay?14:menu==Desk.Pause || menu==Desk.Home?3:7,t);return;}
             switch(Step){
@@ -199,7 +214,10 @@ namespace Luma {
                 case 38:JumpTogether(0);break;
                 case 39:case 40:Acknowledge(t);break;
                 case 41:case 42:case 47:OpenBook(t);break;
-                case 45:if(menu==Desk.Journal)SetMenu(Desk.Play,t);break;
+                case 45:if(menu==Desk.Journal)SetMenu(Desk.Play,t);else Trade(k,t);break;
+                case 49:case 50:case 51:case 52:Trade(k,t);break;
+                case 53:case 54:case 56:ChangeSize(big);break;
+                case 55:Gag(t);break;
                 case 46:ApplyDiscovery(true,t);break;
                 case 43:case 44:ApplyDiscovery(false,t);break;
             }

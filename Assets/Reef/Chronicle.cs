@@ -5,6 +5,7 @@ namespace Luma {
     // Session memories belong to the individual, never the opponent or a replay.
     public sealed class Chronicle {
         public int wins,losses,draws,pats,streak,encores,clutches,lastRoll,rolls,flight,guard,turnarounds;
+        public int tickets=2;
         public int played=>wins+losses+draws;
         public int fuel=>Math.Max(0,1+played-rolls);
         public int nature(Genome g){
@@ -32,7 +33,7 @@ namespace Luma {
         }
         public void Finish(TideDuel d,Genome g){
             var a=d.units[0];
-            guard+=a.blocks;flight+=a.anatomy.launches;
+            tickets++;guard+=a.blocks;flight+=a.anatomy.launches;
             if(d.Draw){draws++;streak=0;}
             else if(d.Victory){
                 if(streak>0)turnarounds++;

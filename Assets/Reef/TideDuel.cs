@@ -57,7 +57,7 @@ namespace Luma
             public float Width=>.83f+.32f*gene.width/255+.16f*Build;
             public float Height=>.343f-.058f*Build+plan.stature;
             public float HeadScale=>(.93f+gene.width*.00055f+.11f*Build)*(plan.expressed?plan.faceScale:1);
-            public float Mass=>.87f+.0041f*gene.shell+.00081f*gene.width+.13f*Build+.022f*plan.arms+.016f*gene.RelicCount+(gene.anomaly==4?.15f:gene.anomaly==5?-.09f:0);
+            public float Mass=>.87f+.0041f*gene.shell+.00081f*gene.width+.13f*Build+.022f*plan.arms+.016f*gene.RelicCount+(gene.Pact(3)?.15f:0)+(gene.anomaly==4?.15f:gene.anomaly==5?-.09f:0);
             public Random brain;
             public int rethink,plans,rangedReady;
             // A learned habit biases only decisions. Cooldowns, cost and contact stay authoritative.
@@ -89,14 +89,15 @@ namespace Luma
                 if(g.origin!=0)disposition=g.life.nature(g) switch{
                     0=>-.16f,1=>-.055f,2=>.26f,3=>.13f,4=>-.24f,_=>.18f
                 };
-                unhatched=g.origin!=0 && !g.Ash && g.Age==0 && g.Mass==0 && g.relics==0 && g.anomaly==0;
+                unhatched=g.origin!=0 && !g.Ash && g.Age==0 && g.Mass==0;
                 potential=g.origin==0?0:Math.Clamp(1-Max(g.Age/6f,g.Mass/114f),0,.848f);
-                maximum=hp=169+(g.hp-92)*2/5+g.lift/5+(int)Round(18*potential)+(g.HasRelic(5)?9:0)+(g.anomaly==4?18:g.anomaly==5?-9:0);
+                maximum=hp=169+(g.hp-92)*2/5+g.lift/5+(int)Round(18*potential)+(g.HasRelic(5)?9:0)+(g.anomaly==4?18:g.anomaly==5?-9:0)+(g.Pact(3)?12:0);
                 pos=new V((side==0?-1:1)*1.17f,0,side==0?-.31f:.31f);
                 previous=pos;face=Unit(-pos);anatomy=Anatomy.Express(this);
                 orbit=g.Allele(4)<.5f?-1:1;
                 attack=.3f+.38f*g.Allele(7)+Roll()*.51f;
                 if(Roll()<.35f)orbit*=-1;
+                if(g.Pact(2))attack+=.21f;
                 rangedReady=(int)(Hz*(.37f+1.63f*g.Allele(27)));
                 energy=Min(1,.12f+g.pulse*.003f+((g.gifts&8)!=0?.37f:0)+potential*.44f);
                 if((g.gifts&16)!=0)guard=.9f;
@@ -161,6 +162,13 @@ namespace Luma
             me.wingRest-=Tick*(me.gene.HasRelic(7)?1.32f:1);
             if(me.gene.HasRelic(1) || me.gene.anomaly==1)me.defence-=.14f*Tick;
             if(me.gene.HasRelic(8) || me.gene.anomaly==3)me.attack-=.08f*Tick;
+            if(me.gene.Pact(1)){
+                me.defence+=Tick*.16f;
+                if(me.stamina<100)me.stamina=Min(100,me.stamina+Tick*6);
+            }
+            if(me.gene.Pact(2) && me.hp*2<me.maximum)me.attack-=Tick*.25f;
+            if(me.gene.Pact(4))me.defence-=Tick*.22f;
+            if(me.gene.Combo==3 && me.rest>0)me.stamina=Min(100,me.stamina+Tick*13);
             me.resonating-=Tick;
             if(me.flap>0){
                 me.flap-=Tick;
@@ -279,6 +287,7 @@ namespace Luma
             if(me.grounded && me.defence<=0 && me.stamina>38 && me.wingRest<=0 &&
                other.wind>.09f && other.wind<.29f && other.kind==Form.Rush && dist<1.95f &&
                me.anatomy.Lift>me.anatomy.totalMass*11.2f && me.Roll()<((g.gifts&1)!=0?.86f:.68f) && me.BeginFlap()){
+                if(me.gene.Pact(4))me.Spend(Min(4,me.stamina));
                 me.defence=1.3f;me.intent=Intent.Evade;me.evades++;
                 return;
             }
@@ -300,6 +309,8 @@ namespace Luma
                     if(V.Dot(me.pos,lateral*me.orbit)>.62f)me.orbit*=-1;
                     me.slip=Unit(lateral*me.orbit-me.pos*.26f);
                     me.dodge=.18f+.085f*me.Roll();
+                    if(g.Pact(0) && me.grounded && me.anatomy.wings==0 && me.Spend(3))
+                        arena.Push(i,V.UnitY*1.41f*me.Mass);
                     if(me.anatomy.Lift>me.anatomy.totalMass*8.5f && (rush || line || threat))me.BeginFlap();
                     else if(rush && me.Build<.32f && me.Roll()<.65f)
                         arena.Push(i,(me.slip*2.7f+V.UnitY*1.58f)*me.Mass);
@@ -589,6 +600,8 @@ namespace Luma
             if(!block && ram && a.gene.HasRelic(9))amount+=3;
             if(!block && !ram && form==Form.Fan && a.gene.HasRelic(2))amount+=3;
             if(block && b.gene.HasRelic(4))amount=Math.Max(1,amount-2);
+            if(a.gene.Pact(5) && a.hp*3<a.maximum && !block && TideArts.IsMelee(id) && a.Spend(4))
+                amount+=a.gene.Combo==2?8:5;
             if(ram)a.ramCount++;
             a.drought=0;
             amount=Math.Min(b.hp,amount);

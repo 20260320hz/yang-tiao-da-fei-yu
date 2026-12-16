@@ -273,7 +273,7 @@ namespace Luma {
             }
             if(Step==Chapter.Result){
                 title.localPosition=new V(0,eyeY+.69f,1.94f);
-                Homecoming(t);
+                Homecoming(t);StealCard(t);
             }
         }
         void GardenFrame(float t){

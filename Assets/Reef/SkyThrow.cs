@@ -25,7 +25,7 @@ namespace Luma {
             if(pupil==null || pupil.gene!=friend)pupil=new TideDuel.Swimmer(friend,0);
             homeFeet=petPos;homeHeading=yawPet;homePace=runSpeed;
             reveal=ascent=trackTime=releaseX=0;castTime=2;
-            showing=true;big=following=raising=false;
+            ResetExtreme();showing=true;big=following=raising=false;
             tinySize=.102f+pupil.plan.Gene(118)*.066f;
             float variation=pupil.plan.Gene(119);
             fullSize=3.24f+3.48f*variation;
@@ -95,6 +95,7 @@ namespace Luma {
         }
         void Toss(){
             if(!showing || Frozen || reveal<.9f || castTime<1.18f)return;
+            if(vast || cosmic>.001f || pocketSize || miniature>.001f){vast=pocketSize=false;return;}
             castTime=trackTime=0;big=!big;
             if(big){
                 NewStage();FitStar();launchAt=heldFeet;
@@ -139,7 +140,14 @@ namespace Luma {
             V worldFeet=new V(releaseX+.066f*Sin(wanderTime*1.91f),biome==1?.23f:.01f,viewDepth);
             V feet=V.Lerp(origin,V.Lerp(tiny,worldFeet,travel),u);
             feet.y+=.29f*Sin(PI*u)+(big?.86f:.43f)*Sin(PI*travel)+giant*.08f*Max(0,bounce);
+            cosmic=MoveTowards(cosmic,vast?1:0,dt*.57f);
+            miniature=MoveTowards(miniature,pocketSize?1:0,dt*1.6f);
+            float horizon=SmoothStep(0,1,cosmic);
             float metre=Lerp(tinySize,fullSize,giant);
+            metre=Lerp(metre,.028f,SmoothStep(0,1,miniature));
+            metre=Lerp(metre,19f,horizon);
+            feet.z=Lerp(feet.z,21f,horizon);
+            if(!following)feet.y+=miniature*.12f;
             float hop=JumpShape();
             encoreLean=MoveTowards(encoreLean,big && handRun && castTime<=handUntil?Clamp(handLast*1.9f,-1,1):0,dt*3.8f);
             feet.y+=hop*metre*.072f;
@@ -167,7 +175,7 @@ namespace Luma {
             Show(shade,biome!=1 && giant>.87f && !Frozen);
             if(nuzzle.localScale.x<.253f)nuzzle.localScale=V.one*.253f;
             // The background carousel has depth and a clear centre. No full-screen flash.
-            Show(circus,big && p>.4f);
+            Show(circus,big && p>.4f && cosmic<.23f);
             if(!circus.gameObject.activeSelf)return;
             OrbitBurst(feet+V.forward*(.38f*metre)+V.up*(.52f*metre),metre,castTime-.53f,pupil.plan);
             StageShow();

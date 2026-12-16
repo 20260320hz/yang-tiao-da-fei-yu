@@ -12,7 +12,12 @@ namespace Luma
         // Optional P4 tail. Preserve the P3 wire format for untouched eggs.
         public const int EvolvedSize=67;
         public ushort relics;
-        public byte primary,anomaly;
+        public byte primary,anomaly,pacts;
+        public bool Pact(int index)=>(pacts&(1<<index))!=0;
+        public int Deals {
+            get{int n=0;for(int i=pacts;i>0;i>>=1)n+=i&1;return n;}
+        }
+        public int Combo=>Pact(0) && Pact(1)?1:Pact(2) && Pact(5)?2:Pact(3) && Pact(4)?3:0;
         public bool HasRelic(int id)=>id>=1 && id<=9 && (relics&(1<<(id-1)))!=0;
         public int RelicCount {
             get{int n=0;for(int i=relics;i>0;i>>=1)n+=i&1;return n;}
@@ -137,7 +142,7 @@ namespace Luma
         }
         public byte[] Pack()
         {
-            bool evolved=relics!=0 || primary!=0 || anomaly!=0;
+            bool evolved=pacts!=0 || relics!=0 || primary!=0 || anomaly!=0;
             int size=evolved?EvolvedSize:SnapshotSize;
             byte protocol=(byte)(evolved?4:3);
             using var ms = new MemoryStream(new byte[size]);
@@ -160,7 +165,8 @@ namespace Luma
             w.Write(length);w.Write(width);w.Write(fin);w.Write(eye);w.Write(tail);w.Write(arch);
             w.Write(techniques);
             w.Write(origin);w.Write(seasons);w.Write(keepsake);
-            if(evolved){w.Write(relics);w.Write(primary);w.Write(anomaly);}
+            if(evolved){if(relics>511 || pacts>63 || Deals>3)throw new InvalidDataException("Unknown trade");
+                w.Write((ushort)(relics|(pacts<<9)));w.Write(primary);w.Write(anomaly);}
             ms.Position=size-4;
             w.Write(Checksum(ms.ToArray()));
             var b=ms.ToArray();
@@ -218,9 +224,9 @@ namespace Luma
                 if(g.keepsake>7 || (g.Ash?g.Age<6:g.keepsake>g.Age))return false;
             }
             if(version==4){
-                g.relics=r.ReadUInt16();g.primary=r.ReadByte();g.anomaly=r.ReadByte();
-                if(g.origin==0 || g.relics>511 || g.anomaly>5 ||
-                    (g.relics==0 ? g.primary!=0 || g.anomaly==0 : !g.HasRelic(g.primary)))return false;
+                int flags=r.ReadUInt16();g.relics=(ushort)(flags&511);g.pacts=(byte)(flags>>9);g.primary=r.ReadByte();g.anomaly=r.ReadByte();
+                if(g.origin==0 || g.pacts>63 || g.Deals>3 || g.anomaly>5 ||
+                    (g.relics==0 ? g.primary!=0 || (g.anomaly==0 && g.pacts==0) : !g.HasRelic(g.primary)))return false;
             }
             specimen=g;
             return true;

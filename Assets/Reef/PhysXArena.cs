@@ -113,6 +113,13 @@ namespace Luma
         public void Push(int i,V impulse)=>bodies[i].AddForce(ToUnity(impulse),ForceMode.Impulse);
         public void Advance(Unit[] units,float dt){
             Impulse=0;
+            for(int i=0;i<2;i++){
+                var g=units[i].gene;
+                if(g.Pact(0) && !units[i].grounded){
+                    bodies[i].AddForce(-Physics.gravity*(g.Combo==1?.5f:.37f),ForceMode.Acceleration);
+                    if(g.Combo==1)bodies[i].AddTorque(U.up*1.6f,ForceMode.Acceleration);
+                }
+            }
             world.Simulate(dt);
             for(int i=0;i<2;i++){
                 var u=units[i];var rb=bodies[i];

@@ -42,7 +42,7 @@ namespace Luma {
         // Require a continuous motion. Hand takeover, a lost frame, and rejoining
         // on the other side do not supply the missing travelling distance.
         void Conduct(bool valid,V tip){
-            if(!CanConduct || !valid || tip.z<.18f || tip.z>.99f ||
+            if(vast || !CanConduct || !valid || tip.z<.18f || tip.z>.99f ||
                 Abs(tip.x)>.66f || Abs(tip.y-eyeY+.16f)>.433f){
                 handRun=false;return;
             }

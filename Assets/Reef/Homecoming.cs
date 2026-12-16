@@ -15,7 +15,7 @@ namespace Luma {
             for(int k=0;k<3;k++)ribbons[k]=warm.Find("Glitter"+k);
         }
         void ResetWarm(){
-            greetedAt=-20;afterMatchLine=-1;
+            greetedAt=stolen=-20;afterMatchLine=-1;
             if(warm)Show(warm,false);
         }
         int VictoryNote(float time)=>time-greetedAt<3.03f?afterMatchLine:scoutingNote;
