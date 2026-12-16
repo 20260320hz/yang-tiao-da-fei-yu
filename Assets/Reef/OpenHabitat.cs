@@ -23,6 +23,8 @@ namespace Luma {
         System.Random trailRandom;
         float wanderTime,rest,heading,radius,nextLeg,goalRadius,pace,sign,flight;
         bool roaming,calling;
+        float strollLeft;
+        int onReturn=-1;
         V homePosition;
         void BindRange(){
             wilds=F("Wilds");BindGreeting();BindCircus();BindBall();BindFinds();
@@ -112,11 +114,11 @@ namespace Luma {
             RangeStep(0);Signal(10,.42f);
         }
         void ResetTrip(){
-            roaming=calling=false;rest=flight=0;
+            roaming=calling=false;rest=flight=strollLeft=0;onReturn=-1;wantsGreeting=false;
         }
         void StartTrip(){
             if(greeting || roaming || tasting || Step!=Chapter.Hub || Frozen)return;
-            roaming=true;calling=false;rest=0;
+            roaming=true;calling=false;rest=0;strollLeft=0;
             homePosition=petPos;
             var from=new V(petPos.x*FieldSize,0,FieldDistance+petPos.z*FieldSize);
             heading=Atan2(from.x,from.z);radius=from.magnitude;
@@ -125,11 +127,24 @@ namespace Luma {
             Decorate(false);Signal(11,.35f);
         }
         void ReturnPet(){
-            if(!roaming)return;
-            calling=true;
+            if(!roaming || calling)return;
+            calling=true;strollLeft=0;
             Signal(9,.48f);
         }
+        // A manual expedition can last as long as the player wants. An unprompted
+        // detour is short. An activity picked on the way home replaces the last.
+        void CompanionAction(int key){
+            if(Frozen || Step!=Chapter.Hub)return;
+            if(roaming){
+                onReturn=key;wantsGreeting=false;ReturnPet();return;
+            }
+            if(key==35)Peek();
+            else if(key==37)StartBall();
+            else if(key==21 || key==22){if(visitorLine<0)help=!help;}
+            else Keep(key);
+        }
         void FreeRun(float dt){
+            if(strollLeft>0 && (strollLeft-=dt)<=0)ReturnPet();
             if(reeds.gameObject.activeSelf)Decorate(false);
             if(pupil==null || pupil.gene!=friend)pupil=new TideDuel.Swimmer(friend,0);
             nextLeg-=dt;sniff-=dt;
@@ -176,8 +191,11 @@ namespace Luma {
             PoseCub(pupil,wanderTime,dt);
             if(calling && (petPos-homePosition).sqrMagnitude<.00012f){
                 petPos=homePosition;
+                bool greet=wantsGreeting;
+                int action=onReturn;
                 ResetTrip();interest=0;leadStar=-1;copying=false;
-                if(wantsGreeting){wantsGreeting=false;BeginGreeting();}
+                if(greet)BeginGreeting();
+                else if(action>=0)CompanionAction(action);
                 else Signal(8,.45f);
             }
         }
@@ -195,7 +213,10 @@ namespace Luma {
             if(!roaming && !completed && interest<=0 && practiceWindow<=0 && habitat.visitor==0 &&
                 visitorLine<0 && jump<=0 && trail<0 && !help && habitat.bites>0)rest+=dt;
             else rest=0;
-            if(rest>8)StartTrip();
+            if(rest>17 && !tap.active){
+                StartTrip();
+                if(roaming)strollLeft=8;
+            }
             if(roaming){FreeRun(dt);return true;}
             if(!beacon.gameObject.activeSelf && !completed)Decorate(true);
             foreach(var obj in oldDecor)if(obj)Show(obj,false);

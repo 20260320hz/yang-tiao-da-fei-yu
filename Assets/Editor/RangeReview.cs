@@ -95,6 +95,15 @@ public static class RangeReview {
             cam.transform.rotation=Quaternion.Euler(32,128,0);Snap("bed");
             cam.transform.rotation=rot;
             Click(25);Snap("sky");
+            void Settle(){for(int j=0;j<64;j++)Step();}
+            Click(27);Settle();Click(30);Settle();
+            Check(!(bool)Read("roaming") && (bool)Read("completed"),"Keep from a trip");
+            Click(27);Settle();Click(35);Settle();
+            Check(!(bool)Read("roaming") && (bool)Read("showing"),"Reveal from a trip");
+            Click(36);Click(27);Settle();Click(37);Settle();
+            Check(!(bool)Read("roaming") && Read("gameBall")!=null && Active(wilds.Find("PocketSun")),"Sun from a trip");
+            Click(36);Click(27);Settle();Click(31);Settle();
+            Check(!(bool)Read("roaming") && !(bool)Read("completed"),"Continue from a trip");
             Click(27);Click(10);
             Check(c.Step==FirstLight.Chapter.Fight && !Active(wilds),"Biome leaked to battle");
             Click(0);Click(9);Step();

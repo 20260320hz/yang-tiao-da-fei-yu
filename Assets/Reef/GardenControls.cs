@@ -7,7 +7,7 @@ namespace Luma {
         const int KeyBase=10;
         enum Desk { Play, Home, Pause, Quit, Abandon, Restart, Replay }
         Desk menu;
-        readonly Transform[] keys=new Transform[39];
+        readonly Transform[] keys=new Transform[41];
         Transform notes;
         int note=-2;
         float pausedAt,lastKey=-10;
@@ -18,7 +18,7 @@ namespace Luma {
             var desk=F("TideDesk");
             for(int i=0;i<keys.Length;i++)keys[i]=desk.Find("Key"+i);
             notes=desk.Find("Notes");
-            BindGarden();BindRange();
+            BindGarden();BindRange();BindWarm();
         }
         void SetMenu(Desk next,float t){
             if(!Frozen && next!=Desk.Play){
@@ -85,16 +85,17 @@ namespace Luma {
                     Button(roaming?28:27,.302f,-.004f,.56f,.89f);
                     Button(KnowsRival?23:10,-.207f,-.258f);Button(11,0,-.258f);
                     if(visitorLine<0 || completed)Button(completed?12:help?22:21,.207f,-.258f);
-                    if(!roaming){
-                        if(challenge<HatchRounds)Button(completed?31:30,-.302f,-.094f,.56f,.88f);
-                        else Button(friend.Ash?33:34,-.302f,-.094f,.56f,.88f);
-                        bool recall=completed && friend.Age>0 && !friend.Ash;
-                        if(recall)Button(friend.VisibleAge>0?32:33,.302f,-.094f,.56f,.88f);
-                        if(completed)Button(37,-.302f,-.17f,.56f,.88f);
-                        if(completed || visitorLine<0)Button(35,.302f,recall?-.17f:-.094f,.56f,.88f);
-                    }
+                    if(challenge<HatchRounds)Button(completed?31:30,-.302f,-.094f,.56f,.88f);
+                    else Button(friend.Ash?33:34,-.302f,-.094f,.56f,.88f);
+                    bool recall=completed && friend.Age>0 && !friend.Ash;
+                    if(recall)Button(friend.VisibleAge>0?32:33,.302f,-.094f,.56f,.88f);
+                    if(completed)Button(37,-.302f,-.17f,.56f,.88f);
+                    if(completed || visitorLine<0)Button(35,.302f,recall?-.17f:-.094f,.56f,.88f);
                 }
-                if(Step==Chapter.Result)message=scoutingNote;
+                if(Step==Chapter.Result){
+                    message=VictoryNote(t);
+                    if(t-greetedAt>=3.06f)Button(Toast?39:40,-.278f,-.018f,.56f,.93f);
+                }
                 if(HasReplay){
                     if(buttons==3)Button(13,.276f,-.015f,.575f,1.12f);
                     else Button(13,0,-.157f,.618f,1.22f);
@@ -103,12 +104,12 @@ namespace Luma {
             for(int i=0;i<keys.Length;i++)Show(keys[i],(mask&(1UL<<i))!=0);
             Row(notes,message,ref note);
             notes.localPosition=new V(0,eyeY+(menu==Desk.Play?.176f:menu==Desk.Replay?.31f:.064f),menu==Desk.Play?1.23f:.92f);
-            if(menu==Desk.Play && Step==Chapter.Result)notes.localPosition=new V(0,eyeY+.235f,1.23f);
+            if(menu==Desk.Play && Step==Chapter.Result)notes.localPosition=new V(0,eyeY+.585f,1.23f);
             notes.localScale=V.one*(menu==Desk.Play?.98f:.80f);
             if(menu==Desk.Play && Step==Chapter.Hub){
                 // A leaping wing and a visitor may both cross the old caption plane.
                 // Hold the prompt still, clear of the jump, at the same angular size.
-                notes.localPosition=new V(0,eyeY+(showing && big?-.38f:.213f),.84f);
+                notes.localPosition=new V(0,eyeY+(showing && big?-.38f:CanTaste?.253f:.213f),.84f);
                 notes.localScale=V.one*.67f;
             }
             if(Frozen){
@@ -183,12 +184,11 @@ namespace Luma {
                 case 27:StartTrip();break;
                 case 28:ReturnPet();break;
                 case 29:if(greeting)depart=true;break;
-                case 30:case 31:case 32:case 33:case 34:Keep(k);break;
-                case 35:Peek();break;
+                case 21:case 22:case 30:case 31:case 32:case 33:case 34:case 35:case 37:
+                    CompanionAction(k);break;
                 case 36:if(juggling)EndBall();else Stow();break;
-                case 37:StartBall();break;
                 case 38:JumpTogether(0);break;
-                case 21:case 22:if(visitorLine<0)help=!help;break;
+                case 39:case 40:Acknowledge(t);break;
             }
         }
     }

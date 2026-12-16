@@ -254,7 +254,10 @@ namespace Luma {
             petPos=save;yawPet=facing;runSpeed=pace;
             dais.localPosition=new V(0,eyeY-.21f,1.68f);
             dais.localScale=V.one*.5f;
-            if(Step==Chapter.Result)title.localPosition=new V(0,eyeY+.619f,1.94f);
+            if(Step==Chapter.Result){
+                title.localPosition=new V(0,eyeY+.69f,1.94f);
+                Homecoming(t);
+            }
         }
         void GardenFrame(float t){
 

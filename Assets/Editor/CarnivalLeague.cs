@@ -82,6 +82,7 @@ public static class CarnivalLeague {
         Debug.Log($"League PASS rounds={k} equal={Option("-evenVitals")}");
     }
     public static void Remake(){ReefMaker.BakeFestival();Spectate();}
+    public static void Reunion(){ReefMaker.BakePlaymates();Spectate();}
     public static void Spectate(){
         Check(Application.isBatchMode,"Batch only");
         var args=Environment.GetCommandLineArgs();
@@ -198,6 +199,33 @@ public static class CarnivalLeague {
             Measure(csv,battle,id,depth,stalemate,both,occluded,miss,worst,show,peak);
             for(int j=0;j<12;j++)Tick();
             Snap(prefix+"-result");
+            if(Option("-salutes")){
+                int key=battle.Victory && !battle.Draw?39:40;
+                bool Returns(string path)=>c.transform.Find(path).gameObject.activeInHierarchy;
+                var token=c.transform.Find("TideDesk/Key"+key);
+                Check(Returns("TideDesk/Key"+key) && !Returns("TideDesk/Key"+(79-key)) &&
+                    (int)Do("Contact",token.position,0f)==10+key,"Bad greeting");
+                var card=left.Pack();var hp=battle.units[0].hp;var done=battle.Frames;
+                int start=frames;
+                Click(key);
+                for(int j=0;j<80;j++){
+                    Tick();
+                    if(movie)Snap($"bout{home}-{frames++:D4}");
+                    if(j==29){
+                        Check(Returns("Garden/Homecoming") && !Returns("TideDesk/Key"+key),"Lost greeting");
+                        var place=c.transform.Find("Garden/Cub").position;
+                        Check(place.z>.58f && place.z<1f && cam.transform.position==eyes,"Proximity");
+                        Snap(prefix+"-salute");
+                        if(!movie){
+                            Click(1);Check(!Returns("Garden/Homecoming") && !Returns("TideDesk/Key39"),"Pause leak");
+                            Click(3);Check(Returns("Garden/Homecoming"),"Failed to resume");
+                        }
+                    }
+                }
+                Check(!Returns("Garden/Homecoming") && Returns("TideDesk/Key"+key) &&
+                     battle.Frames==done && battle.units[0].hp==hp && card.SequenceEqual(left.Pack()),"Mutated match");
+                Debug.Log($"Warm {home} {visitor} key={key} at={start} end={frames}");
+            }
             Click(13);Do("DrawReplay",.75f);Snap(prefix+"-repeat");Click(14);
             Tick(.64f);c.Choose(0,now);Tick();
             Check(c.Step==FirstLight.Chapter.Hub && left.Pack().SequenceEqual(((Genome)Read("friend")).Pack()),"Return");

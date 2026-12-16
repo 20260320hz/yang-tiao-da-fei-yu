@@ -61,3 +61,13 @@ card(0,0,512,"全场起跳",gold,56)
 for i,words in enumerate(["它们在学你  ·  再挥一次手","全场准备  ·  再来一次！","地心引力  ·  今天请假"]):
     card(0,128*(i+1),1024,words,(mint,gold,rose)[i],46)
 sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Thunder.png")
+sheet=Image.new("RGBA",(1024,1024))
+draw=ImageDraw.Draw(sheet)
+card(0,0,512,"击个掌",gold,56)
+card(512,0,512,"抱一下",rose,56)
+words=["这一场的掌声  ·  它分你一半","它冲向你，比刚才冲刺还快","它等的就是你这一下",
+       "它在你手心里，偷偷缓了口气","没赢  ·  但你伸手了","蹭够了  ·  它想再试一次",
+       "平局  ·  这一抱算你们赢"]
+for i,line in enumerate(words):
+    card(0,128*(i+1),1024,line,(gold if i<3 else rose),46)
+sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Homecoming.png")

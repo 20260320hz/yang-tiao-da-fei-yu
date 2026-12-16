@@ -92,6 +92,7 @@ namespace Luma
             foreach(Transform row in parent)Show(row,row.name==key);
         }
         void State(Chapter next,float t){
+            ResetWarm();
             if(Step==Chapter.Hub && next!=Chapter.Hub){
                 ClearGreeting();Stow();EndBall();CancelTaste();
                 if(roaming)petPos=homePosition;

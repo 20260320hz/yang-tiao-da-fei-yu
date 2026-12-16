@@ -33,7 +33,7 @@ namespace Luma {
             if(showing){Toss();return true;}
             if(roaming){
                 if(!calling)ReturnPet();
-                wantsGreeting=true;return true;
+                wantsGreeting=true;onReturn=-1;return true;
             }
             if(greeting){Stroke(caresses%2==0?1:-1);return true;}
             BeginGreeting();

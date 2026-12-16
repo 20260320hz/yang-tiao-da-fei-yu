@@ -17,6 +17,7 @@
 - `Strays.cs` 负责觅食、吞咽与破壳，`FindsMaker.cs` 构造九个独立可点物件。重做时先执行 `python Tools/Era.py`，再运行 `FindsReview.Remake -findMovie`。验收使用 `FindsReview.Run -realFinds`，输出 72 条记录到 `Logs/Strays/wild.csv`。点按与暂停用脚本触发，时间跟随电脑实时时钟。
 - `SunPhysics.cs` 在独立的 PhysX 物理空间中按每秒 90 次做抛物线运动与接触查询。美术和打招呼共用图集，改造型时执行 `python Tools/Era.py` 后用 `SunReview.Remake`。单独测接球使用 `SunReview.Run`，追加 `-sunSoak` 跑三地图共 33 回连续渲染，输出 `Logs/Solar/catch.csv`。手部坐标由脚本提供。
 - `Nursery.cs` 为每颗新蛋安排七位本地陪练，按伙伴身份排出不同造型，避开当前外形。重新打开同一页不会重新抽签。教学对手、单机天梯、导入快照和真正的再战仍用原有规则。用 `RosterReview.Run -rivalTour -nographics` 抽 4,608 组并跑首战双向对照。冲撞解说和结尾战报只引用已经发生的事，换文案后运行 `python Tools/Calls.py`，再用 `CarnivalLeague.Remake` 更新场景。
+- 结算演出见 `Homecoming.cs`。修改时执行 `python Tools/Era.py` 与 `python Tools/Resonance.py`，用 `CarnivalLeague.Reunion -salutes` 重建互动和测试 11 场。全配对检查在 `CarnivalLeague.Spectate` 加 `-stands -season 1 -salutes`。用 `EraReview.Verify` 复查漫游中直接切换玩法。
 - `Festival.cs` 让观众跟着真实命中起哄。青色星标标出自己的伙伴，地环分别标出双方，蛋靠滚动和震荡还击。新生潜力随真实培养进度和属性增长消退，回到幼年不会重复获得。
 - 用 `CarnivalLeague.Spectate -stands -season 1` 检查 11 种身体互换站位的 110 场对战。`CarnivalLeague.Sweep -grandPrix -nographics` 跑快速数值测试。运行 `python Tools/CarnivalReport.py Logs/League/grandstand1-native.csv` 看近战、战局反转和遮挡，`BodyLeague.Run -everyAge -deep -nographics` 另测各阶段。
 - `Genome.cs` 写 63 字节 P3 快照，仍读 32 和 48 字节。独立身份、六段记忆、显示年龄都可还原。新旧头显端的双向兼容不作承诺。练习包不保存进度。
@@ -24,6 +25,8 @@
 - 修改造型后，先运行 `python Tools/Era.py`。使用下方 Unity 命令，去掉 `-nographics` 并换成 `-executeMethod LifeReview.Cast -pilot 5 -relay 4 -bond`。它重建模型、验证外观分布与往返、拍摄 `Logs/Lineup`、跑锁龄和星灰四场战斗、核对回放、访客和手势，再跑四局。只验收可用 `EraReview.Verify`。保留实时脚本对比的 `-realJourney` 参数，另加 `-habitats` 在养成中实际切换地图，输出在 `Logs/Tideway编号`。
 
 ## 开放栖息地与回应
+
+伙伴自己跑走后，仍能直接点「就养它」「看真身」或已解锁的「接太阳」，它会回来接着做这件事。停手满足条件约 17 秒后才自动出去玩，约 8 秒后自己回来。主动点「自由探索」可一直玩。战斗结束后试试左侧的「击个掌」或「抱一下」，不会更改赛果、基因或精彩回放。
 
 在培养界面点左边切换溪谷、海底、天空。点右边「自由探索」后可以转身找伙伴。「叫它回来」恢复追光。点伙伴本身会靠近，伸手摸或再点一下它会眯眼呼噜。间隔约三分之一秒到一秒半再摸一次，听它用两声学你的节奏。点「去玩吧」或稍等，回到之前的位置。没有强制好感度刷分。近身和漫游期间培养事件暂停，暂停键仍保留。
 

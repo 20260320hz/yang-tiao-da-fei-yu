@@ -68,7 +68,8 @@ def check(apk, require_range=False):
             for j in range(9):
                 require(gems,f"Trinket{j}")
             print("Eleven fan clubs, three comic bursts, nine roaming finds.")
-        groups.update(TideDesk=(0, 39 if encore else 38 if forms else 30 if bond else 29 if outdoors else 24), Notes=(0, 92 if encore else 89 if forms else 61 if bond else 53 if outdoors else 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
+        warm=any(node.get('name')=='Homecoming' for node in nodes)
+        groups.update(TideDesk=(0, 41 if warm else 39 if encore else 38 if forms else 30 if bond else 29 if outdoors else 24), Notes=(0, 99 if warm else 92 if encore else 89 if forms else 61 if bond else 53 if outdoors else 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
     if any(n.get("name")=="Dispatch" for n in nodes):
         voices = next(n for n in nodes if n.get("name") == "Dispatch")
         groups["Dispatch"]=(0,64 if len(voices["children"])>=64 else 32)
@@ -103,6 +104,14 @@ def check(apk, require_range=False):
                 if key == 'Notes' and num >= 20:
                     target = 'Arrival'
                     left, top = (num-20) % n * width, (num-20) // n * height
+            if (key=="Notes" and num>=92) or (key=="TideDesk" and num>=39):
+                top=(num-91)*128 if key=="Notes" else 0
+                left=(num-39)*512 if key=="TideDesk" else 0
+                corners = {(round(u*1024)-left, round(v*1024)-top) for u,v in uv}
+                if mat != 'Homecoming' or corners!={(x,y) for x in (2,width-2) for y in (2,126)}:
+                    raise ValueError(f'Homecoming label mismatch {key} {num} {corners}')
+                count+=1
+                continue
             if (key=="Notes" and num>=89) or (key=="TideDesk" and num==38):
                 top = (num - 88)*128 if key == 'Notes' else 0
                 corners = {(round(u*1024), round(v*512)-top) for u,v in uv}
