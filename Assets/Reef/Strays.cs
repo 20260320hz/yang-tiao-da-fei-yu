@@ -13,18 +13,19 @@ namespace Luma {
         const int CharmTarget=1200;
         const float WatchFor=5.68f;
         void BindFinds(){
-            finds=wilds.Find("Strays");glint=finds.Find("Glint");
+            BindPantry();finds=wilds.Find("Strays");glint=finds.Find("Glint");
             hatching=wilds.Find("Hatching");
             for(int j=0;j<9;j++)charms[j]=finds.Find("Trinket"+j);
             for(int j=0;j<4;j++)shards[j]=hatching.Find("Shard"+j);
         }
         void HideFinds(){
             if(finds)Show(finds,false);
+            if(pantry)Show(pantry,false);
             if(hatching)Show(hatching,false);
         }
         void CancelTaste(){
             if(tasting){petPos=homePose;yawPet=homeLook;runSpeed=homeSpeed;}
-            offered=wandering=-1;hatchAge=-1;
+            offered=wandering=-1;hatchAge=-1;ClearSnacks();
             HideFinds();
         }
         bool CanTaste=>Step==Chapter.Hub && !Frozen && !roaming && !greeting && !juggling &&
@@ -88,7 +89,9 @@ namespace Luma {
             finds.localScale=V.one*((1+excitement*.84f)*(1-SmoothStep(0,1,InverseLerp(.54f,.88f,u))));
             glint.localRotation=Quaternion.Euler(0,0,u*560);
             cub.localScale=V.Scale(cub.localScale,new V(1+.13f*excitement,1-.136f*excitement,1+.06f*excitement));
+            SnackMotion();
             if(u<1)return;
+            if(pickedSnack>=0)RestoreTable();
             int toy=offered;offered=wandering=-1;curiosity=0;
             Show(finds,false);
             var h=habitat;

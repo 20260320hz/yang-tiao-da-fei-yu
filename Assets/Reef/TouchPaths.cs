@@ -245,6 +245,7 @@ namespace Luma
         const int PetTarget=1024,BallTarget=1100,HandledWorld=-2;
         int WorldTarget(Transform hit){
             if(!hit || Frozen || Step!=Chapter.Hub || !hit.gameObject.activeInHierarchy)return -1;
+            if(shopping)return FoodId(hit);
             if(hit==pocket && juggling)return BallTarget;
             int treasure=FindAt(hit);if(treasure>=0)return treasure;
             if(hit==nuzzle)return PetTarget;
@@ -253,7 +254,8 @@ namespace Luma
         }
         int ReleaseWorld(int selection){
             if(selection<PetTarget)return selection;
-            if(selection>=CharmTarget)Offer(selection);
+            if(selection>=SnackBase)ThrowSnack(selection);
+            else if(selection>=CharmTarget)Offer(selection);
             else if(selection==BallTarget)Redirect(pocket);
             else if(selection==PetTarget)Greet(nuzzle);
             else if(selection<PetTarget+1+fruit.Length)CallStar(fruit[selection-PetTarget-1]);
@@ -275,8 +277,9 @@ namespace Luma
                 int target=Pick(hitObject);
                 if(target<0)target=WorldTarget(hitObject);
                 int point=s.currentPosition.sqrMagnitude>.0001f?Contact(s.currentPosition,.014f):-1;
+                if(shopping)Carry(touch.touchId,target,s.currentPosition,begin,cancel,end);
                 if(menu==Desk.Replay && point<0 && !cancel)Scrub(transform.InverseTransformPoint(s.currentPosition));
-                if(!Frozen && Step==Chapter.Hub && point<0 && target<0 && !cancel && s.currentPosition.sqrMagnitude>.001f){
+                if(!Frozen && !shopping && Step==Chapter.Hub && point<0 && target<0 && !cancel && s.currentPosition.sqrMagnitude>.001f){
                     var p=garden.InverseTransformPoint(s.currentPosition);
                     GuideLight(p.x,p.y);
                 }

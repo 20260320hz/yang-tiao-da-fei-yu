@@ -2,14 +2,37 @@
 import sys, subprocess, io
 from pathlib import Path
 import numpy as np
-import resvg_py
+import math
 from PIL import Image,ImageDraw,ImageFont
 base=Path(__file__).resolve().parents[1]
 out=base/'Logs/Crest'
 out.mkdir(exist_ok=True,parents=True)
-mark=base/'Tools/Afterimage/LumaReef.svg'
 def vector(width):
-    return resvg_py.svg_to_bytes(svg_path=str(mark),width=width)
+    # Original title plate. Letterforms are typeset on a sloping, extruded baseline.
+    im=Image.new('RGBA',(1840,900));d=ImageDraw.Draw(im)
+    deep='#14132f';gold='#ffce54';ice='#84f8ed';red='#ff574e'
+    def star(x,y,n,r,hue):
+        pts=[(x+math.cos(i*math.pi/n)*r*(1 if i%2==0 else .41),y+math.sin(i*math.pi/n)*r*(1 if i%2==0 else .41)) for i in range(n*2)]
+        d.polygon(pts,fill=hue,outline=deep,width=7)
+    for j,(x,y,r) in enumerate([(117,388,86),(530,216,39),(1328,156,74),(1620,582,91),(402,709,58),(1795,206,32)]):
+        star(x,y,4,r,[gold,ice,red][j%3])
+    # A witness trying to peek over the type.
+    for x,y,r in [(897,160,113),(1052,144,90)]:
+        d.ellipse((x-r,y-r,x+r,y+r),fill='#fff8df',outline=deep,width=16)
+        d.ellipse((x-r*.65,y-r*.29,x+r*.24,y+r*.68),fill=deep)
+        d.ellipse((x-r*.50,y-r*.14,x-r*.22,y+r*.14),fill='white')
+    for i,char in enumerate('孵了个离谱'):
+        slab=Image.new("RGBA",(580,610));ink=ImageDraw.Draw(slab)
+        font=ImageFont.truetype('C:/Windows/Fonts/msyhbd.ttc',[363,298,311,371,366][i])
+        for off,sw,tint in [(44,31,deep),(23,31,deep),(0,31,deep),(29,13,'#c64663'),(17,12,red),(0,9,deep),(0,5,gold if i>2 else '#f5fff3')]:
+            ink.text((290,267+off),char,anchor='mm',font=font,fill=tint,stroke_width=sw,stroke_fill=tint)
+        slab=slab.rotate([11,-7,5,9,-8][i],resample=Image.Resampling.BICUBIC)
+        im.alpha_composite(slab,([273,574,855,1160,1500][i]-290,[474,447,452,404,374][i]-267))
+    d.rounded_rectangle((559,700,1333,817),58,fill=deep,outline=ice,width=7)
+    d.text((947,752),'H A T C H   G O N E   W I L D',anchor='mm',fill=ice,font=ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',48))
+    star(1603,254,4,75,'#fffce7')
+    buf=io.BytesIO();im.resize((width,round(width*900/1840)),Image.Resampling.LANCZOS).save(buf,'PNG')
+    return buf.getvalue()
 def atlas():
     # An 8:1 strip on an existing world-space mesh. Rows 0-3 are one continuous logo.
     img=Image.new("RGBA",(2048,2048))
@@ -27,7 +50,7 @@ def atlas():
             d.text((1024,y-4),text,font=font,anchor="mm",fill="#fff7d9")
         for x in [537,1511]:d.polygon([(x-11,y),(x,y-23),(x+11,y),(x,y+23)],fill="#ffcb71")
     img.save(base/'Assets/Reef/Whispers.png')
-    (out/'LumaReef.png').write_bytes(vector(2400))
+    (out/'Hatch.png').write_bytes(vector(2400))
 if __name__=='__main__':
     atlas()
     if 'keeper' in sys.argv:

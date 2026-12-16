@@ -125,7 +125,8 @@ namespace Luma
         public float Time=>Frames*Tick;
         PhysXArena arena;
         public void Dispose(){arena?.Dispose();arena=null;}
-        public TideDuel(Genome a,Genome b,int seed=0){
+        public TideDuel(Genome a,Genome b,int seed=0,int venue=0){
+            climate=venue;
             if(a==null || b==null || a.hp<=0 || b.hp<=0)throw new ArgumentException("Express both opponents");
             units=new[]{new Swimmer(a,0,seed),new Swimmer(b,1,seed)};
         }
@@ -311,7 +312,7 @@ namespace Luma
                     me.dodge=.18f+.085f*me.Roll();
                     if(g.Pact(0) && me.grounded && me.anatomy.wings==0 && me.Spend(3))
                         arena.Push(i,V.UnitY*1.41f*me.Mass);
-                    if(me.anatomy.Lift>me.anatomy.totalMass*8.5f && (rush || line || threat))me.BeginFlap();
+                    else if(me.anatomy.Lift>me.anatomy.totalMass*8.5f && (rush || line || threat))me.BeginFlap();
                     else if(rush && me.Build<.32f && me.Roll()<.65f)
                         arena.Push(i,(me.slip*2.7f+V.UnitY*1.58f)*me.Mass);
                     me.defence=Max(1.62f,2.74f-.009f*g.lift-.13f*me.Lookouts);
@@ -471,6 +472,7 @@ namespace Luma
             arena.Steer(i,me,desired,grip,me.stroke*thrust,Clamp(yaw*12,me.dash>0?3.2f:10.3f));
         }
         void ContactStep(){
+            arena.Weather(climate,Time,units);
             arena.Advance(units,Tick);
             for(int j=0;j<2;j++){
                 var u=units[j];

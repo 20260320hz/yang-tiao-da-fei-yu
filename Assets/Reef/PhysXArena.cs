@@ -111,6 +111,23 @@ namespace Luma
             Drive(i,u,ToUnity(desired),grip,ToUnity(stroke),yaw);
         }
         public void Push(int i,V impulse)=>bodies[i].AddForce(ToUnity(impulse),ForceMode.Impulse);
+        public void Weather(int field,float clock,Unit[] units){
+            if(field==0)return;
+            float pulse=TideDuel.Pulse(clock);
+            for(int i=0;i<2;i++){
+                var b=bodies[i];
+                if(field==1){
+                    if(!units[i].grounded)b.AddForce(-Physics.gravity*.37f,ForceMode.Acceleration);
+                    if(pulse>.87f && TideDuel.Pulse(clock-1f/60)<=.87f && units[i].grounded)
+                        b.AddForce(U.up*1.85f,ForceMode.VelocityChange);
+                }else if(field==2){
+                    var flow=U.Cross(U.up,b.position).normalized;
+                    b.AddForce(flow*(pulse*6.8f)+U.right*Mathf.Cos(clock)*1.36f,ForceMode.Acceleration);
+                }else if(units[i].grounded && pulse>0){
+                    b.AddForce(U.ClampMagnitude(U.ProjectOnPlane(b.linearVelocity,U.up),2.6f)*pulse*2.1f,ForceMode.Acceleration);
+                }
+            }
+        }
         public void Advance(Unit[] units,float dt){
             Impulse=0;
             for(int i=0;i<2;i++){

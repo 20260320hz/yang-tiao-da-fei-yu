@@ -114,7 +114,7 @@ def check(apk, require_range=False):
                     left, top = (num-20) % n * width, (num-20) // n * height
             if key=="TideDesk" and num>=49:
                 x,y=(num-49)%4*512,(num-49)//4*84
-                corners={(round(u*2048)-x,round(v*1024)-y) for u,v in uv}
+                corners={(round(u*2048)-x,round(v*2048)-y) for u,v in uv}
                 if mat!='Bazaar' or corners!={(a,b) for a in (2,510) for b in (2,82)}:
                     raise ValueError(f'Bazaar label mismatch {num}')
                 count+=1

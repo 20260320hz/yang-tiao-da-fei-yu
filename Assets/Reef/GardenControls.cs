@@ -79,7 +79,9 @@ namespace Luma {
                 if(Step==Chapter.Shell && t<TutorialAt)Button(2,-.302f,.094f,.56f,.87f);
                 else if(Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Guide && Step!=Chapter.Resume)
                     Button(0,-.302f,top,.56f,.87f);
-                if(Step==Chapter.Hub && tasting){
+                if(Step==Chapter.Hub && shopping){
+                    ClearBooth();Slip(54,0,.4f,.85f);
+                }else if(Step==Chapter.Hub && tasting){
                     message=-1;
                 }else if(Step==Chapter.Hub && juggling){
                     message=RallyHint;
@@ -99,6 +101,7 @@ namespace Luma {
                     if(!depart && approach>.91f)Button(37,-.302f,-.13f,.56f,.89f);
                 }else if(Step==Chapter.Hub){
                     message=roaming?52:GardenMessage();
+                    if(CanTaste)Button(48,.302f,.178f,.56f,.92f);
                     if(!roaming && OwnPet && visitorLine<0)
                         Button(41,-.302f,.178f,.56f,.92f);
                     Button(24+biome,-.302f,-.004f,.56f,.89f);
@@ -162,7 +165,7 @@ namespace Luma {
             if(Frozen){Key(menu==Desk.Replay?14:menu==Desk.Pause || menu==Desk.Home?3:7,t);return;}
             switch(Step){
                 case Chapter.Fight:SetMenu(Desk.Abandon,t);break;
-                case Chapter.Hub:if(tasting){CancelTaste();break;}if(juggling){EndBall();break;}if(showing){Stow();break;}if(greeting){depart=true;break;}help=false;SetMenu(Desk.Home,t);break;
+                case Chapter.Hub:if(shopping){RestoreTable();break;}if(tasting){bool tray=pickedSnack>=0;CancelTaste();if(tray)RestoreTable();break;}if(juggling){EndBall();break;}if(showing){Stow();break;}if(greeting){depart=true;break;}help=false;SetMenu(Desk.Home,t);break;
                 case Chapter.Confirm:State(Chapter.Resume,t);break;
                 case Chapter.Match:if(ladder)State(Chapter.League,t);else GoHome(t);break;
                 case Chapter.Result:GoHome(t);break;
@@ -213,6 +216,7 @@ namespace Luma {
                 case 36:if(juggling)EndBall();else Stow();break;
                 case 38:JumpTogether(0);break;
                 case 39:case 40:Acknowledge(t);break;
+                case 48:Serve();break;
                 case 41:case 42:case 47:OpenBook(t);break;
                 case 45:if(menu==Desk.Journal)SetMenu(Desk.Play,t);else Trade(k,t);break;
                 case 49:case 50:case 51:case 52:Trade(k,t);break;

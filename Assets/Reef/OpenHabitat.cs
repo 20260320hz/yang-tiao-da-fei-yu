@@ -205,6 +205,7 @@ namespace Luma {
             garden.localPosition=new V(0,eyeY-GroundDrop,FieldDistance);
             garden.localScale=V.one*FieldSize;
             RangeStep(dt);Parade();HatchRibbons(dt);
+            if(shopping){Arrange();return true;}
             if(tasting){TasteFrame(dt);return true;}
             WanderFind(dt);
             if(juggling){PlayBall(dt);return true;}

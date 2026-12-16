@@ -1,7 +1,7 @@
 """Static labels for trade, sight gags and true-scale exhibit."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
-atlas=Image.new("RGBA",(2048,1024))
+atlas=Image.new("RGBA",(2048,2048))
 d=ImageDraw.Draw(atlas)
 rows=[
 "基因黑市","签下交易","撕掉合约","换个摊位","冲出云层","落回舞台","改个结局","微缩一下",
@@ -13,6 +13,9 @@ rows=[
 "惨败","宇宙第一","战斗胜利","我很谦虚","今天平局","两位都是冠军",
 "基因黑市  ·  两张新手票","回到档案","它偷走了结算牌","判决无效  ·  成绩不变",
 "真身藏在云后  ·  点落回舞台","指尖大小  ·  点落回舞台恢复",
+"月背擂台   /   低重力","深流擂台   /   当心水流","香蕉暴雨   /   留神脚下",
+"月震！双脚离开地面","涡流来了，站位要变了","地面打滑，冲锋刹不住了",
+"碰一个就开吃  ·  返回收起",
 ]
 for i,s in enumerate(rows):
     x=(i%4)*512;y=i//4*84

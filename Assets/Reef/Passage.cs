@@ -111,7 +111,7 @@ namespace Luma
             case Chapter.Change:header=12+trait;break;
             case Chapter.Fight:
                 header=16;SetTrack(1);ResetReplay();ClearCutaway();signs[0].at=signs[1].at=-2;
-                duel?.Dispose();duel=new TideDuel(friend,enemy,rng.Next());index=0;RecallOpening();FreshCrowd();
+                duel?.Dispose();duel=new TideDuel(friend,enemy,rng.Next(),OwnPet && !ladder?(1+friend.life.played)%4:0);index=0;RecallOpening();FreshCrowd();
                 Show(nova,false);Show(shock,false);
                 break;
             case Chapter.Result:
@@ -241,7 +241,7 @@ namespace Luma
             ring.localRotation=Quaternion.Euler(10,13*Sin(t),t*32);
         }
         void Arena(float dt,float t){
-            duel.Advance(dt);
+            duel.Advance(dt);Stadium(duel.Time);
             while(index<duel.events.Count){
                 var hit=duel.events[index++];
                 CheersHit(hit);

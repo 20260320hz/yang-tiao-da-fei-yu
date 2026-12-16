@@ -6,13 +6,16 @@ using UnityEngine;
 using Luma;
 using Object=UnityEngine.Object;
 
-// All routes use the live garden and fight clock. Do not set the trial, victor or form directly.
+// Exercise actual menus and battles first. The final matrix injects 55 visual fixtures.
 public static class JournalReview {
     const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
     const string folder="Logs/Journal/";
     static void Check(bool ok,string error){if(!ok)throw new InvalidOperationException(error);}
     public static void Verify(){
         ReefMaker.BakeLife();Run();
+    }
+    public static void Suite(){
+        Run();EraReview.Verify();LifeReview.Run();FindsReview.Run();VerifyTouchPaths.Check();
     }
     public static void Run(){
         const string path="Assets/Scenes/FirstLight.unity";
@@ -29,7 +32,15 @@ public static class JournalReview {
         var old=RenderTexture.active;cam.targetTexture=rt;
         var tex=new Texture2D(1280,800,TextureFormat.RGB24,false);
         float time=15.2f;
-        void Step(float dt=1f/24){time+=dt;c.Seek(time);}
+        bool film=Array.IndexOf(Environment.GetCommandLineArgs(),"-reel")>=0;
+        int frame=0;
+        string clip="";
+        void Reel(string name){
+            if(!film)return;
+            if(clip!="")Debug.Log($"Footage {clip} {frame}");
+            clip=name;frame=0;
+        }
+        void Step(float dt=1f/24){time+=dt;c.Seek(time);if(clip!="")Snap($"{clip}-{frame++:D4}");}
         void Snap(string name){
             cam.Render();RenderTexture.active=rt;
             tex.ReadPixels(new Rect(0,0,1280,800),0,0,false);
@@ -48,8 +59,31 @@ public static class JournalReview {
 
         bool Key(int n)=>Active("TideDesk/Key"+n);
         try{
+            c.Seek(13.09f);Snap("logo");
             c.Seek(time);c.Choose(0,time);Step(2);c.Choose(1,time);Step(.58f);
-            Click(30);Advance(42);
+            for(int dish=0;dish<6;dish++){
+                Act("NewEgg",time);Advance(20);
+                Click(48);Advance(8);Snap("tray");
+                var item=c.transform.Find("Wilds/Pantry/Snack"+dish);
+                void TapSnack(){
+                    Physics.SyncTransforms();
+                    Check(Physics.Raycast(new Ray(cam.transform.position,item.position-cam.transform.position),out var hit,7)
+                        && hit.transform==item,"Snack hidden "+dish+" "+(hit.transform?hit.transform.name:"none"));
+                    Check((int)Act("WorldTarget",item)==1300+dish,"Wrong dish");
+                    Act("ReleaseWorld",1300+dish);
+                }
+                var origin=item.position;
+                Act("Carry",2,1300+dish,origin,true,false,false);
+                Act("Carry",2,-1,origin+Vector3.right*.1f,false,false,false);
+                Check(Vector3.Distance(origin,item.position)>.08f,"No grip");
+                Act("Carry",2,-1,origin,false,true,false);Advance(3);
+                TapSnack();Advance(11);Snap("toss"+dish);Click(0);
+                Check(Pet().Age==0 && !Active("Wilds/Pantry"),"Cancelled dish counted");
+                Advance(5);Click(48);if(dish==4 || dish==2)Reel("food"+dish);Advance(21);TapSnack();Advance(67);Reel("");
+                Check(Pet().Age==1 && (Pet().seasons[0]&15)==new[]{8,4,3,5,1,7}[dish],"Bad flavour "+dish);
+                Snap("fed"+dish);
+            }
+            c.SeedPreview(4016);Act("NewEgg",time);Advance(21);Click(30);Advance(42);
             var owner=Pet();
             Snap("first");var initial=DNA();
             Click(41);Snap("welcome");
@@ -62,12 +96,12 @@ public static class JournalReview {
             Check(owner.Combo==1 && owner.life.tickets==0 && !Key(50),"Bad trade");
             Click(52);Check(!Key(50),"Negative tickets");Click(45);Click(45);
             initial=DNA();
-            Click(35);Advance(35);Click(56);Advance(20);Snap("speck");
+            Reel("sizes");Click(35);Advance(35);Click(56);Advance(20);Snap("speck");
             var pet=c.transform.Find("Garden/Cub");
             Check(pet.lossyScale.x<.034f,"Not tiny");
             Click(54);Advance(25);Act("Toss");Advance(43);
             Click(53);Advance(59);Snap("giant");Check(pet.lossyScale.x>18,"Not colossal");
-            Click(54);Advance(50);Click(0);Advance(5);
+            Click(54);Advance(50);Click(0);Advance(5);Reel("");
             Click(41);Click(43);Advance(42);Snap("wild");
             Check(owner.anomaly>0 && owner.Pack().Length==67,"No mutation");
             Click(41);Snap("restore");Click(44);Advance(16);
@@ -80,15 +114,22 @@ public static class JournalReview {
                 for(int turn=0;turn<seek;turn++){c.Choose(1,time);Advance(15);}
                 var donor=(Genome)Read("enemy");
                 int id=Chronicle.Prize(donor);
+                if(k<4)Reel("match"+k);
                 c.Choose(0,time);Step();
                 Check(c.Step==FirstLight.Chapter.Fight,"No match");
                 var duel=(TideDuel)Read("duel");
                 var dna=DNA();
                 if(owner.primary>0)Check(Active("Voyage/Forum/Runner0/Lineage/Graft"+owner.primary+"L"),"Missing trophy");
-                for(int i=0;i<1350 && c.Step==FirstLight.Chapter.Fight;i++)Step();
+                for(int i=0;i<1350 && c.Step==FirstLight.Chapter.Fight;i++){
+                    Step();
+                    if(i==104){
+                        Check(duel.climate==(1+k)%4 && Active("Voyage/Forum/Weather")==(duel.climate!=0),"Wrong arena");
+                        Snap("weather"+duel.climate);
+                    }
+                }
                 Advance(15);Check(duel.Finished && owner.life.played==k+1,"No result");
-                Snap("result"+k);Click(55);Advance(50);Snap("stolen"+k);
-                Check(dna==DNA() && Key(0) && Key(1),"Gag stole controls");Advance(65);
+                Snap("result"+k);Reel("");if(k<4)Reel("ending"+k);Click(55);Advance(50);Snap("stolen"+k);
+                Check(dna==DNA() && Key(0) && Key(1),"Gag stole controls");Advance(65);Reel("");
                 Click(13);Advance(4);Click(14);Advance(12);
                 Check(owner.life.played==k+1 && dna==DNA(),"Replay awarded twice");
                 if(duel.Victory && !duel.Draw && owner.primary!=id){
@@ -101,7 +142,7 @@ public static class JournalReview {
                     Click(47);Snap("report"+k);Click(45);Click(0);Advance(16);
                     Check(dna==DNA(),"Loss changed body");
                 }
-                if(lost>0 && owner.RelicCount>=2)break;
+                if(k>=3 && lost>0 && owner.RelicCount>=2)break;
             }
             Check(lost>0 && wins>0,"Missing real result");
             int runs=0;
