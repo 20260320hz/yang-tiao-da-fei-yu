@@ -49,6 +49,8 @@ namespace Luma {
             bool invite=quiet && challenge>0 && cue>=0 && !QuietLesson(t);
             bool mood=field && greeting && pokePhase==0 && approach>.86f && !depart && IsFry(friend);
             bool banner=!Frozen && IsQuestFight && (Step==Chapter.Result || Step==Chapter.Fight && t-entered<1.64f);
+            if(banner && Step==Chapter.Result && resultShelf)
+                banner=GiftsLive && (!Toast || resultPrize.gameObject.activeInHierarchy);
             int line=mood?10+FryTemper.Kind(friend):invite || banner?cue:-1;
             if(line!=trialLine){
                 if(trialLine>=0)Show(trialLines[trialLine],false);

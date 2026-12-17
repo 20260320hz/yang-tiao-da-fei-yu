@@ -30,6 +30,7 @@ public static class ArrivalReview {
         FryGripChecks.Run();
         PokeReview.Run();
         DeskPoseReview.Run();
+        FirstBiteReview.Run();
         FryFaceReview.Check();
         BattleViewReview.Run();
         CombatPoseReview.Run();

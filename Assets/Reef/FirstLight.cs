@@ -65,8 +65,8 @@ namespace Luma
         float touched=-99;
         void Update()
         {
-            if(preview)return;
-            var pose=Head();
+            if(preview || focusLost)return;
+            var pose=TrackingPose();
             if(!begun){
                 if(!OpeningReady(pose,Time.unscaledDeltaTime))return;
                 StartStory();

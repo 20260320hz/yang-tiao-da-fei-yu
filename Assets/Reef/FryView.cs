@@ -20,6 +20,7 @@ namespace Luma {
                 rig=root;
                 head=root.Find("Head");eyes=head.Find("Eyes");
                 blinkLids=head.Find("BlinkLids");smileLids=head.Find("SmileLids");
+                pin=head.Find("ShellPin");
                 tail=root.Find("Tail");
                 finL=head.Find("FinL");finR=head.Find("FinR");
                 hairL=head.Find("HairL");hairR=head.Find("HairR");
@@ -172,6 +173,7 @@ namespace Luma {
                 growth.z+=age*k.Gene(264)*.27f+(g.HasRelic(4)?.37f:0);
                 fanWidth=1+age*(k.Gene(265)-.5f)*.6f;
                 fry.Accents(k,Tint);
+                fry.FitPin(g,Tint);
             }
             void FishPair(int id,bool low,Transform rig,float t,float load,float guard,float speed){
                 if(id==0)return;
@@ -210,6 +212,7 @@ namespace Luma {
                 rig.localRotation=facing*Quaternion.Euler(7*load-6*push,180,2*speed*Sin(t*11));
                 fry.Animate(t,speed,Sin(PI*delight),load,push,g.VisibleAge==0?0:g.seasons[0]&15);
                 fry.Growth(V.Lerp(V.one,growth,.68f+.32f*progress),Lerp(1,fanWidth,progress));
+                fry.SwingPin(t,progress,speed);
                 if(!nursery)fry.Combat(u,t,load,guard,push,speed);
                 FishPair(crown,false,rig,t,load,guard,speed);
                 FishPair(charm,true,rig,t,load,guard,speed);

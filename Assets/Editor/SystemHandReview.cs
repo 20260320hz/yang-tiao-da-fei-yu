@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using ByteDance.PICO.SpatialAdapter;
 using Luma;
 using UnityEngine;
 using UnityEngine.XR.Hands;
@@ -41,6 +42,65 @@ public static class SystemHandReview {
            !Read(left,false,.011f,.7f) || Read(rightGate,false,.01f,.71f) ||
            Read(left,false,.06f,.8f) || !Read(left,true,.06f,1) || Read(left,false,-1,2))
             throw new Exception("Home pinch escaped or other hand was locked");
-        Debug.Log("SystemHandReview PASS poses="+checkedCount+" + missing hand");
+        CheckRouting();
+        Debug.Log("SystemHandReview PASS poses="+checkedCount+" + missing joints, two hands, Home, cancel, resume, physical Back");
+    }
+    static void CheckRouting(){
+        // Exercise the production capture and release methods without booting
+        // a habitat or depending on the editor's live hand-tracking devices.
+        const BindingFlags f=BindingFlags.Instance|BindingFlags.NonPublic;
+        var type=typeof(FirstLight);
+        var empty=new GameObject("Review system pointer"){hideFlags=HideFlags.HideAndDontSave};
+        empty.SetActive(false);
+        try{
+            var game=empty.AddComponent<FirstLight>();game.preview=true;
+            object Act(string name,params object[] args)=>type.GetMethod(name,f).Invoke(game,args);
+            void Check(bool ok,string what){if(!ok)throw new Exception("SystemHandReview "+what);}
+            var a=new V(-.19f,1.21f,.32f);var b=new V(.19f,1.21f,.32f);
+            void PoseHand(bool right,bool palm,float gap,V tip,float time,bool pressing=false){
+                var field=type.GetField(right?"rightPalm":"leftPalm",f);
+                object hand=field.GetValue(game);
+                hand.GetType().GetMethod("Read").Invoke(hand,new object[]{palm,gap,tip,time});
+                if(pressing)hand.GetType().GetField("pressing").SetValue(hand,true);
+                field.SetValue(game,hand);
+            }
+            bool Allow(int id,bool down,V device=default)=>(bool)Act("AcceptPointer",id,down,device);
+            int Sample(int id,bool down,int target,bool cancel=false)=>
+                (int)Act("SpatialTap",id,down,cancel,!down,target,-1,InteractionType.IndirectPinch,down?0d:.1d,false);
+            Check(!Allow(9,false),"orphan release");
+            Check(Allow(9,true) && Sample(9,true,0)==-1 && Allow(9,false) && Sample(9,false,-1)==0,
+                "native egg pinch requires joints or fired before release");
+            Check(Allow(10,true) && Sample(10,true,0)==-1 && Sample(10,false,0,true)==-1 && !Allow(10,false),
+                "cancelled egg click leaked");
+            Check(Allow(11,true) && Sample(11,true,0)==-1,"lost initial press");
+            Act("OnApplicationPause",true);Act("OnApplicationPause",false);
+            Check(!Allow(11,false) && Sample(11,false,0)==-1 && Allow(12,true),"stale egg release after focus");
+            foreach(bool mirror in new[]{false,true}){
+                PoseHand(mirror,true,.08f,a,1);
+                PoseHand(!mirror,false,.08f,b,1);
+                Check(!Allow(13,true,a) && !Allow(13,true) && !Allow(13,true,V.up*1.22f),
+                    "unknown or system pointer reached a game target");
+                Check(Allow(14,true,b) && Sample(14,true,10)==-1 && !Allow(13,true,a),
+                    "second hand stole the active contact");
+                Check(Allow(14,false) && Sample(14,false,-1)==10,"free hand release lost position");
+                PoseHand(!mirror,false,.018f,b,1.1f);
+                Check(!Allow(15,true,a) && Allow(16,true) && Sample(16,true,11)==-1,
+                    "free hand pinch rejected or Home took priority over the wrong hand");
+                PoseHand(!mirror,false,.07f,b,1.2f);
+                Check(Allow(16,false) && Sample(16,false,-1)==11,"no-position release changed hands");
+                PoseHand(!mirror,false,.07f,b,1.21f,true);
+                Check(Allow(17,true),"explicit direct press lost");
+                PoseHand(!mirror,false,-1,default,1.22f);
+                Check(!Allow(17,true,b),"lost joint remained eligible");
+                PoseHand(mirror,false,.08f,a,2);
+                Check(!Allow(13,false) && Allow(18,true) && Sample(18,true,1024)==-1,
+                    "rejected Home up revived after palm cleared");
+                // A physical Back edge must win even when a stale Nuzzle
+                // selection has already been captured by the native stream.
+                type.GetField("touchBack",f).SetValue(game,true);
+                Check((int)Act("Spatial",-1)==10 && !Allow(18,false) && Sample(18,false,1024)==-1,
+                    "physical Back swallowed or doubled by stale fish click");
+            }
+        }finally{UnityEngine.Object.DestroyImmediate(empty);}
     }
 }

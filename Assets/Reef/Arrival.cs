@@ -54,7 +54,7 @@ namespace Luma {
         void FrameStage(Pose p,float t,float dt){
             if(!GroundPose(p,out _))return;
             lastPose=p;
-            if(!positioned && t>=7.55f && !Frozen){
+            if(!positioned && t>=7.55f && !Frozen && !focusLost){
                 positioned=true;
                 PlaceStage(p);
             }
@@ -150,10 +150,14 @@ namespace Luma {
                 Tip(HoldingFood?2:age<2.5f?1:age<7?9:age<10?3:4);
                 if(age>1.8f && !HoldingFood && !tap.active)
                     GloveAt(transform.InverseTransformPoint(snacks[OrchardSlot].position)+new V(.008f,0,-.046f),age-1.8f,.84f);
-            }else if(tasting){Tip(approaching<.91f?2:5);}
+            }else if(tasting){
+                // Give the catch and first look their own beat, clear of text.
+                if(!FirstCatch || approaching<.73f)Tip(approaching<.91f?2:5);
+            }
             else if(QuietLesson(t)){
                 if(firstBite<0)firstBite=t;
                 float age=t-firstBite;
+                if(firstReply>=0 && age<.73f)return;
                 if(age<1.6f)Tip(5);
                 else if(prank.rescue>=0 && age<5.8f)Tip(8);
                 else if(age<5.8f && prank.live){

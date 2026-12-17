@@ -72,7 +72,28 @@ public static class DeskPoseReview {
             // Identity tracking may precede the floor. Acquire the real pose
             // in the opening blackout, before any interactive page appears.
             Act("PlaceStage",Pose.identity);Act("BeginArrival");
-            Act("FrameStage",eyes,7.56f,1f/60);Tick(4);Visible(1);
+            foreach(float at in new[]{2f,5f,8f}){
+                Act("Layout",at);
+                foreach(int key in new[]{1,2}){
+                    var button=desk.Find("Key"+key);
+                    Need(button.gameObject.activeInHierarchy && (int)Act("Pick",button)==key+10 &&
+                        (int)Act("Contact",button.position,0f)==key+10,"film key "+key);
+                }
+                Need((int)Act("Pick",c.transform.Find("Seed"))==-1,"egg before reveal");
+                Act("Key",1,at);Need(desk.Find("Key3").gameObject.activeInHierarchy,"intro pause");
+                Act("Key",3,at);
+            }
+            Act("OnApplicationFocus",false);
+            Act("FrameStage",new Pose(V.right*2,Quaternion.identity),7.56f,1f/60);
+            Need(Mathf.Abs(c.transform.position.x)<.005f,"anchored to OS overlay");
+            Act("OnApplicationFocus",true);
+            Act("FrameStage",eyes,7.60f,1f/60);Tick(4);Visible(1);
+            Write("lastKey",1f);
+            Need(!(bool)Act("Debounced",10,true,1.25f) && (bool)Act("Debounced",10,false,1.25f),
+                "quick physical Back lost or fallback fired twice");
+            Write("lastBack",1.25f);
+            Need((bool)Act("Debounced",10,true,1.4f),"physical Back fired twice");
+            Write("lastKey",-10f);Write("lastBack",-10f);
             Need(Mathf.Abs(c.transform.position.y)<.005f,"seated floor not acquired during blackout");
             c.Choose(0,time);Tick(156);Act("Key",0,time);Tick(10);
             Need(c.Step==FirstLight.Chapter.Hub,"missing hub");
@@ -126,7 +147,12 @@ public static class DeskPoseReview {
             eyes.position.y=1.71f;eyes.rotation=Quaternion.Euler(0,-53,0);
             Still(60,paused);
             Act("Key",3,time);Still(60,hub);
-            Act("PlaceStage",eyes);Tick(3);
+            var camera=Camera.main.transform;
+            Act("Key",1,time);Tick(2);
+            camera.SetPositionAndRotation(eyes.position,Quaternion.Euler(89,-53,0));
+            Act("Key",5,time);Still(5,paused);
+            camera.SetPositionAndRotation(eyes.position,eyes.rotation);
+            Act("Key",5,time);Tick(3);
             Need(V.Distance(c.transform.position,world.MultiplyPoint3x4(V.zero))>.1f,"manual recenter ignored");
             Visible(0);Visible(1);Visible(63);
             Act("Key",1,time);Tick(2);Visible(3);Visible(5);Visible(6);

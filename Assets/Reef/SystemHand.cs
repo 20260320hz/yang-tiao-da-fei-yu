@@ -9,22 +9,48 @@ namespace Luma {
         // The Home icon is confirmed by closing thumb and index. Keep that
         // edge and release with the hand that presented the palm.
         struct PalmGate {
-            public bool reserved;
+            public bool reserved,located,pinched,pressing;
             float until;
             public V tip;
             public bool Read(bool palm,float gap,V point,float now){
                 if(palm){reserved=true;until=now+.38f;}
                 else if(reserved && now>=until && (gap<0 || gap>=.045f))reserved=false;
-                if(gap>=0)tip=point;
+                located=gap>=0 && float.IsFinite(point.sqrMagnitude);
+                pressing=false;
+                pinched=located && gap<(pinched?.045f:.026f);
+                if(located)tip=point;
                 return reserved;
             }
         }
         PalmGate leftPalm,rightPalm;
         bool PalmBusy=>leftPalm.reserved || rightPalm.reserved;
-        bool SystemPointer(V device){
-            if(!PalmBusy || device.sqrMagnitude<.00001f)return false;
-            float a=(device-leftPalm.tip).sqrMagnitude,b=(device-rightPalm.tip).sqrMagnitude;
-            return Mathf.Min(a,b)<.15f*.15f && (a<b?leftPalm.reserved:rightPalm.reserved);
+        int PointerHand(V device){
+            // Use the input device, never the distant ray hit. Discard stale
+            // joints and ambiguous matches when the hands cross.
+            if(device.sqrMagnitude>=.00001f && float.IsFinite(device.sqrMagnitude)){
+                float a=leftPalm.located?V.Distance(device,leftPalm.tip):float.PositiveInfinity;
+                float b=rightPalm.located?V.Distance(device,rightPalm.tip):float.PositiveInfinity;
+                if(a<.15f && a+.018f<b)return 1;
+                if(b<.15f && b+.018f<a)return 2;
+            }
+            // Native clicks with no joints are valid. Only need affirmative
+            // evidence from the other hand while Home is being presented.
+            if(PalmBusy){
+                if(!leftPalm.reserved && (leftPalm.pinched || leftPalm.pressing))return 1;
+                if(!rightPalm.reserved && (rightPalm.pinched || rightPalm.pressing))return 2;
+            }
+            return 0;
+        }
+        bool AcceptPointer(int id,bool begin,V device){
+            // A missing device position on release must not change hands.
+            // A rejected begin never acquires the capture, even if the palm
+            // has closed or the app has regained focus by the next sample.
+            if(tap.active ? !tap.Owns(id) : !begin)return false;
+            int owner=tap.active?tap.hand:0;
+            if(owner==0)owner=PointerHand(device);
+            if(owner==0 ? PalmBusy : owner==1 ? leftPalm.reserved : rightPalm.reserved)return false;
+            tap.hand=owner;
+            return true;
         }
         static bool ReserveForSystem(XRHand hand)=>ReserveForSystem(hand,default);
         static bool ReserveForSystem(XRHand hand,Pose viewer){

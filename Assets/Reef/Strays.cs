@@ -24,6 +24,7 @@ namespace Luma {
             if(hatching)Show(hatching,false);
         }
         void CancelTaste(){
+            firstReply=-1;
             if(tasting){petPos=homePose;yawPet=homeLook;runSpeed=homeSpeed;}
             if(pickedSnack>=0)prank.pendingSpeed=-1;
             offered=wandering=-1;hatchAge=-1;ClearSnacks();
@@ -91,13 +92,21 @@ namespace Luma {
             float fly=1-Pow(1-Clamp01(u/.835f),1.31f);
             float excitement=Sin(PI*fly);
             float pursue=SmoothStep(0,1,Clamp01(2*u));
+            bool first=FirstCatch;
             float side=Clamp(heldStart.x*2.1f,-1,1);
             V goal=new V(Clamp(heldStart.x*.65f,-.61f,.61f)/FieldSize,0,0);
             float hop=Sin(PI*Clamp01((u-.42f)/.55f));
-            petPos=V.Lerp(homePose,goal,pursue)+new V(0,.125f,-.118f)*hop;
+            // Start only after release. She takes two short steps to the food;
+            // normal nursery locomotion walks her back after the swallow.
+            if(first){
+                goal.x*=.55f;
+                goal.z=-1.07f/FieldSize;
+                pursue=E(u,0,.78f);
+            }
+            petPos=V.Lerp(homePose,goal,pursue)+(first?new V(0,.088f,-.028f):new V(0,.125f,-.118f))*hop;
             float yaw=180-25*side*excitement;
             yawPet=LerpAngle(homeLook,yaw,pursue);
-            runSpeed=Clamp01(1-pursue)*.47f;
+            runSpeed=first?.34f*Bell(u,0,.79f):Clamp01(1-pursue)*.47f;
             PoseCub(pupil,wanderTime,dt);
             float chew=Sin(PI*InverseLerp(.835f,1,u));
             float squash=.062f*excitement+.134f*chew;
@@ -119,16 +128,17 @@ namespace Luma {
                 glint.localRotation=Quaternion.Euler(0,0,u*560);
             }
             if(u<1)return;
-            int first=ingredient,second=pickedSnack;
+            int starter=ingredient,second=pickedSnack;
             if(pickedSnack>=0)RestoreTable();
             int toy=offered;offered=wandering=-1;curiosity=0;
             Show(finds,false);
-            if(first>=0 && second>=0 && challenge==0){
-                Digest(recipes[first]);Digest(toy);
-                dishLabel=DishLabel(first,second);dishTime=3.15f;
+            if(starter>=0 && second>=0 && challenge==0){
+                Digest(recipes[starter]);Digest(toy);
+                dishLabel=DishLabel(starter,second);dishTime=3.15f;
                 return;
             }
             Digest(toy);
+            if(first && challenge==1)firstReply=FryTemper.Kind(friend);
         }
         void Digest(int toy){
             var h=habitat;
@@ -155,6 +165,7 @@ namespace Luma {
         }
         float splashScale=1;
         void PopMolt(float size=1){
+            firstReply=-1;
             hatchAge=0;popSite=petPos*FieldSize+new V(0,.28f,FieldDistance);
             splashScale=size;wandering=-1;Show(finds,false);
         }
@@ -164,7 +175,7 @@ namespace Luma {
                 return;
             }
             hatchAge+=dt;
-            if(hatchAge>=1.38f){hatchAge=-1;Show(hatching,false);return;}
+            if(hatchAge>=1.38f){hatchAge=-1;firstReply=-1;Show(hatching,false);return;}
             Show(hatching,true);
             hatching.localPosition=popSite;
             float sense=(challenge%2==0?1:-1);
@@ -189,6 +200,48 @@ namespace Luma {
             cub.localScale=V.Scale(cub.localScale,new V(1/Sqrt(tall),tall,1/Sqrt(tall)));
             cub.localPosition+=V.up*(.144f*Sin(PI*Clamp01(hatchAge/.69f))*splashScale);
             cub.localRotation*=Quaternion.Euler(0,0,16*Sin(bounce*.7f)*w);
+            if(FirstReplyActive && cubSockets.display.young)ThankPlayer();
+        }
+
+        bool FirstCatch=>teachingMeal && challenge==0 && orchard && pickedSnack>=0 && ingredient<0 && IsFry(friend);
+        int firstReply=-1;
+        bool FirstReplyActive=>firstReply>=0 && hatchAge>=0 && hatchAge<.86f && Step==Chapter.Hub &&
+            !Frozen && !greeting && !showing && !roaming && !juggling && !tasting && !shopping;
+        bool FirstBiteSmile=>FirstReplyActive && (firstReply switch{
+            FryTemper.Hungry=>hatchAge>.48f && hatchAge<.70f,
+            FryTemper.Cuddly=>hatchAge>.21f && hatchAge<.62f,
+            FryTemper.Showoff=>hatchAge>.32f && hatchAge<.52f,
+            _=>hatchAge>.55f && hatchAge<.72f
+        });
+        void ThankPlayer(){
+            // Use the hatch clock, not wall time. The first rescue and the rest
+            // of the lesson retain their original schedule, even after a pause.
+            float t=hatchAge,side=(friend.seed&8)==0?1:-1;
+            float glance=Bell(t,.09f,.46f),reply=Bell(t,.39f,.84f);
+            float look=E(t,.05f,.28f)*(1-E(t,.61f,.86f));
+            float turn=DeltaAngle(yawPet,180)*look;
+            var fish=cubSockets.display;
+            switch(firstReply){
+                case FryTemper.Hungry:
+                    // A double gulp, then both hands ask for another bite.
+                    fish.ReactFry(3*side*reply,10*reply-8*glance,0);
+                    fish.ReachFood(0,0,reply,.5f*glance);
+                    break;
+                case FryTemper.Cuddly:
+                    fish.ReactFry(13*side*look,6*look,.96f*look);
+                    break;
+                case FryTemper.Showoff:
+                    turn+=side*(21*glance-8*reply);
+                    fish.ReactFry(-9*side*glance,8*glance-12*reply,.36f*glance);
+                    fish.ReachFood(side,0,glance,0);
+                    break;
+                default:
+                    // Turn away first, then steal a glance back.
+                    turn+=side*(36*glance-7*reply);
+                    fish.ReactFry(9*side*reply,8*reply-10*glance,0);
+                    break;
+            }
+            cub.localRotation*=Quaternion.Euler(0,turn,0);
         }
     }
 }

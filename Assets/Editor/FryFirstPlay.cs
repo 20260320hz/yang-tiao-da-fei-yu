@@ -19,6 +19,11 @@ public static class FryFirstPlay {
     static void Require(bool ok,string why){
         if(!ok)throw new InvalidOperationException("FirstPlay "+why);
     }
+    public static void BakeAndRun(){
+        ReefMaker.AddFirstSteps();
+        SystemHandReview.Run();
+        Run();
+    }
     public static void Run(){
         Require(Application.isBatchMode,"batch only");
         var args=Environment.GetCommandLineArgs();
@@ -119,7 +124,12 @@ public static class FryFirstPlay {
             camera.transform.SetPositionAndRotation(pose.position,pose.rotation);
             Act("PlaceStage",pose);Act("BeginArrival");
             Sound(player.GetComponent<AudioSource>().clip,.8f,true);
-            Watch(11.3f);Snap("Egg");
+            Watch(9.8f);
+            int Cross(bool down)=>(int)Act("SpatialTap",79,down,false,!down,down?-1:0,down?-1:0,
+                InteractionType.IndirectPinch,down?0d:.3d,false);
+            Require(Cross(true)==-1,"film press");
+            Watch(1.5f);Require(Cross(false)==-1,"held intro pinch opened egg");
+            Snap("Egg");
             Pinch(Find("Seed"),0);Sound(player.wake,1,false);
             Until(()=>(bool)Read("orchard"),4,"meal");
             if(i%2==1){
@@ -131,6 +141,8 @@ public static class FryFirstPlay {
                 Require(ReferenceEquals(fishBefore,Read("friend")),"return rerolled the fish");
             }
             Watch(3.2f);Snap("Food");
+            var pin=Find("Garden/Cub/Lineage/Fry/Head/ShellPin");
+            Require(pin && !pin.gameObject.activeInHierarchy,"newborn had a pin");
             var food=Find("Wilds/Pantry/Snack2");
             Pinch(food,1302);
             Until(()=>player.Trial==1,4,"first bite");
@@ -143,6 +155,15 @@ public static class FryFirstPlay {
             Pinch(fish,1024);
             Until(()=>On("ReefTrial/Portal"),19,"invitation");
             Watch(.5f);Snap("Invitation");
+            int Motif(Transform holder){
+                int id=-1;
+                foreach(Transform child in holder)if(child.gameObject.activeInHierarchy){
+                    Require(id<0,"two pin designs");id=child.GetSiblingIndex();
+                }
+                return id;
+            }
+            int pinId=Motif(pin);
+            Require(pinId>=0 && pin.localScale.x>.8f,"missing pin");
             Pinch(fish,1024);
             Watch(1.49f);
             Pinch(fish,1024);
@@ -154,10 +175,31 @@ public static class FryFirstPlay {
             Pinch(Find("ReefTrial/Portal"),1188);
             Require(player.Step==FirstLight.Chapter.Fight,"fight lost");
             Watch(1.1f);Snap("FaceOff");
+            Require(Motif(Find("Voyage/Forum/Runner0/Lineage/Fry/Head/ShellPin"))==pinId,"pin changed in battle");
             Until(()=>player.Step==FirstLight.Chapter.Result,55,"battle result");
             Watch(2.6f);Snap("Result");
             var pet=(Genome)Read("friend");
             Require(pet.Pack().Length<=2048,"snapshot");
+            Require(!On("TideDesk/Key55") && !On("TideDesk/Key42") && !On("TideDesk/Key39") && !On("TideDesk/Key40"),"old result keys");
+            var target=Find("QuestGifts/Pet");
+            var before=Convert.ToBase64String(pet.Pack());
+            bool won=(bool)type.GetProperty("Toast",F).GetValue(player);
+            Require(On("QuestGifts/Prize")==won,"winner and prize disagree");
+            Require((int)Act("Contact",target.position,0f)==1190,"greeting unreachable");
+            Pinch(target,1190);Watch(.98f);Snap("Answer");
+            Require(!On("QuestGifts") && Convert.ToBase64String(pet.Pack())==before,"reaction leaked or mutated genes");
+            Watch(2.25f);
+            if(won){
+                var prize=Find("QuestGifts/Prize");
+                Require((int)Act("Contact",prize.position,0f)==1191 && On("QuestGifts/Prize/Graft8L"),"wrong prize");
+                Pinch(prize,1191);Watch(1.6f);Snap("Book");
+                Require(!On("QuestGifts") && Convert.ToBase64String(pet.Pack())==before,"preview consumed reward");
+                Pinch(Find("TideDesk/Key46"),56);Watch(1.3f);Snap("Home");
+                Require(player.Step==FirstLight.Chapter.Hub && pet.primary==8 && Motif(pin)==pinId,"fusion or pin lost");
+            }else{
+                Pinch(Find("TideDesk/Key0"),10);Watch(.83f);
+                Require(player.Step==FirstLight.Chapter.Hub && !On("QuestGifts"),"did not return home");
+            }
             Require(camera.transform.position==pose.position && camera.transform.rotation==pose.rotation,"moved user");
             Debug.Log($"FirstPlay seat={i} eyes={eyeHeight:F2} checks={hits} frames={frame} seconds={t:F2} savedBytes={pet.Pack().Length}");
             File.WriteAllText(path+"length.txt",frame.ToString());

@@ -27,7 +27,7 @@ namespace Luma {
                     box.size=V.Max(box.size,new V(.157f,.057f,.036f));
             }
             notes=desk.Find("Notes");
-            BindGarden();BindRange();BindWarm();BindTrial();BindJournal(desk);BindBooth(desk);
+            BindGarden();BindRange();BindWarm();BindTrial();BindQuestGifts();BindJournal(desk);BindBooth(desk);
         }
         void SetMenu(Desk next,float t){
             if(next!=Desk.Play)ResetPoke();
@@ -48,6 +48,11 @@ namespace Luma {
         bool HasReplay=>Step==Chapter.Result && bestFrameCount>1;
         bool WideRow=>buttons==3 || HasReplay;
         void Layout(float t){
+            // Keep Pause and Skip responsive. Discard only a pending pinch
+            // crossing the reveal, even when it began on empty space.
+            bool film=Step==Chapter.Shell && t<TutorialAt;
+            if(filmInput!=film){filmInput=film;tap=default;}
+            LayoutGifts(t);
             ulong mask=0;
             void Button(int id,float x,float y,float z=.565f,float scale=1){
                 mask|=1UL<<id;
@@ -104,7 +109,7 @@ namespace Luma {
                 Button(7,-.117f,-.13f);Button(menu==Desk.Quit?8:menu==Desk.Restart?18:9,.117f,-.13f);
             }else{
                 float top=Step==Chapter.Fight?.114f:showing || shopping?.198f:.094f;
-                bool inFilm=Step==Chapter.Shell && t<TutorialAt;
+                bool inFilm=film;
                 if(inFilm){
                     // Keep the two cuts clear of floating controls and their hit targets.
                     if((t<3.44f || t>4.54f) && (t<7.25f || t>7.92f)){
@@ -174,9 +179,13 @@ namespace Luma {
                 }
                 if(Step==Chapter.Result){
                     message=VictoryNote(t);
-                    if(OwnPet && t-stolen>4.5f && t-greetedAt>3.06f)Button(55,.296f,-.085f,.56f,.95f);
-                    if(OwnPet)Button(CanFuse?42:47,-.296f,-.085f,.56f,.95f);
-                    if(t-stolen>4.5f && t-greetedAt>=3.06f)Button(Toast?39:40,-.278f,-.018f,.56f,.93f);
+                    if(GiftStage){
+                        if(OwnPet && !CanFuse)Button(47,-.296f,-.085f,.56f,.95f);
+                    }else{
+                        if(OwnPet && t-stolen>4.5f && t-greetedAt>3.06f)Button(55,.296f,-.085f,.56f,.95f);
+                        if(OwnPet)Button(CanFuse?42:47,-.296f,-.085f,.56f,.95f);
+                        if(t-stolen>4.5f && t-greetedAt>=3.06f)Button(Toast?39:40,-.278f,-.018f,.56f,.93f);
+                    }
                 }
                 if(HasReplay){
                     if(buttons==3)Button(13,.276f,-.015f,.575f,1.12f);
@@ -251,11 +260,11 @@ namespace Luma {
             if(k==0){Back(t);return;}
             switch(k){
                 case 1:SetMenu(Desk.Pause,t);return;
-                case 2:start=Time.time-TutorialAt;source.Stop();positioned=true;AlignStage();Seek(TutorialAt);break;
+                case 2:start=Time.time-TutorialAt;source.Stop();AlignStage();Seek(TutorialAt);break;
                 case 3:SetMenu(Desk.Play,t);break;
                 case 4:if(Step==Chapter.Fight){SetMenu(Desk.Abandon,t);break;}
                     SetMenu(Desk.Play,t);GoHome(t);break;
-                case 5:AlignStage();SetMenu(Desk.Play,t);break;
+                case 5:if(AlignStage())SetMenu(Desk.Play,t);break;
                 case 6:SetMenu(Desk.Quit,t);break;
                 case 7:SetMenu(menu==Desk.Quit?Desk.Pause:Desk.Play,t);break;
                 case 8:if(menu==Desk.Quit && !preview){if(Step==Chapter.Hub)SaveLab(Step);Application.Quit();}break;

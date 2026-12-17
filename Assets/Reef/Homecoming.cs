@@ -62,6 +62,7 @@ namespace Luma {
             if(Frozen || Step!=Chapter.Result || duel==null || !duel.Finished ||
                time-stolen<=4.5f || time-greetedAt<3.06f)return;
             greetedAt=time;
+            if(resultShelf)Show(resultShelf,false);
             int count=(int)(LifePlan.Fold(friend.seed+(uint)(duels+duel.events.Count))%3);
             afterMatchLine=duel.Draw?98:Toast?92+count:95+count;
             Signal(Toast?16:15,.76f);
@@ -70,7 +71,7 @@ namespace Luma {
         // a loss. A near touch or a distant eye-hand press lets them lean in.
         void Homecoming(float time){
             var model=cubSockets.display;
-            if(model.young && !preview && !Frozen && wasReady && time-entered>.35f && time-stolen>4.5f &&
+            if(model.young && !GiftStage && !preview && !Frozen && wasReady && time-entered>.35f && time-stolen>4.5f &&
                UnityEngine.InputSystem.EnhancedTouch.Touch.activeTouches.Count==0 &&
                time-greetedAt>3.06f && !tap.active && handSystem!=null && handSystem.running){
                 if(BrushBrow(handSystem.leftHand,ref leftSalute,time) ||
@@ -120,19 +121,22 @@ namespace Luma {
                 float lift=Toast?cheer:.63f*hug+.8f*bye;
                 float glance=Toast?4*cheer:-6*(1-closer)+6*hug;
                 model.ReactFry(Toast?-6*cheer:7*hug,glance,lift);
+                cubSockets.display.Expression(time,smile>.64f);
                 if(touching){
                     V face=transform.InverseTransformPoint(model.FryFace);
                     var target=new V(-.032f*lift,eyeY-.055f+.021f*nod,.637f-.021f*hug);
                     cub.position+=transform.TransformVector((target-face)*closer);
                 }
             }
+            FollowResultFace();
             Show(warm,touching);
             if(!touching)return;
             warm.localPosition=new V(0,eyeY,0)-garden.localPosition;
             // A bright paw-print answers the tap even on forms without paws.
             float clap=Bell(beat,.16f,1.69f);
             float stamp=E(beat,.16f,.78f);
-            palmPrint.localPosition=V.Lerp(new V(-.278f,-.018f,.56f),new V(-.16f,.035f,.62f),stamp);
+            var startPrint=GiftStage?new V(.048f,.001f,DeskDepth):new V(-.278f,-.018f,.56f);
+            palmPrint.localPosition=V.Lerp(startPrint,new V(GiftStage?.16f:-.16f,.035f,.62f),stamp);
             palmPrint.localRotation=Quaternion.Euler(0,-14,-28+stamp*34);
             Scale(palmPrint,Toast?clap*(1+.23f*Sin(stamp*PI)):0);
             for(int i=0;i<6;i++){
