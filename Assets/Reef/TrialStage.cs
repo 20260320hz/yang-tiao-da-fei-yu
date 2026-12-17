@@ -25,6 +25,10 @@ namespace Luma {
         bool IsSeconds(Transform hit)=>SecondsVisible && hit && hit.IsChildOf(seconds);
         void OfferSeconds(){
             if(!SecondsVisible || tap.active || HoldingFood || !BeginOrchard())return;
+            // Returning from the first tray does not discard the hatchling.
+            // Re-enter the lesson with the same genome, without NewEgg.
+            if(challenge==0){firstBite=-1;teachingMeal=true;}
+            mealAt=trialClock;
             firstThrowAt=wanderTime+.35f;
             lastKey=Time.unscaledTime;ResetHold();aimArmed=false;
             Layout(trialClock);
@@ -52,7 +56,7 @@ namespace Luma {
                 if(line>=0)Show(trialLines[line],true);
             }
             Show(portal,invite);
-            bool again=seconds && quiet && CanTaste && !QuietLesson(t) && challenge>0;
+            bool again=seconds && quiet && CanTaste && !QuietLesson(t);
             if(seconds)Show(seconds,again);
             Show(trialStage,line>=0 || again);
             if(again){

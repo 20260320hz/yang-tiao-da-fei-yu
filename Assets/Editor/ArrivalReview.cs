@@ -180,7 +180,13 @@ public static class ArrivalReview {
             if(i==0){
                 KeyPress(1);Need(!Active("FirstSteps"),"pause occlusion");KeyPress(3);
                 KeyPress(0);Need(!(bool)Get("shopping") && c.Trial==0,"cancel changed egg");
-                Act("FirstMeal",time);Tick(2);
+                var original=Get("friend");
+                Tick(14);
+                var retry=c.transform.Find("ReefTrial/Seconds");
+                Need((int)Act("WorldTarget",retry)==1189,"no food after cancelling tutorial");
+                Act("ReleaseWorld",1189);Tick(14);
+                Need((bool)Get("orchard") && (bool)Get("teachingMeal") && ReferenceEquals(original,Get("friend")),
+                    "first meal retry replaced the pet");
             }
             // Feed by real recogniser samples in rotated, translated stage space.
             var trace=type.GetField("leftOrchard",Flags);

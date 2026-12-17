@@ -25,8 +25,8 @@ namespace Luma {
             s.pendingSpeed=-1;s.wait=challenge==0?16:6;
         }
 
-        // A thrown snack influences growth only when the bite lands. A wave, unlike
-        // a toss, is an explicit signal from the hand gesture recogniser.
+        // A thrown snack influences growth only when the bite lands.
+        // Rescue comes from intentional contact with the companion.
         void RememberToss(float speed,float side){
             if(Step!=Chapter.Hub || Frozen || friend==null)return;
             MeetHousehold();
@@ -116,6 +116,10 @@ namespace Luma {
             s.wind=Max(0,s.wind-dt*.88f);
             if(!PrankStage){
                 if(s.live){s.live=false;s.wait=Min(9,s.wait);}
+                // A player may call her over before the first prank. Give
+                // them time to play again when she returns. Otherwise the
+                // portal flashes for a frame, then a rescue steals the tap.
+                if(greeting && s.wait<8f)s.wait=8f;
             }else if(!s.live){
                 s.wait-=dt;
                 if(s.wait<=0 && hatchAge<0 && !tap.active && leadStar<0 && jump<=0)StartPrank();
