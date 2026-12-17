@@ -31,6 +31,7 @@ public static class ArrivalReview {
         PokeReview.Run();
         DeskPoseReview.Run();
         FirstBiteReview.Run();
+        FrySneezeReview.Run();
         FryFaceReview.Check();
         BattleViewReview.Run();
         CombatPoseReview.Run();

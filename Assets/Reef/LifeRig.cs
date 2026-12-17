@@ -170,6 +170,17 @@ namespace Luma {
                 if(!root)return;
                 if(fitted!=u || young!=fish)Fit(u,fish);
                 if(!u.plan.expressed || young)return;
+                // Roll away on the actual sidestep. Only move the upper body;
+                // contact points and planted feet stay on their simulated bones.
+                guard=Max(guard,clash.brace);
+                float duck=SmoothStep(0,1,u.dodge/.123f)*(1-guard)*(1-Clamp01(u.stagger*8));
+                float bank=duck*Clamp((u.face.X*u.slip.Z-u.face.Z*u.slip.X)*2,-1,1);
+                float deflect=clash.parried*(1-guard)*(1-duck);
+                float brace=clash.compression;
+                if(duck+deflect+brace>0){
+                    centre.y-=.024f*brace+.018f*duck;
+                    rot*=Quaternion.Euler(7*duck-9*deflect-5*brace,6*bank,12*bank);
+                }
                 LifePlan k=u.plan;
                 var a=u.anatomy;
                 var body=bodies[(int)k.frame];
@@ -233,13 +244,14 @@ namespace Luma {
                     arm.localPosition=centre+rot*new V(.168f*s,.128f-.109f*rank,.021f-.051f*rank);
                     arm.localScale=V.one*reach*(k.frame==FrameKind.Chorus?1.23f:1);
                     // Fold in for a block. Swing the leading pair on a real acceleration.
-                    float tuck=23*guard,thrust=36*recoil;
-                    Quaternion swivel=Quaternion.Euler(12+thrust+wave*9,-s*tuck,-s*(45+rank*34+wave*11+7*charge));
+                    float fold=deflect/(1+.6f*rank);
+                    float tuck=23*guard+17*brace-26*fold,thrust=36*recoil-20*fold+11*bank*s;
+                    Quaternion swivel=Quaternion.Euler(12+thrust+wave*9,-s*tuck,-s*(45+rank*34+wave*11+7*charge-18*guard+21*fold));
                     arm.localRotation=rot*swivel;
                     var fore=arm.GetChild(1);
                     fore.localPosition=new V(.028f*s,.233f,0);
-                    fore.localRotation=Quaternion.Inverse(swivel)*Quaternion.Euler(18-21*guard+wave*10+rank*7,
-                        s*(11+wave*14-39*guard),-s*(12+rank*9));
+                    fore.localRotation=Quaternion.Inverse(swivel)*Quaternion.Euler(18-21*guard+wave*10+rank*7-26*fold,
+                        s*(11+wave*14-39*guard-15*brace+22*fold),-s*(12+rank*9)+18*bank);
                 }
                 for(int j=0;j<a.wings;j++){
                     var target=fins[j];var source=bones.wings[j];

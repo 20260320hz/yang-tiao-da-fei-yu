@@ -43,7 +43,7 @@ public static class SystemHandReview {
            Read(left,false,.06f,.8f) || !Read(left,true,.06f,1) || Read(left,false,-1,2))
             throw new Exception("Home pinch escaped or other hand was locked");
         CheckRouting();
-        Debug.Log("SystemHandReview PASS poses="+checkedCount+" + missing joints, two hands, Home, cancel, resume, physical Back");
+        Debug.Log("SystemHandReview PASS poses="+checkedCount+" + missing joints, two hands, opposite-palm isolation, Home, cancel, resume, physical Back");
     }
     static void CheckRouting(){
         // Exercise the production capture and release methods without booting
@@ -65,6 +65,7 @@ public static class SystemHandReview {
                 field.SetValue(game,hand);
             }
             bool Allow(int id,bool down,V device=default)=>(bool)Act("AcceptPointer",id,down,device);
+            bool Exempt(int hand,V device,bool down=false)=>(bool)Act("OtherSystemPointer",hand,device,down);
             int Sample(int id,bool down,int target,bool cancel=false)=>
                 (int)Act("SpatialTap",id,down,cancel,!down,target,-1,InteractionType.IndirectPinch,down?0d:.1d,false);
             Check(!Allow(9,false),"orphan release");
@@ -78,12 +79,28 @@ public static class SystemHandReview {
             foreach(bool mirror in new[]{false,true}){
                 PoseHand(mirror,true,.08f,a,1);
                 PoseHand(!mirror,false,.08f,b,1);
+                int home=mirror?2:1,free=mirror?1:2;
+                Check(Exempt(free,a,true) && Exempt(free,a) && !Exempt(home,a) && !Exempt(0,a),
+                    "Home blocked the opposite index or freed its own fingers");
+                Check(!Exempt(free,b) && !Exempt(free,V.zero) && !Exempt(free,V.up*1.22f),
+                    "native game, missing or distant sample duplicated joint input");
+                PoseHand(!mirror,false,.07f,a+V.right*.012f,1);
+                Check(!Exempt(free,a),"crossed hands incorrectly separated");
+                PoseHand(!mirror,false,.08f,b,1);
+                var staleField=type.GetField(mirror?"rightPalm":"leftPalm",f);
+                var stale=staleField.GetValue(game);
+                stale.GetType().GetField("sampleFrame").SetValue(stale,Time.frameCount-1);
+                staleField.SetValue(game,stale);
+                Check(!Exempt(free,a,true) && Exempt(free,a),"stale begin or established Home stream");
+                PoseHand(mirror,true,.08f,a,1);
                 Check(!Allow(13,true,a) && !Allow(13,true) && !Allow(13,true,V.up*1.22f),
                     "unknown or system pointer reached a game target");
                 Check(Allow(14,true,b) && Sample(14,true,10)==-1 && !Allow(13,true,a),
                     "second hand stole the active contact");
+                Check(!Exempt(free,a),"ongoing game press was counted twice");
                 Check(Allow(14,false) && Sample(14,false,-1)==10,"free hand release lost position");
                 PoseHand(!mirror,false,.018f,b,1.1f);
+                Check(!Exempt(free,V.zero),"positionless press allowed both input paths");
                 Check(!Allow(15,true,a) && Allow(16,true) && Sample(16,true,11)==-1,
                     "free hand pinch rejected or Home took priority over the wrong hand");
                 PoseHand(!mirror,false,.07f,b,1.2f);
@@ -91,7 +108,7 @@ public static class SystemHandReview {
                 PoseHand(!mirror,false,.07f,b,1.21f,true);
                 Check(Allow(17,true),"explicit direct press lost");
                 PoseHand(!mirror,false,-1,default,1.22f);
-                Check(!Allow(17,true,b),"lost joint remained eligible");
+                Check(!Allow(17,true,b) && !Exempt(free,a),"lost joint remained eligible");
                 PoseHand(mirror,false,.08f,a,2);
                 Check(!Allow(13,false) && Allow(18,true) && Sample(18,true,1024)==-1,
                     "rejected Home up revived after palm cleared");

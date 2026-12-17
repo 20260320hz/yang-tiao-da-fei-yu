@@ -68,6 +68,7 @@ namespace Luma {
             ResetPoke();
             backTo=petPos;oldYaw=yawPet;oldPace=runSpeed;
             greeting=true;depart=false;visits++;
+            PlanSneeze();
             approach=caresses=0;happy=answer=again=lean=oldLean=petEcho=0;
             strokePending=handIn=handPaused=false;handLostAt=NoTouch;
             linger=6.2f;strokeAt=NoTouch;rest=0;
@@ -97,7 +98,7 @@ namespace Luma {
             if(!Frozen && pokePhase==2){ProbeCheek(tracked,tip);return;}
             // One physical tap can reach us from both spatial input and joints.
             // The spatial release owns the tap. Re-arm a still finger silently.
-            if(Frozen || tap.active || (!preview && UnityEngine.InputSystem.EnhancedTouch.Touch.activeTouches.Count>0)){
+            if(Frozen || tap.active || (!preview && NativeBlocksJoint(tracked?pokeOwner:0))){
                 pokeSample=false;handPaused=true;handIn=false;return;
             }
             if(ProbeCheek(tracked,tip))return;
@@ -176,6 +177,7 @@ namespace Luma {
                 V size=eye.localScale;size.y*=Lerp(1,.15f,SmoothStep(0,1,2*snuggle));eye.localScale=size;
             }
             cubSockets.display.Face(pupil);
+            bool shut=false,grin=false;
             if(cubSockets.display.young){
                 // Keep the brows reachable when a new meal changes the body size.
                 // Positive screen X means lean right, i.e. negative local roll.
@@ -186,6 +188,7 @@ namespace Luma {
                     u*(1.6f*Sin(wanderTime*2)-4*oldLean*motion));
                 cubSockets.display.ReactFry(-10*oldLean*motion*u,(6*nod+4*reply)*u,
                     u*Clamp01(.38f*snuggle+.62f*reply));
+                Sneeze(dt,out shut,out grin);
                 V face=transform.InverseTransformPoint(cubSockets.display.FryFace);
                 var wish=GreetingFace+GreetingRatio*new V(.044f*oldLean*motion,.016f*nod,-.025f*affection);
                 cub.position+=transform.TransformVector((wish-face)*E(u,.61f,1));
@@ -197,7 +200,7 @@ namespace Luma {
                 bool soften=pokePhase==HeartGift && elapsed>.37f && elapsed<1.06f ||
                     pokePhase==2 && elapsed>1.04f && elapsed<1.63f;
                 cubSockets.display.Expression(wanderTime,soften,startle,true);
-            }else cubSockets.display.Expression(wanderTime,snuggle>.84f);
+            }else cubSockets.display.Expression(wanderTime,snuggle>.84f || grin,shut);
             FollowCub();
             if(pokePhase==HeartGift)return;
             for(int j=0;j<chirps.Length;j++){

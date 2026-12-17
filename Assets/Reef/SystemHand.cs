@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.XR.Hands;
+using SpatialInputSupport=ByteDance.PICO.SpatialAdapter.SpatialInputSupport;
+using Touch=UnityEngine.InputSystem.EnhancedTouch.Touch;
 using V=UnityEngine.Vector3;
 
 namespace Luma {
@@ -10,9 +12,11 @@ namespace Luma {
         // edge and release with the hand that presented the palm.
         struct PalmGate {
             public bool reserved,located,pinched,pressing;
+            public int sampleFrame;
             float until;
             public V tip;
             public bool Read(bool palm,float gap,V point,float now){
+                sampleFrame=Time.frameCount;
                 if(palm){reserved=true;until=now+.38f;}
                 else if(reserved && now>=until && (gap<0 || gap>=.045f))reserved=false;
                 located=gap>=0 && float.IsFinite(point.sqrMagnitude);
@@ -51,6 +55,28 @@ namespace Luma {
             if(owner==0 ? PalmBusy : owner==1 ? leftPalm.reserved : rightPalm.reserved)return false;
             tap.hand=owner;
             return true;
+        }
+        // Joint input runs before Spatial(). Exempt only a native sample
+        // positively located on the opposite, system-reserved palm. A native
+        // game press, missing position or uncertain owner keeps priority.
+        bool OtherSystemPointer(int hand,V device,bool begin){
+            if(tap.active || !leftPalm.located || !rightPalm.located ||
+               leftPalm.reserved==rightPalm.reserved)return false;
+            // During the left hand's orchard pass the right joints may still
+            // be from the preceding frame. Don't guess on a brand new press.
+            if(begin && leftPalm.sampleFrame!=rightPalm.sampleFrame)return false;
+            int systemHand=leftPalm.reserved?1:2;
+            return hand==3-systemHand && PointerHand(device)==systemHand;
+        }
+        bool NativeBlocksJoint(int hand){
+            var touches=Touch.activeTouches;
+            if(touches.Count==0)return false;
+            if(!PalmBusy || hand==0)return true;
+            foreach(var touch in touches){
+                var state=SpatialInputSupport.GetInputState(touch);
+                if(!OtherSystemPointer(hand,state.devicePosition,touch.phase==UnityEngine.InputSystem.TouchPhase.Began))return true;
+            }
+            return false;
         }
         static bool ReserveForSystem(XRHand hand)=>ReserveForSystem(hand,default);
         static bool ReserveForSystem(XRHand hand,Pose viewer){

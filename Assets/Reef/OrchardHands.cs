@@ -75,7 +75,7 @@ namespace Luma {
             if(!shopping || !tracked || !(gap>=0) || !float.IsFinite(world.sqrMagnitude) ||
                 Frozen || Step!=Chapter.Hub || juggling || greeting || showing || tasting || roaming ||
                 (orchard && wanderTime<firstThrowAt) ||
-                (!owner && (HoldingFood || tap.active || UnityEngine.InputSystem.EnhancedTouch.Touch.activeTouches.Count>0))){
+                (!owner && (HoldingFood || tap.active || NativeBlocksJoint(side==LeftGrip?1:side==RightGrip?2:0)))){
                 trace=default;
                 if(owner)DropFood();
                 return;

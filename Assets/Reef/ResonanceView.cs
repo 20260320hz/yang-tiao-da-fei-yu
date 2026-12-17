@@ -204,6 +204,8 @@ namespace Luma
             }
         }
         void FightView(int i,TideDuel.Swimmer u,Vector3 pos,float t){
+            float elapsed=t-entered;
+            sockets[i].display.ReadClash(elapsed,signs[1-i],signs[i]);
             float sign=i==0?-1:1;
             int selectedId=u.wind>0?u.choice:u.last;
             int response=u.advantage>0?48+u.impactSkill%6:u.resisted>0?58:u.guard>0?54:u.dodge>0?55:u.wind>0?56:-1;
@@ -235,13 +237,21 @@ namespace Luma
             if(fan){
                 surge.localPosition=Place(u.origin);
                 // Sweep the crest through the actual approach vector, switching sides with the footwork.
-                float phase=Clamp01(1-u.beam/StrokeRecipe.For(u.last).life);
+                float duration=StrokeRecipe.For(u.last).life;
+                float phase=Clamp01(1-u.beam/duration);
+                // A deflected arc dies at the guard instead of sweeping through
+                // both silhouettes. End it before the fist finishes snapping back.
+                var stroke=signs[i];
+                float age=elapsed-stroke.at;
+                bool stopped=stroke.last.blocked && stroke.last.skill==u.last && age>=0 && age<duration;
+                float fade=stopped?1-E(age,.032f,.131f):1-E(phase,.71f,1);
+                if(stopped)phase=Min(phase,.46f);
                 float swing=TideArts.Move(u.last)==TideArts.Motion.SlipLeft?-1:
                     TideArts.Move(u.last)==TideArts.Motion.SlipRight?1:sign;
                 surge.localRotation=Quaternion.LookRotation(ToScene(u.heading))*
                     Quaternion.Euler(0,-90+swing*Lerp(-54,49,phase),swing*Lerp(-28,34,phase));
-                float radius=(u.heavy?1.51f:1.29f)*(.38f+.62f*Sin(phase*2.12f));
-                surge.localScale=new V(radius,radius*.85f,1+phase);
+                float radius=(u.heavy?1.25f:1.06f)*(.38f+.62f*Sin(phase*2.12f))*fade;
+                surge.localScale=new V(radius,radius*.52f,(1+phase)*fade);
             }else if(rush){
                 var axis=ToScene(u.heading);
                 surge.localPosition=pos+axis*.11f;

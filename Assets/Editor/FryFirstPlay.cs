@@ -168,7 +168,7 @@ public static class FryFirstPlay {
             Watch(1.49f);
             Pinch(fish,1024);
             Until(()=>On("Garden/Cub/Lineage/Fry/Head/SmileLids"),3,"smile");Watch(.18f);Snap("Gift");
-            Watch(2.36f);Snap("Visit");
+            Watch(2.78f);Snap("Sneeze");Watch(.85f);Snap("Visit");
             Pinch(Find("TideDesk/Key0"),10);
             Until(()=>On("ReefTrial/Portal"),8,"second invitation");
             Watch(.71f);
