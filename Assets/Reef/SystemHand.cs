@@ -68,11 +68,18 @@ namespace Luma {
             int systemHand=leftPalm.reserved?1:2;
             return hand==3-systemHand && PointerHand(device)==systemHand;
         }
+        // SpatialAdapter 6.3.0 (Android and Standalone) allocates two
+        // inputStates and indexes [touchId - 1] without checking bounds.
+        // EnhancedTouch can also contain unrelated touchscreen contacts.
+        static bool SpatialId(int id)=>id==1 || id==2;
+        static bool HasSpatialTouch(){
+            foreach(var touch in Touch.activeTouches)if(SpatialId(touch.touchId))return true;
+            return false;
+        }
         bool NativeBlocksJoint(int hand){
-            var touches=Touch.activeTouches;
-            if(touches.Count==0)return false;
-            if(!PalmBusy || hand==0)return true;
-            foreach(var touch in touches){
+            foreach(var touch in Touch.activeTouches){
+                if(!SpatialId(touch.touchId))continue;
+                if(!PalmBusy || hand==0)return true;
                 var state=SpatialInputSupport.GetInputState(touch);
                 if(!OtherSystemPointer(hand,state.devicePosition,touch.phase==UnityEngine.InputSystem.TouchPhase.Began))return true;
             }

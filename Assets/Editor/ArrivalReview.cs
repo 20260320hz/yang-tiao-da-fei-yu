@@ -153,9 +153,17 @@ public static class ArrivalReview {
             Need(V.Distance(locked,pause.position)<.0001f,"pause chased head");
             Act("FrameStage",p,11.2f,.03f);
             Frame(13.71f);Snap("Teach");
-            Need(Active("FirstSteps/Glove"),"missing gesture");
+            Need(Active("FirstSteps/Glove") && Active("FirstSteps/Halo"),"missing gesture");
+            // The glove pivot is its fingertip. Replay the demonstrated contact
+            // in world space, with no extra hand radius or fallback head aim.
+            var finger=c.transform.Find("FirstSteps/Glove").position;
+            var halo=c.transform.Find("FirstSteps/Halo").position;
+            var offset=c.transform.InverseTransformVector(halo-egg.position)/egg.localScale.x;
+            Need(V.Distance(finger,halo)<.002f && offset.z<-.18f && offset.magnitude<.25f,"gesture misses visible shell");
+            int shown=(int)Act("Contact",finger,0f);
+            Need(shown==0 && (int)Act("Contact",halo,0f)==0,"demonstrated tap cannot open egg");
             float press=time;
-            c.Choose(0,press);Frame(press+.09f);
+            c.Choose(shown,press);Frame(press+.09f);
             Need(!fluke.gameObject.activeInHierarchy,"tail did not duck");Snap("TailDuck");
             TailAt(press+.24f);Snap("TailHello");
             Frame(press+.50f);

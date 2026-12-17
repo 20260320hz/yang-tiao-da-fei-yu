@@ -25,6 +25,13 @@ namespace Luma
         struct Finger {
             bool closed,inside,tracked;
             public void Lost(){tracked=false;}
+            public bool CanSample(float gap){
+                if(gap>=0 && float.IsFinite(gap))return true;
+                // Missing thumb data is not an open hand. Reacquire both
+                // pinch and contact as baselines before accepting a new edge.
+                Lost();
+                return false;
+            }
             public int Sample(float separation,int near,int aim,bool releaseZone){
                 bool pinch=separation>=0 && separation<(closed?.045f:.026f);
                 int action=-1;
@@ -50,7 +57,7 @@ namespace Luma
             var p=TrackingPose();
             return GroundPose(p,out _)?p:lastPose;
         }
-        // An old pose is fine for aiming through one bad sample, never for anchoring.
+        // Renderers can reuse the last pose. Clicks and dwell need a fresh one.
         Pose TrackingPose(){
 #if UNITY_ANDROID && !UNITY_EDITOR
             if(poseFrame!=Time.frameCount){
@@ -233,8 +240,9 @@ namespace Luma
             }
             float gap=hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out var thumb)
                 ? V.Distance(thumb.position,tip.position):-1;
-            if(gate.Read(ReserveForSystem(hand,lastPose),gap,tip.position,Time.unscaledTime)){
-                trace=default;finger.Lost();
+            bool reserved=gate.Read(ReserveForSystem(hand,lastPose),gap,tip.position,Time.unscaledTime);
+            if(!finger.CanSample(reserved?-1:gap)){
+                trace=default;
                 if(FingerHolding && gripId==side)DropFood();
                 return -1;
             }
@@ -276,7 +284,7 @@ namespace Luma
                 Lift(owner!=0,owner==1?lp:rp);
             }
             if(greeting){ChangePokeOwner(owner);PetByHand(owner!=0,owner==1?lp:rp);}
-            if(owner!=0 && l<0 && r<0 && Touch.activeTouches.Count==0){
+            if(owner!=0 && l<0 && r<0 && !HasSpatialTouch()){
                 V p=owner==1?lp:rp;
                 if(menu==Desk.Replay)Scrub(p);
                 else GuideLight(p.x*1.15f,(p.y-eyeY+.38f)*.98f);
@@ -330,12 +338,14 @@ namespace Luma
             return HandledWorld;
         }
         PendingTap tap;
+        static bool NativePinch(InteractionType kind)=>
+            kind==InteractionType.IndirectPinch || kind==InteractionType.Pinch;
         // Commit only the OS-confirmed release. The release sample can have
         // neither the original interaction kind nor the original target.
         int SpatialTap(int id,bool begin,bool cancel,bool end,int target,int point,
                        InteractionType kind,double duration,bool uncertainPalm){
             if(begin && !tap.active){
-                tap.pinch=kind==InteractionType.IndirectPinch || kind==InteractionType.Pinch;
+                tap.pinch=NativePinch(kind);
                 tap.skipPet=uncertainPalm || PhysicalReply;
             }else if(tap.Owns(id))tap.skipPet|=uncertainPalm || PhysicalReply;
             int chosen=tap.Sample(id,begin,cancel,end,target,point);
@@ -361,7 +371,7 @@ namespace Luma
                 if(HoldingFood && !FingerHolding)DropFood();
                 return KeyBase;
             }
-            if(Touch.activeTouches.Count==0){
+            if(!HasSpatialTouch()){
                 if(HoldingFood && !FingerHolding)DropFood();
                 tap=default;sliderId=-1;return -1;
             }
@@ -374,6 +384,7 @@ namespace Luma
                 }
             }
             foreach(var touch in Touch.activeTouches){
+                if(!SpatialId(touch.touchId))continue;
                 var s=SpatialInputSupport.GetInputState(touch);
                 bool begin=touch.phase==Phase.Began;
                 if(!AcceptPointer(touch.touchId,begin,s.devicePosition)){
@@ -403,7 +414,7 @@ namespace Luma
                 }
                 // A ray-only pinch may acquire the shell on down. Just like
                 // an explicit egg hit, it commits only on the matching up.
-                if(Step==Chapter.Shell && !Frozen && begin && aim==0 && !s.targetObject &&
+                if(Step==Chapter.Shell && !Frozen && begin && aim==0 && NativePinch(s.type) && !s.targetObject &&
                    target<0 && point<0)target=0;
                 if(Step==Chapter.Sculpt){
                     int hit=point>=0?point:target;
@@ -474,21 +485,27 @@ namespace Luma
 #endif
             return -1;
         }
+        bool BlockGaze(bool fresh){
+            if(fresh && !PalmBusy)return false;
+            ResetHold();aimArmed=false;
+            return true;
+        }
         void ReadControls(float t){
             if(Suspended)return;
-            var head=Head();
-            int aim=t<TutorialAt?-1:Aim(head,false);
+            var head=TrackingPose();
+            bool fresh=GroundPose(head,out _);
+            int aim=!fresh || t<TutorialAt?-1:Aim(head,false);
             if(!wasReady || Step!=inputPage){
                 ResetHold();aimArmed=aim<0;inputPage=Step;wasReady=true;
                 leftTip.Lost();rightTip.Lost();tap=default;pair=default;
                 ResetOrchardInput();
             }
-            int pointer=Aim(head,true);
+            int pointer=fresh?Aim(head,true):-1;
             if(Frozen && HoldingFood)ResetOrchardInput();
             touchBack=false;
             int direct=Hands(pointer);
-            if(PalmBusy){ResetHold();aimArmed=false;}
-            if(!PalmBusy && Step==Chapter.Hub && !Frozen && Time.unscaledTime-lastHand>.55f && pointer<0 && Touch.activeTouches.Count==0){
+            bool blockGaze=BlockGaze(fresh);
+            if(!blockGaze && Step==Chapter.Hub && !Frozen && Time.unscaledTime-lastHand>.55f && pointer<0 && !HasSpatialTouch()){
                 var gaze=transform.InverseTransformDirection(head.rotation*V.forward);
                 if(gaze.z>.65f)GuideLight(gaze.x/gaze.z*1.34f,.34f+gaze.y/gaze.z*1.35f,false);
             }
@@ -496,7 +513,7 @@ namespace Luma
             int native=Spatial(pointer);
             int press=Desktop();
             if(tap.active || native==HandledWorld){ResetHold();return;}
-            int dwell=PalmBusy || Frozen || (Step==Chapter.Result && IsQuestFight) || Step==Chapter.Sculpt || Step==Chapter.Tune || Step==Chapter.Confirm ?-1:Hold(aim,Time.unscaledDeltaTime);
+            int dwell=blockGaze || Frozen || (Step==Chapter.Result && IsQuestFight) || Step==Chapter.Sculpt || Step==Chapter.Tune || Step==Chapter.Confirm ?-1:Hold(aim,Time.unscaledDeltaTime);
             int choice=native>=0?native:direct>=0?direct:press>=0?press:dwell;
             if(choice<0 || Debounced(choice,physicalBack,Time.unscaledTime))return;
             if(choice==ResultPet || choice==ResultPrize){ResultAction(choice,t);return;}

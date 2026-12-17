@@ -142,7 +142,12 @@ namespace Luma {
                 handEcho=Lerp(handEcho,response,1-Exp(-Time.unscaledDeltaTime*12));
                 seed.localRotation*=Quaternion.Euler(handEcho*10,0,-near.x*handEcho*102);
                 seed.localScale*=1+.048f*handEcho*Sin(14*t);
-                if(since>2.4f && response<.15f)GloveAt(seed.localPosition+new V(.082f,.031f,-.102f),since-2.4f,.82f);
+                if(since>2.4f && response<.15f){
+                    // Follow the breathing shell without rotating the target away.
+                    // Keep the halo just above its front surface (radius ~.20).
+                    var spot=seed.localPosition+new V(.078f,.045f,-.208f)*seed.localScale.x;
+                    GloveAt(spot,since-2.4f,.82f);
+                }
                 if(since>7.8f)Tip(0,.117f);
                 return;
             }

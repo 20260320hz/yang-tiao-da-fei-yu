@@ -42,8 +42,31 @@ public static class SystemHandReview {
            !Read(left,false,.011f,.7f) || Read(rightGate,false,.01f,.71f) ||
            Read(left,false,.06f,.8f) || !Read(left,true,.06f,1) || Read(left,false,-1,2))
             throw new Exception("Home pinch escaped or other hand was locked");
+        CheckInputEdges();
         CheckRouting();
-        Debug.Log("SystemHandReview PASS poses="+checkedCount+" + missing joints, two hands, opposite-palm isolation, Home, cancel, resume, physical Back");
+        Debug.Log("SystemHandReview PASS poses="+checkedCount+" + thumb dropout, spatial IDs, native pinch, stale gaze, two hands, opposite-palm isolation, Home, cancel, resume, physical Back");
+    }
+    static void CheckInputEdges(){
+        const BindingFlags flags=BindingFlags.Static|BindingFlags.NonPublic;
+        var t=typeof(FirstLight);
+        bool Id(int id)=>(bool)t.GetMethod("SpatialId",flags).Invoke(null,new object[]{id});
+        if(!Id(1) || !Id(2) || Id(0) || Id(-1) || Id(3) || Id(int.MaxValue) || Id(int.MinValue))
+            throw new Exception("SpatialAdapter contact outside the two SDK slots");
+        bool Pinch(InteractionType kind)=>(bool)t.GetMethod("NativePinch",flags).Invoke(null,new object[]{kind});
+        if(!Pinch(InteractionType.Pinch) || !Pinch(InteractionType.IndirectPinch) || Pinch(InteractionType.Touch))
+            throw new Exception("Ray-only egg fallback admitted a plain touch or dropped a pinch");
+        var finger=t.GetNestedType("Finger",BindingFlags.NonPublic);
+        var state=Activator.CreateInstance(finger);
+        int Sample(float gap,int near=-1){
+            if(!(bool)finger.GetMethod("CanSample").Invoke(state,new object[]{gap}))return -1;
+            return (int)finger.GetMethod("Sample").Invoke(state,new object[]{gap,near,16,near<0});
+        }
+        foreach(float gap in new[]{-1f,float.NaN,float.PositiveInfinity}){
+            if(Sample(.07f)!=-1 || Sample(.015f)!=16 || Sample(gap,10)!=-1 ||
+               Sample(.015f)!=-1 || Sample(.018f)!=-1 || Sample(.07f)!=-1 ||
+               Sample(gap,10)!=-1 || Sample(.07f,10)!=-1 || Sample(.07f)!=-1 || Sample(.07f,10)!=10)
+                throw new Exception("Thumb loss repeated a pinch, pressed Back, or blocked a new contact");
+        }
     }
     static void CheckRouting(){
         // Exercise the production capture and release methods without booting
@@ -56,6 +79,11 @@ public static class SystemHandReview {
             var game=empty.AddComponent<FirstLight>();game.preview=true;
             object Act(string name,params object[] args)=>type.GetMethod(name,f).Invoke(game,args);
             void Check(bool ok,string what){if(!ok)throw new Exception("SystemHandReview "+what);}
+            type.GetField("held",f).SetValue(game,1.5f);
+            type.GetField("aimArmed",f).SetValue(game,true);
+            Check((bool)Act("BlockGaze",false) && (float)type.GetField("held",f).GetValue(game)==0 &&
+                  !(bool)Act("BlockGaze",true) && (int)Act("Hold",0,.08f)==-1 &&
+                  !(bool)type.GetField("aimArmed",f).GetValue(game),"stale pose committed or rearmed dwell");
             var a=new V(-.19f,1.21f,.32f);var b=new V(.19f,1.21f,.32f);
             void PoseHand(bool right,bool palm,float gap,V tip,float time,bool pressing=false){
                 var field=type.GetField(right?"rightPalm":"leftPalm",f);
