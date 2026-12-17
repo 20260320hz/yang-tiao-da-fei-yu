@@ -191,6 +191,13 @@ namespace Luma {
                 cub.position+=transform.TransformVector((wish-face)*E(u,.61f,1));
             }
             PokeFrame(dt);
+            if(pokePhase!=0){
+                float elapsed=wanderTime-pokeAt;
+                bool startle=(pokePhase==1 || pokePhase==AirJab) && elapsed<.12f;
+                bool soften=pokePhase==HeartGift && elapsed>.37f && elapsed<1.06f ||
+                    pokePhase==2 && elapsed>1.04f && elapsed<1.63f;
+                cubSockets.display.Expression(wanderTime,soften,startle,true);
+            }else cubSockets.display.Expression(wanderTime,snuggle>.84f);
             FollowCub();
             if(pokePhase==HeartGift)return;
             for(int j=0;j<chirps.Length;j++){

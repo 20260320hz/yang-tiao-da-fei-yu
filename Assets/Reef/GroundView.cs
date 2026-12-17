@@ -175,6 +175,7 @@ namespace Luma
                 slots.display.PoseFry(u,t,load,guard,push,nursery,Clamp01(nursery?runSpeed*3:u.vel.Length()*.44f),
                     nursery && Step==Chapter.Hub && hatchAge>=0 && !greeting && !showing && !Frozen ?
                         SmoothStep(0,1,Clamp01(hatchAge/.61f)):1);
+                if(nursery && !greeting)slots.display.Expression(t);
                 if(nursery)slots.display.Temper(g,t,Clamp01(runSpeed*3),Max(Clamp01(joy),slots.display.delight),tasting,HoldingFood,greeting);
                 shade.localScale=new V(.32f,1,.24f);
             }

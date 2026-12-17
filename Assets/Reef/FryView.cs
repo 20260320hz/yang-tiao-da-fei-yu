@@ -9,10 +9,17 @@ namespace Luma {
         internal static bool IsFry(Genome g)=>g!=null && g.origin!=0 && !g.Ash && g.anomaly==0;
         sealed partial class FryView {
             public readonly Transform rig;
+            readonly Transform blinkLids,smileLids;
+            public void Expression(bool blink,bool smile){
+                if(!blinkLids || !smileLids)return;
+                Show(blinkLids,blink && !smile);
+                Show(smileLids,smile);
+            }
             readonly Transform head,eyes,tail,finL,finR,hairL,hairR,armL,armR,legL,legR;
             public FryView(Transform root){
                 rig=root;
                 head=root.Find("Head");eyes=head.Find("Eyes");
+                blinkLids=head.Find("BlinkLids");smileLids=head.Find("SmileLids");
                 tail=root.Find("Tail");
                 finL=head.Find("FinL");finR=head.Find("FinR");
                 hairL=head.Find("HairL");hairR=head.Find("HairR");
@@ -53,7 +60,6 @@ namespace Luma {
             }
             public void Animate(float t,float pace,float smile,float attack,float recoil,int meal){
                 armL.localScale=armR.localScale=V.one;
-                PokeBrow(0);
                 var bounce=Sin(3.7f*t);
                 float swim=Sin(4.6f*t),step=Sin(12*t)*pace;
                 float blink=SmoothStep(0,1,Clamp01(Abs(Repeat(t+.43f,3.28f)-.1f)*13));
@@ -113,6 +119,15 @@ namespace Luma {
         sealed partial class LifeRig {
             FryView fry;
             public bool young;
+            // Apply once at the end of a pose. Toggling a face mesh off and on
+            // within the frame sends redundant changes to the Spatial renderer.
+            public void Expression(float time,bool smile=false,bool flinch=false,bool replying=false){
+                if(!young)return;
+                if(!replying)fry.PokeBrow(0);
+                float beat=Repeat(time+.67f,9.73f);
+                bool blink=beat<.091f || Abs(beat-3.58f)<.053f || Abs(beat-6.01f)<.048f;
+                fry.Expression(flinch || !replying && blink,smile);
+            }
             public void Temper(Genome g,float t,float pace,float joy,bool eating,bool held,bool greeting){
                 fry.Respond(g,t,pace,joy,eating,held,greeting);
             }

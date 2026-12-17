@@ -189,12 +189,15 @@ public static class PokeReview {
         Tick(24);Snap("AirJab",false);
         Check(Phase()==4 && !heart.gameObject.activeInHierarchy,"gift interrupted jab");
         Tick(65);Snap("HeartHug",false);
+        var smile=fry.Find("Head/SmileLids");
+        Check(smile && smile.gameObject.activeInHierarchy && !fry.Find("Head/BlinkLids").gameObject.activeSelf,"no smile");
         Check(Phase()==5 && heart.gameObject.activeInHierarchy,"missing heart");
         var heldHeart=heart.position;
         float PalmGap(Transform arm,int sign)=>V.Distance(heldHeart,arm.TransformPoint(new V(sign*.281f,-.256f,-.003f)));
         Debug.Log($"PokeReview palm-heart mm L={PalmGap(armL,-1)*1000:F1} R={PalmGap(armR,1)*1000:F1}");
         Check(PalmGap(armL,-1)<.021f && PalmGap(armR,1)<.021f,"heart missed palms");
         Tick(42);Snap("HeartSend",false);
+        Check(!smile.gameObject.activeSelf,"smile stuck after heart");
         Check(Phase()==5 && V.Dot(heart.position-heldHeart,stage.forward)<-.045f &&
             V.Dot(heart.position-heldHeart,stage.up)>.05f,"gift did not travel out of the paws");
         Tick(40);
