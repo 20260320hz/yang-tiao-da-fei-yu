@@ -21,6 +21,7 @@ public static class FryFirstPlay {
     }
     public static void CheckHome(){
         SystemHandReview.Run();
+        GuideSchoolReview.Run();
         DeskPoseReview.Run();
         Run();
     }

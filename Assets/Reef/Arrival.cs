@@ -25,7 +25,7 @@ namespace Luma {
             // Floor-relative and eye-relative tracking origins must put controls at the same eye offset.
             transform.SetPositionAndRotation(new V(p.position.x,p.position.y-eyeY,p.position.z),Quaternion.LookRotation(flat));
             lastPose=p;
-            SeatDesk(p);
+            HideSchool();SeatDesk(p);
             ResetOrchardInput();
             tap=default;wasReady=false;ResetHold();
         }
@@ -52,6 +52,7 @@ namespace Luma {
             if(trialStage)trialStage.SetLocalPositionAndRotation(V.zero,Quaternion.identity);
         }
         void FrameStage(Pose p,float t,float dt){
+            LeadBack(p,t,dt);
             if(!GroundPose(p,out _))return;
             lastPose=p;
             if(!positioned && t>=7.55f && !Frozen && !Suspended){

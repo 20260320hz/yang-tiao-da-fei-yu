@@ -23,7 +23,7 @@ public static class FrySneezeReview {
         }
         Need(seen==15,"missing temperament");
         EditorSceneManager.OpenScene(Scene);
-        Debug.Log("FrySneezeReview PASS 4 temperaments, face anchor, pause, poke, stroke, heart, cooldown and departure");
+        Debug.Log("FrySneezeReview PASS 4 temperaments, visitor gaze, face anchor, pause, poke, stroke, heart, cooldown and departure");
     }
     static void Visit(int seed,int kind){
         EditorSceneManager.OpenScene(Scene);
@@ -85,6 +85,18 @@ public static class FrySneezeReview {
             }else{
                 Tick(169);Need(!(bool)Read("greeting"),"extended visit");
                 Need((bool)Act("Greet",target) && Age()>=1.84f,"repeated surprise");
+                Tick(35);
+                var anchor=target.position;
+                var desk=c.transform.Find("TideDesk/Key0").localToWorldMatrix;
+                foreach(int side in new[]{-1,1}){
+                    var offset=new Pose(eye.position+eye.rotation*V.right*(side*.144f),eye.rotation);
+                    typeof(FirstLight).GetField("lastPose",Hidden).SetValue(c,offset);
+                    Tick(18);
+                    Need(side*(float)Read("watchYaw")< -11,"looked away from visitor");
+                    Need(V.Distance(anchor,target.position)<.002f && desk==c.transform.Find("TideDesk/Key0").localToWorldMatrix,
+                        "moved contact while looking");
+                    if(kind==FryTemper.Hungry)Snap(side<0?"LookLeft":"LookRight");
+                }
             }
         }finally{
             camera.targetTexture=prior;RenderTexture.active=old;

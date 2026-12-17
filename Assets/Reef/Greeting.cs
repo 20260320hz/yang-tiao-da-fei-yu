@@ -69,6 +69,7 @@ namespace Luma {
             backTo=petPos;oldYaw=yawPet;oldPace=runSpeed;
             greeting=true;depart=false;visits++;
             PlanSneeze();
+            watchYaw=watchPitch=0;
             approach=caresses=0;happy=answer=again=lean=oldLean=petEcho=0;
             strokePending=handIn=handPaused=false;handLostAt=NoTouch;
             linger=6.2f;strokeAt=NoTouch;rest=0;
@@ -138,6 +139,26 @@ namespace Luma {
             nuzzle.rotation=cub.rotation;
             nuzzle.localScale=V.one*cub.lossyScale.x/Max(.01f,wilds.lossyScale.x);
         }
+        float watchYaw,watchPitch;
+        // Turn toward an actual change of viewpoint, never toward the
+        // head ray. Rotation comes before anchoring the cheek for touch.
+        void WatchVisitor(float dt,float affection){
+            float yaw=0,pitch=0;
+            if(approach>.82f && !depart && !handIn && !pokeSample && pokePhase==0 &&
+                (sneezeAge<0 || sneezeAge>=SneezeEnd) && GroundPose(lastPose,out _)){
+                var toward=transform.InverseTransformPoint(lastPose.position)-GreetingFace;
+                if(toward.z<-.12f){
+                    float strength=E(approach,.82f,1)*(1-affection);
+                    float lean=Sign(toward.x)*Max(0,Abs(toward.x)-.012f);
+                    yaw=Clamp(-Atan2(lean,-toward.z)*Rad2Deg,-21,21)*strength;
+                    pitch=Clamp(Atan2(toward.y,-toward.z)*Rad2Deg*.60f-4,-9,9)*strength;
+                }
+            }
+            float turn=1-Exp(-dt*8.3f);
+            watchYaw=Lerp(watchYaw,yaw,turn);
+            watchPitch=Lerp(watchPitch,pitch,turn);
+            cubSockets.display.WatchFry(watchYaw,watchPitch);
+        }
         void GreetingFrame(float dt){
             if(pupil==null || pupil.gene!=friend)pupil=new TideDuel.Swimmer(friend,0);
             if(depart && approach<=0){ClearGreeting();Layout(lastGarden);return;}
@@ -189,6 +210,7 @@ namespace Luma {
                 cubSockets.display.ReactFry(-10*oldLean*motion*u,(6*nod+4*reply)*u,
                     u*Clamp01(.38f*snuggle+.62f*reply));
                 Sneeze(dt,out shut,out grin);
+                WatchVisitor(dt,affection);
                 V face=transform.InverseTransformPoint(cubSockets.display.FryFace);
                 var wish=GreetingFace+GreetingRatio*new V(.044f*oldLean*motion,.016f*nod,-.025f*affection);
                 cub.position+=transform.TransformVector((wish-face)*E(u,.61f,1));

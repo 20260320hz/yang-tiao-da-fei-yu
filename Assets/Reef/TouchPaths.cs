@@ -40,7 +40,7 @@ namespace Luma
         }
         Finger leftTip,rightTip;
         void BindControls(){
-            hint=F("Dialogue/Line4");meter=F("HoldProgress");
+            hint=F("Dialogue/Line4");meter=F("HoldProgress");BindSchool();
         }
 #if UNITY_ANDROID && !UNITY_EDITOR
         int poseFrame=-1,printedPose=-1;
@@ -104,6 +104,7 @@ namespace Luma
                 }
                 return;
             }
+            HideSchool();
             if(begun && !preview && !Frozen && (Step==Chapter.Fight || Step==Chapter.Hub)){
                 if(Step==Chapter.Hub)SaveLab(Step);
                 SetMenu(Desk.Pause,now-start);

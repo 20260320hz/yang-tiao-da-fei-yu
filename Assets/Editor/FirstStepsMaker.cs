@@ -14,9 +14,22 @@ namespace Luma {
         }
         static void BakeCoach(Transform root){
             BakeTrial(root);BakeIntro(root);
+            // Six effects from the retired prologue are always hidden by
+            // FirstLight. Keep the transforms used by old reference checks.
+            // Never strip the identically named shields under the arena.
+            foreach(string path in new[]{"Keeper","Rift","Stream","Ward","Front","Nova"}){
+                var retired=root.Find(path);
+                if(!retired)continue;
+                retired.gameObject.SetActive(false);
+                foreach(var item in retired.GetComponentsInChildren<MeshRenderer>(true))
+                    Object.DestroyImmediate(item);
+                foreach(var item in retired.GetComponentsInChildren<MeshFilter>(true))
+                    Object.DestroyImmediate(item);
+            }
             BakeShellPins(root);
             BakeQuestGifts(root);
             BakeCourier(root);
+            BakeSchool(root);
             BakeLids(root.Find("Fry/Head"));
             BakeLids(root.Find("Garden/Cub/Lineage/Fry/Head"));
             BakeFryBrows(root.Find("Garden/Cub/Lineage/Fry/Head"));

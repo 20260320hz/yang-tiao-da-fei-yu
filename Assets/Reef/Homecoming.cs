@@ -125,7 +125,8 @@ namespace Luma {
                 cubSockets.display.Expression(time,smile>.64f);
                 if(touching){
                     V face=transform.InverseTransformPoint(model.FryFace);
-                    var target=new V(-.032f*lift,eyeY-.055f+.021f*nod,.637f-.021f*hug);
+                    // Keep the cheek in the clear space above the fixed replay card.
+                    var target=new V(-.024f*lift,eyeY+(GiftStage?.009f:-.055f)+.016f*nod,.637f-.021f*hug);
                     cub.position+=transform.TransformVector((target-face)*closer);
                 }
             }

@@ -37,6 +37,9 @@ namespace Luma {
                 finL.localRotation*=Quaternion.Euler(0,0,-11*up);
                 finR.localRotation*=Quaternion.Euler(0,0,11*up);
             }
+            public void Watch(float yaw,float pitch){
+                head.localRotation*=Quaternion.Euler(pitch,yaw,-.14f*yaw);
+            }
             public void Reach(float side,float lift,float eager,float chew){
                 // Model faces -Z. A positive yaw therefore looks to screen left.
                 head.localRotation*=Quaternion.Euler(11*lift-7*chew,-18*side,3*side);
@@ -134,6 +137,9 @@ namespace Luma {
             }
             public V FryFace=>fry.FacePoint;
             public V FryMouth=>fry.LipPoint;
+            public void WatchFry(float yaw,float pitch){
+                if(young)fry.Watch(yaw,pitch);
+            }
             public void ReactFry(float tilt,float nod,float wave){
                 if(young)fry.React(tilt,nod,wave);
             }

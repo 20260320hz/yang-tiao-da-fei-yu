@@ -214,7 +214,44 @@ def check_portal_collider(apk):
         raise ValueError('Wrong portal collider owner, enabled flag or radius')
 
 
-def check_quest(scene, buf, apk, require_poke=False, require_reunion=False):
+def check_return_route(scene, root, child):
+    """Check what the vendor spatial exporter actually wrote, not just Editor meshes."""
+    nodes = scene['nodes']
+
+    def geometry(host, label):
+        node = child(host, label)
+        for prim in scene['meshes'][node['mesh']]['primitives']:
+            if scene['accessors'][prim['indices']]['count'] < 12:
+                raise ValueError(f'Empty guide geometry: {label}')
+        return node
+
+    def descendants(node):
+        yield node
+        for i in node.get('children', []):
+            yield from descendants(nodes[i])
+
+    for name in ('Keeper', 'Rift', 'Stream', 'Ward', 'Front', 'Nova'):
+        old = [nodes[i] for i in root['children'] if nodes[i].get('name') == name]
+        if any('mesh' in n for target in old for n in descendants(target)):
+            raise ValueError('Old prologue art still present: ' + name)
+    guides = child(root, 'GuideSchool')
+    for i in range(3):
+        geometry(geometry(guides, f'Pilot{i}'), 'Tail')
+    fish = child(child(root, 'Wilds'), 'Courier')
+    for name in ('Body', 'FinL', 'FinR', 'Escort'):
+        geometry(fish, name)
+    tail = geometry(fish, 'Train')
+    for side in 'LR':
+        geometry(tail, 'Fan'+side)
+    for name in ('BlinkLids', 'SmileLids'):
+        geometry(child(child(root, 'Fry'), 'Head'), name)
+    geometry(child(child(root, 'QuestGifts'), 'Prize'), 'Coin')
+    for index in (14, 15):
+        geometry(child(root, 'ReefTrial'), 'Line'+str(index))
+    print('Return: animated guides, whale, intro lids, prize and encouragement prompts verified.')
+
+
+def check_quest(scene, buf, apk, require_poke=False, require_reunion=False, require_school=False):
     """Check the baked trial, label pixels and UVs, and opening set."""
     nodes = scene['nodes']
 
@@ -236,6 +273,8 @@ def check_quest(scene, buf, apk, require_poke=False, require_reunion=False):
     roots = scene['scenes'][scene['scene']]['nodes']
     root = child({'children': roots}, 'FirstLight')
     if require_reunion:
+        if require_school:
+            check_return_route(scene, root, child)
         def mesh_at(path, minimum=30):
             node = root
             for name in path.split('/'):
@@ -325,10 +364,12 @@ def check_quest(scene, buf, apk, require_poke=False, require_reunion=False):
 
 
 def check(apk, require_range=False, require_showcase=False, require_arrival=False, require_fry=False,
-          require_quest=False, require_poke=False, require_reunion=False):
+          require_quest=False, require_poke=False, require_reunion=False, require_school=False):
     scene, buf = read_scene(apk)
+    require_reunion = require_reunion or require_school
+    print(f'FirstLight: {len(buf):,} binary bytes, {len(scene["nodes"])} nodes, {len(scene["meshes"])} meshes.')
     if require_quest or require_poke or require_reunion:
-        check_quest(scene, buf, apk, require_poke or require_reunion, require_reunion)
+        check_quest(scene, buf, apk, require_poke or require_reunion, require_reunion, require_school)
         require_fry = True
     if require_fry:
         check_fry(scene, buf)
@@ -516,6 +557,8 @@ if __name__ == '__main__':
                         help='Require nursery brow meshes plus all quest and fry checks')
     parser.add_argument('--require-reunion', action='store_true',
                         help='Also verify physical quest gifts, shell pins and expressions')
+    parser.add_argument('--require-school', action='store_true',
+                        help='Also require guiding fish, whale, result badges and retry prompts')
     args = parser.parse_args()
     check(args.apk, args.require_range, args.require_showcase, args.require_arrival, args.require_fry,
-          args.require_quest, args.require_poke, args.require_reunion)
+          args.require_quest, args.require_poke, args.require_reunion, args.require_school)
