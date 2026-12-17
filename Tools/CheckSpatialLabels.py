@@ -136,8 +136,151 @@ def check_fry(scene, buf):
                 raise ValueError(f'Wrong short leg ratio or ground contact: {ratio}, {foot}')
     print('Fry: 6 characters, 11 moving parts each, 2K unlit texture, short legs grounded.')
 
-def check(apk, require_range=False, require_showcase=False, require_arrival=False, require_fry=False):
+def check_portal_collider(apk):
+    """The GLB has renderers only. Read the actual Unity Android player scene."""
+    stem = 'assets/bin/Data/level0'
+    with zipfile.ZipFile(apk) as archive:
+        names = archive.namelist()
+        count = sum(name.startswith(stem+'.split') for name in names)
+        data = (b''.join(archive.read(f'{stem}.split{i}') for i in range(count))
+                if count else archive.read(stem))
+
+    # Unity 6000.3 Android, serialized file v22, little endian, stripped type
+    # tree. Reject unknown layouts rather than inferring components by name.
+    size, base = struct.unpack_from('>QQ', data, 24)
+    if (struct.unpack_from('>I', data, 8)[0] != 22 or data[16] or size != len(data)
+            or not data.startswith(b'6000.3.', 48)):
+        raise ValueError('Unsupported Unity player scene for portal collider check')
+    pos = data.index(0, 48)+1
+    platform, tree, type_count = struct.unpack_from('<iBi', data, pos)
+    if platform != 13 or tree or not 0 < type_count < 4096:
+        raise ValueError('Expected stripped Android scene')
+    pos += 9
+    classes = []
+    for _ in range(type_count):
+        kind, = struct.unpack_from('<i', data, pos)
+        classes.append(kind)
+        pos += 23 + (16 if kind == 114 else 0)  # MonoBehaviour script hash
+    total, = struct.unpack_from('<I', data, pos)
+    pos = (pos+7) & ~3
+    if pos+24*total > base:
+        raise ValueError('Invalid Unity scene object table')
+    objects = {}
+    raw = memoryview(data)
+    for j in range(total):
+        key, offset, length, index = struct.unpack_from('<qQIi', data, pos+j*24)
+        objects[key] = classes[index], raw[base+offset:base+offset+length]
+
+    def game_object(label):
+        hits = []
+        for key, (kind, obj) in objects.items():
+            if kind != 1:
+                continue
+            n, = struct.unpack_from('<I', obj)
+            start = 12+12*n  # component list, layer, name length
+            if obj[start-4:start+len(label)] == struct.pack('<I', len(label))+label:
+                ids = [struct.unpack_from('<q', obj, 8+12*i)[0] for i in range(n)]
+                hits.append((key, ids))
+        if len(hits) != 1:
+            raise ValueError(f'Expected one serialized {label!r} object, got {len(hits)}')
+        return hits[0]
+
+    portal, parts = game_object(b'Portal')
+    _, group = game_object(b'ReefTrial')
+    transform, = [objects[i][1] for i in parts if objects[i][0] == 4]
+    parent, = struct.unpack_from('<q', transform, len(transform)-8)
+    spheres = [objects[i][1] for i in parts if objects[i][0] == 135]
+    if parent not in group or len(spheres) != 1:
+        raise ValueError('Missing sphere on ReefTrial/Portal')
+    sphere = spheres[0]
+    if (len(sphere) != 60 or struct.unpack_from('<iq', sphere) != (0, portal)
+            or sphere[40] != 1 or not .0779 < struct.unpack_from('<f', sphere, 44)[0] < .0781):
+        raise ValueError('Wrong portal collider owner, enabled flag or radius')
+
+
+def check_quest(scene, buf, apk):
+    """Check the baked trial, label pixels and UVs, and opening set."""
+    nodes = scene['nodes']
+
+    def child(parent, name):
+        found = [nodes[i] for i in parent['children'] if nodes[i].get('name') == name]
+        if len(found) != 1:
+            raise ValueError(f'Expected one {name} under {parent.get("name")}')
+        return found[0]
+
+    def model(node, count, material='Silk'):
+        prim, = scene['meshes'][node['mesh']]['primitives']
+        vertices = scene['accessors'][prim['attributes']['POSITION']]
+        paint = scene['materials'][prim['material']]
+        if (vertices['count'] != count or paint.get('name') != material
+                or scene['accessors'][prim['indices']]['count'] < 6):
+            raise ValueError(f'Wrong quest geometry or material on {node["name"]}')
+        return prim
+
+    roots = scene['scenes'][scene['scene']]['nodes']
+    root = child({'children': roots}, 'FirstLight')
+    quest = child(root, 'ReefTrial')
+    portal = child(quest, 'Portal')
+    model(portal, 1280)
+    model(child(portal, 'Fins'), 2072)
+    model(child(portal, 'Orbit'), 1056)
+    check_portal_collider(apk)
+    materials = set()
+    for i in range(14):
+        label = child(quest, f'Line{i}')
+        prim = model(label, 4, 'FryTrial')
+        materials.add(prim['material'])
+        a = scene['accessors'][prim['attributes']['TEXCOORD_0']]
+        if a['type'] != 'VEC2' or a['componentType'] != 5126 or a['count'] != 4:
+            raise ValueError(f'Invalid UVs for trial line {i}')
+        view = scene['bufferViews'][a['bufferView']]
+        offset = view.get('byteOffset', 0)+a.get('byteOffset', 0)
+        uv = [struct.unpack_from('<ff', buf, offset+j*view.get('byteStride', 8)) for j in range(4)]
+        if {(round(u*1024), round(v*2048)-128*i) for u, v in uv} != {
+                (x, y) for x in (0, 1024) for y in (2, 126)}:
+            raise ValueError(f'Wrong trial text cell {i}')
+    material, = materials
+    paint = scene['materials'][material]
+    tex = paint['pbrMetallicRoughness']['baseColorTexture']['index']
+    image = scene['images'][scene['textures'][tex]['source']]
+    view = scene['bufferViews'][image['bufferView']]
+    start = view.get('byteOffset', 0)
+    # Pillow is also used by Tools/Trial.py. Only this optional gate needs it.
+    from io import BytesIO
+    from PIL import Image
+    with Image.open(BytesIO(buf[start:start+view['byteLength']])) as atlas:
+        if atlas.size != (1024, 2048) or paint.get('alphaMode') != 'BLEND':
+            raise ValueError('Expected transparent FryTrial 1024x2048 atlas')
+        captions = set()
+        for i in range(14):
+            tile = atlas.crop((150, i*128+24, 874, i*128+104)).convert('L')
+            if sum(tile.histogram()[175:]) < 1200:
+                raise ValueError(f'Empty trial caption {i}')
+            captions.add(tile.tobytes())
+        if len(captions) != 14:
+            raise ValueError('Duplicate trial captions')
+
+    splash = child(root, 'FirstSplash')
+    bed = child(splash, 'Bed')
+    model(child(bed, 'Tidepool'), 4044)
+    model(child(splash, 'Whack'), 5749)
+    for i in range(2):
+        model(child(splash, f'Spray{i}'), 5491)
+    sea = child(child(root, 'Wilds'), 'Biome1')
+    for name in ['Sand', 'Coral', 'Outcrops', 'BlueWater',
+                 *(f'Shoal{i}' for i in range(3)), *(f'Bubbles{i}' for i in range(7))]:
+        host = bed if name in ('Sand', 'Coral', 'Outcrops') else splash
+        if child(host, name)['mesh'] != child(sea, name)['mesh']:
+            raise ValueError(f'Opening missing shared lagoon mesh {name}')
+    print('Quest: portal with enabled 78 mm sphere, 14 atlas lines, opening seabed, fluke and sprays checked.')
+
+
+def check(apk, require_range=False, require_showcase=False, require_arrival=False, require_fry=False,
+          require_quest=False):
     scene, buf = read_scene(apk)
+    if require_quest:
+        check_quest(scene, buf, apk)
+        require_fry = True
     if require_fry:
         check_fry(scene, buf)
         require_arrival=True
@@ -318,5 +461,8 @@ if __name__ == '__main__':
     parser.add_argument('--require-arrival', action='store_true',
                         help='Require the first meal rig and competition content')
     parser.add_argument('--require-fry', action='store_true', help='Require Meshy characters and arrival checks')
+    parser.add_argument('--require-quest', action='store_true',
+                        help='Require trial entrance, collider, intro and all fry checks (Pillow)')
     args = parser.parse_args()
-    check(args.apk, args.require_range, args.require_showcase, args.require_arrival, args.require_fry)
+    check(args.apk, args.require_range, args.require_showcase, args.require_arrival, args.require_fry,
+          args.require_quest)

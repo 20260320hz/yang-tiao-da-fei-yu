@@ -1,22 +1,46 @@
 # 养条大肥鱼 · LumaReef
 
+任务入口在主文档库 `docs/TODO.md`，操作和设备证据见 `docs/step-7-mr-companion.md`。
+
 ## 快速试玩 · 2026-12-17
 
-Unity 6 全空间单机游戏，原名《孵了个离谱》，早期暂名《余光海》。包名仍为 `com.reefworkshop.lumareef`。练习包不读写正式局。开场 10 秒，凝视、掠顶、裂隙和落蛋均为全空间演出。
+Unity 6 全空间单机游戏。旧名《孵了个离谱》《余光海》，工程名仍是 LumaReef，包名 `com.reefworkshop.lumareef`。练习包不读写正式局。想在电脑上试，打开 `Assets/Scenes/FirstLight.unity`，点播放，点一下 Game 视图。等光卵落定后按空格，后续用鼠标点物品。
 
-1. 面朝想玩的方向启动，光卵落在手边后轻碰或捏合，蓝发短腿的大肥鱼会出现。新局会自动教学，左右挥手换食物，向前推、捏住松手或远程点按都能投喂。小动物来捣乱时，挥手或碰宠物帮它解围。工具栏能展开其余操作。转身找不到场景时，等半秒再点浮现的暂停键。
-2. 想直接试双拼，在第一次喂食前点返回 → 万物投喂 → 双拼孵化。点键盘再点香蕉，两件物品会打着转飞向蛋。点第一次选中的物件可以撤回，吃下前点返回可以取消。两种来源会一起参与长相和能力计算。
-3. 进物种档案，试「失控一次」。黑市里可以用两张新手票签约。想看连锁，试「牛顿下班」配「永动陀螺」。撕约不退票。完成一场战斗补一张。
-4. 选对手，挑一个想收集的部件。获胜后领取基因 → 融合战利品。回到栖息地，档案左侧的战利品试衣间能转身预览。收过两种再试下一件，确认后才改变主基因。落败也能查看战报和新称号。点改个结局看宠物捣乱，真实赛果不变。
-5. 想保留现在的外形就点「就养它」。点「看真身」，等宠物缩小，点它或用手指接住上抬，再点「冲出云层」。可以直接返回和暂停。
+1. **看她扑过来。** 面朝想玩的方向启动。蓝发大肥鱼冲出水花，尾鳍拍满视野，眼前一黑。再睁眼时你躺在海底，她弯腰看你，然后缩回光卵。开场约 10 秒，可跳过。倒地感来自暗场中更换海床高度，玩家始终可以自由转头。
+2. **叫醒她，喂第一口。** 轻碰或捏合光卵。没找到摸法就等几秒，示范手会出现。左右挥手换食物，向前推或捏住再松手投喂，也可以远程点按。试着抓住食物，往两侧移动几次，看她追着吃。小动物来捣乱时，挥手或碰她帮忙。
+3. **让她学你。** 点鱼叫她靠近，伸出食指，试试左边摸一下，再往右抚过约 8 厘米。停下来，她会照最后两次的方向和节奏歪头、挥手、叫两声。也可以直接点她两次。点「去玩吧」或返回结束亲近。查看她这局是贪吃、撒娇、表演还是害羞。
+4. **进三关。** 第一次投喂和教学结束，收起工具栏，等访客、觅食和近身互动结束。点左前方发光圆盘，依次挑战 GLM 大小姐、OpenAI 大小姐、Claude 大小姐。这三位是本机模拟的对手。自动战斗后用右侧选项继续，赢了晋级，输了或打平就重试，同一关的对手最多减弱三次。三关全胜后再挑战会开启新一轮。进度只在本轮保留，独立于天梯。
+5. **赛后回应。** 赢了点「击个掌」，输了点「抱一下」。用头显时还可以伸出食指，在视野正中、她额头的方向横划约 8 厘米。她会靠近回应，再回到原位。手势需要头显能追踪手部，识别不稳时用原有按钮。暂停后点退出要再次确认，取消可接着玩。转身找不到场景时，等面前出现暂停键，点击重新定位。
 
-### 大肥鱼模型
+### 再玩一局
 
-普通新生体统一长相，第一口影响耳鳍、发梢或尾巴，后续照常分化。模型和 2K 贴图已进工程，运行游戏不用登录 Meshy。原始造型已经缩短小腿，保留鞋子大小，裙摆至地面约占全高一成。用 `Luma.ReefMaker.Portrait` 渲染完整贴图，不要用每个三角面只采一个颜色的检查图展示效果。`python -B Tools/ExportFry.py` 导出拆件版。建模和再导入见主文档 `docs/reference/companion-showcase.md`。
+- 想直接试双拼，在第一次喂食前点返回 → 万物投喂 → 双拼孵化。点键盘再点香蕉。重复点第一件可以撤回，吃下前点返回可以取消。
+- 进物种档案试「失控一次」。黑市里用两张新手票签「牛顿下班」和「永动陀螺」。撕约不退票，完成一场战斗补一张。
+- 挑想收集的部件，获胜后领取基因 → 融合战利品。档案左侧能转身试穿，确认后才换主基因。落败也能查看战报和称号。点「改个结局」看她捣乱，真实赛果不变。
+- 点「就养它」保留当前阶段。点「看真身」，等她缩小，点她或用食指接住上抬，再点「冲出云层」。
+
+### 造型与成长
+
+普通成长会保留大肥鱼的蓝发、短腿和五官。第一口改变耳鳍、发梢或尾巴，后续投喂、基因和战利品会影响胖瘦、鳍宽、发尾与外接部件。失控或化为星灰可以切换到特殊形态。
+
+模型和 2K 贴图已进工程，运行游戏不用登录 Meshy。用 `Luma.ReefMaker.Portrait` 渲染完整贴图，`python -B Tools/ExportFry.py` 导出拆件版。建模和再导入见主文档库 `docs/reference/companion-showcase.md`。水下布景、尾鳍和水花由 `Assets/Editor/FryIntroMaker.cs` 烘焙，镜头节奏在 `Assets/Reef/FirstLight.cs`。
 
 ### 回归测试
 
-在此目录按下文的 Unity 批处理方式运行。编辑器脚本只用于自动化试玩。正式构建与设备安装分开进行。
+**本机已验证的入口**　Unity 6000.3.30f1，目标 Android。先关闭这个工程的编辑器，再从工程根目录运行。该命令会重烘场景内的教学、三关和片头资源并保存场景，运行前请保存工作。日志另起文件，保留第 5 轮证据。这里只做编辑器测试，不安装应用。
+
+```powershell
+Set-Location 'D:/PICO/UnityProjects/LumaReef'
+$unity = 'D:/PICO/UnityEditors/6000.3.30f1/Editor/Unity.exe'
+& $unity -batchmode -quit -projectPath (Get-Location).Path -buildTarget Android -executeMethod ArrivalReview.TrialSuite -routes 8 -encore -salutes -logFile "$PWD/Logs/FryTrialRepeat.log" | Out-Host
+Select-String -Path Logs/FryTrialRepeat.log -Pattern 'ArrivalTest PASS|FryGrip PASS|FryQuest.*PASS|RangeTest greeting PASS|RangeTest Showcase regression PASS|Exiting batchmode successfully'
+```
+
+`Logs/FryRound5.log` 已记录六条新手路线、抓取与丢手、四种性格、三关胜负与重试、30 种双拼顺序、55 场变异对战、三种栖息地摸头与赛后回应、8 条整局路线通过。验收时查看最后的成功退出行，并检查中途有没有异常。截图在 `Logs/Arrival/`、`Logs/OpenHabitat/`，后续复跑会更新这些图片。
+
+**验证边界**　第 5 轮包含倒地镜头和尾鳍调整。用 `python -B Tools/CheckSpatialLabels.py $apk --require-quest` 核验主线入口碰撞体、文字图集和海底演出资源。编辑器回归使用模拟动作，实际视野、贴脸距离、手势识别与退出仍要用本轮新包分别在模拟器和头显复测。
+
+### 单项工具
 
 - `ArrivalReview.FishAndCheck` 烘焙已导入的 Meshy 鱼苗并跑六条手势路线。`ArrivalReview.Suite` 另跑旧版回归。`python Tools/FirstSteps.py` 和 `python Tools/Crest.py` 分别生成提示、新标题，提示内容变化后运行 `ArrivalReview.BakeAndCheck`。
 - `Tools/FryMeshy.py check --video <源视频>` 用 Python 启动，提取 13.5 秒正面帧并检查请求。检查不上传图。按主项目 AGENTS.md，开发所需的已有积分可直接使用，不含充值或购买。已提交时只运行 `python -B Tools/FryMeshy.py resume`。原图、凭据、临时任务和下载文件都不提交。
@@ -25,9 +49,11 @@ Unity 6 全空间单机游戏，原名《孵了个离谱》，早期暂名《余
 - `ShowcaseTour.Regression -routes 18 -encore` 跑核心流程，结果在 `Logs/Showcase`。附加 `-tradeCheck -blocks 1 -cohort 17` 做双方换边的合约与部件对照，结果在 `Logs/League/trades17.csv`。小样本只用于发现异常。
 
 
-## 比赛试玩 · 2026-12-16
+## 历史试玩记录 · 2026-12-16
 
-点光卵后选「直接培育」。不想等就按「就养它」，这颗蛋可以打擂、被摸和自由探索。按「接着长大」恢复喂养。六段正常培养目前约一分半钟，取决于实际操作，不含暂停、探索和三场试战。地点按每段中实际喂过的光种统计，尝试在不同地图追高、贴地、横向追逐。中途也可以停住。成熟后「变小一岁」可以乘着原有本领回到蛋，「长回来」恢复。点「化成星灰」得到可逆的灰烬形态。返回菜单能重新培育，需确认。
+以下保留当时的功能与调试入口。当前首次进入自动教投喂，开场与对手选择以页首为准。
+
+旧版点光卵后选「直接培育」。不想等就按「就养它」，这颗蛋可以打擂、被摸和自由探索。按「接着长大」恢复喂养。六段正常培养当时约一分半钟，取决于实际操作，不含暂停、探索和三场试战。地点按每段中实际喂过的光种统计，尝试在不同地图追高、贴地、横向追逐。中途也可以停住。成熟后「变小一岁」可以乘着原有本领回到蛋，「长回来」恢复。点「化成星灰」得到可逆的灰烬形态。返回菜单能重新培育，需确认。
 
 点「看真身」，等它缩小，再用食指接近它，平稳抬高约 16 厘米，或直接点它。小不点翻个跟头，落到几米外，长成一只大得能遮天空的伙伴。再点一次收回，点「回到身边」退出。暂停、返回、手部短时丢失和不便抬手都有对应处理。头显视角保持自由。变化仅供玩耍，战斗体重和基因不受影响。
 
@@ -53,12 +79,12 @@ Unity 6 全空间单机游戏，原名《孵了个离谱》，早期暂名《余
 
 伙伴自己跑走后，仍能直接点「就养它」「看真身」或已解锁的「接太阳」，它会回来接着做这件事。停手满足条件约 17 秒后才自动出去玩，约 8 秒后自己回来。主动点「自由探索」可一直玩。战斗结束后试试左侧的「击个掌」或「抱一下」，不会更改赛果、基因或精彩回放。
 
-在培养界面点左边切换溪谷、海底、天空。点右边「自由探索」后可以转身找伙伴。「叫它回来」恢复追光。点伙伴本身会靠近，伸手摸或再点一下它会眯眼呼噜。间隔约三分之一秒到一秒半再摸一次，听它用两声学你的节奏。点「去玩吧」或稍等，回到之前的位置。没有强制好感度刷分。近身和漫游期间培养事件暂停，暂停键仍保留。
+在培养界面点左边切换溪谷、海底、天空。点右边「自由探索」后可以转身找伙伴。「叫它回来」恢复追光。点伙伴本身会靠近，伸手摸或再点一下它会歪头回应。间隔约三分之一秒到一秒半再摸一次，听它用两声学你的节奏。点「去玩吧」或稍等，回到之前的位置。没有强制好感度刷分。近身和漫游期间培养事件暂停，暂停键仍保留。
 
 场景位置在 `Assets/Scenes/FirstLight.unity`。已有烘焙模型，平时直接运行。改动文字、声音或建模后，按需运行 `python Tools/Garden.py`、`python Tools/CompanionSound.py`，用下文 Unity 命令的 `-executeMethod GreetingReview.Remake` 重烘地图与打招呼模型。去掉 `-nographics`。只想复查可用 `GreetingReview.Run` 或 `RangeReview.Run`，查看 `Logs/OpenHabitat`。全流程回归用 `GreetingReview.Sweep -pilot 5 -relay 4 -bond`，追加 `-realJourney` 跑实际时长。每次成长都尝试一次两拍互动，结果看 `Logs/FastFriends5` 至 `Logs/FastFriends8` 和四行 `echoes=6`。仅模拟输入，眼手点击、距离和声音还需头显体验。
 
 
-**追光培养 · 2026-12-14**　新流程不再选水道。打开 LumaReef，点「跳过序幕」或等 15 秒。触碰光卵，左侧跟小潮试战，右侧直接培育。已有进度的正式版可以续养。体验包以 Practice 命名，不读写正式进度。
+**历史流程 · 2026-12-14**　当时的 15 秒开场和小潮试战二选一已被页首的 10 秒开场与首餐教学替代。旧版截图和测试时长仅供对照。
 
 - 点选金色光种让幼体追过去，或用指尖引导白色光圈。它会自己模仿刚才学的动作约 13 秒，再等你教下一次。贴地走有利于长甲，抬高手让它跳起来能发展翅膀。中间高度的追逐会积累脉冲。看前沿六颗珠子和上方三项变化。暂停时不会生长。
 - 共鸣潮期间，伙伴可能在吃到光种后拉出星线。顺着线再追两颗，星光会在它身边展开，这一段少练 5 秒。每段最多一次。没赶上也能正常长大。两只手一起入镜时用移动的那只引导，想换手就先停一下。
@@ -108,7 +134,7 @@ python Tools/CompareTides.py
 
 Unity Hub 打开本工程，用 Unity 6000.3.30f1 播放 `Assets/Scenes/FirstLight.unity`。点一下 Game 视图获得焦点。光卵出现后按一次空格。选项出现时按 1 选左、2 选右、3 选中间，在培养台按住鼠标左键移动引导光圈，T 试战，P 暂停，Esc 返回。PICO Spatial Adapter 使用 Unconstrained 全空间模式，头部朝向由玩家控制。
 
-主文档库打开 `artifacts/step-7/Tide-Highlights.mp4` 看 48 秒剪辑，`Tide-Full.mp4` 看两分钟流程，含引导、光种、落雷、两场对战与回放。两段都是电脑录制，培养阶段有压缩。
+历史录像可在主文档库打开 `artifacts/step-7/Tide-Highlights.mp4` 看 48 秒剪辑，`Tide-Full.mp4` 看两分钟流程，含引导、光种、落雷、两场对战与回放。两段都是电脑录制，培养阶段有压缩。
 
 ## 打包和复测
 
@@ -134,7 +160,7 @@ pico-cli device list --format json
 pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Builds/Android/Practice-实际时间戳.apk'
 ```
 
-应用名 LumaReef，包名 `com.reefworkshop.lumareef`。头显安装将更新同包名应用并切换到独占空间，先确认设备和时机。进入系统菜单后若画面停住，回到应用再试。开发包的性能不代表发布版。
+应用名《养条大肥鱼》，包名 `com.reefworkshop.lumareef`。头显安装将更新同包名应用并切换到独占空间，先确认设备和时机。进入系统菜单后若画面停住，回到应用再试。开发包的性能不代表发布版。
 
 用 `python Tools/CheckSpatialLabels.py Builds/Android/Practice-实际时间戳.apk --require-showcase` 检查比赛版。它包含 `--require-range` 的基础检查，另查配方、计分数字、档案、物件、特效与战利品。旧版可单独用 `--require-range`。再用模拟器检查按键、回放和暂停的实际位置。
 
@@ -145,13 +171,15 @@ pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Bui
 
 - 培养流程、存档和天梯在 `Assets/Reef/Nursery.cs`，培养在 `TideGarden.cs`、导航在 `GardenControls.cs`、回放在 `GardenReplay.cs`，招式与克制在 `TideArts.cs`，三维运动和碰撞在 `PhysXArena.cs`。外观与战斗反馈看 `ResonanceView.cs`，场景烘焙看 `Assets/Editor/ResonanceMaker.cs`。
 
-- `Assets/Reef/FirstLight.cs` 处理开场，`TouchPaths.cs` 统一处理轻触、捏合与停留，`Passage.cs` 控制孵化、培育、挑战和结算，`Genome.cs` 写入 48 字节 v2 快照、兼容读 32 字节 v1，`TideDuel.cs` 每秒推进 60 步，双方自主判断距离与来袭方向，按三维轨迹判断脉冲或冲刺是否命中，至多 32 秒。预设与离线快照均在本地结算，未接线上服务。
+- `Assets/Reef/FirstLight.cs` 处理开场，`TouchPaths.cs` 统一处理轻触、捏合与停留，`Passage.cs` 控制孵化、培育、挑战和结算，`Genome.cs` 写入 63 或 67 字节快照，兼容 32 和 48 字节旧格式，`TideDuel.cs` 每秒推进 60 步，双方自主判断距离与来袭方向，按三维轨迹判断脉冲或冲刺是否命中，至多 32 秒。预设与离线快照均在本地结算，未接线上服务。
 - 最高连胜刷新时写入应用数据目录 `best.pt`。要让另一份存档挑战它，复制为对方应用数据目录的 `challenger.pt`，重新开始，选择“外来回声”。同版本须通过校验和及属性检查。普通的游戏测试不需要这个文件。
 - `Assets/Editor/FirstLightMaker.cs`、`VoyageMaker.cs` 和 `MorphMaker.cs` 烘焙全空间模型、材质与文字。初次运行无需再生成。修改后确保 FirstLight 已保存，退出播放，由 Unity CLI 调用 `Luma.ReefMaker.InstallCrest()`，检查后保存。仅在需要彻底重建时调用 `MakePrelude()`，它会用旧模板覆盖场景。旧的 Reef 窗口实验只作为模板，构建只启用 FirstLight。
 - 在工程根目录用 PowerShell 7 执行 `pwsh -NoProfile -File Tools/VerifyTides.ps1`，验证 256 级体型字段往返、旧快照迁移、损坏数据拒绝、对战及招式。该测试会在 Unity 中建立独立物理场景。
 - 播放时先不要碰卵，另开 PowerShell 7，运行 `pwsh -NoProfile -File Tools/PreviewPrelude.ps1`。它逐帧调用游戏逻辑与相机，在 `Logs/Prologue/` 生成过程帧和事件清单，按事件重混声音，最终输出 `Logs/Passage.mp4`。随机培育会影响时长。结束后退出播放。此预览不写最佳纪录，不验证手势。
 
-## 15 秒开场与画面生成
+## 历史素材 · 15 秒开场与画面生成
+
+下列样片生成脚本会覆盖素材，仅在独立副本中复现。当前游戏的开场直接在全空间中渲染，使用页首回归入口验证。
 
 Windows，Python 3.12、FFmpeg、中文字体 STZHONGS.TTF 和微软雅黑。以下命令仅用于更新素材，会覆盖对应的生成文件。
 
@@ -199,7 +227,7 @@ ffmpeg -y -i Logs/Dawn/dawn-silent.mp4 -i Logs/Dawn/dawn.wav -map 0:v:0 -map 1:a
 
 用 `python Tools/Dawn.py 11 27 40 67 74 89` 快速抽查时间点，输出 `Logs/Dawn/review.jpg`。改台词后同时检查人声时长和字幕。脚本会覆盖对应的本地中间文件。生成后将成片复制到主文档库的审片目录。
 
-## 星鲸模型与电影版
+## 历史素材 · 星鲸模型与电影版
 
 `Tools/Aster.py` 构建三维网格，`Tools/Aster.meshbin` 与 `Assets/Reef/Opal.png` 供 Unity 生成器导入，游戏运行不依赖 Python。已生成的 Unity Mesh 在 `Assets/Reef/Art/Aster*.asset`。朝向为局部负 Z。变更网格后重跑 Aster 和 MakePrelude，保存后核对眼睛、翼根和碰撞体。Solstice 是生成的远景天空贴图。两种渲染共享几何和云海。游戏用烘焙着色，头显的视点由玩家控制。电影版用电脑上的独立三维渲染器，增加跟拍、景深、反射、泛光和粒子。它不会接管玩家头部。
 

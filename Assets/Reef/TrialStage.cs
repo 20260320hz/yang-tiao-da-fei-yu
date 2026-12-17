@@ -55,7 +55,7 @@ namespace Luma {
                 mood?new V(0,.135f,.812f):new V(0,Step==Chapter.Result?.33f:.385f,1.38f);
             label.localPosition=at+V.up*eyeY;
             label.localRotation=Quaternion.LookRotation(at);
-            label.localScale=V.one*(invite?.49f:mood?.66f:1.12f);
+            label.localScale=V.one*(invite?.68f:mood?.72f:1.12f);
         }
     }
 }

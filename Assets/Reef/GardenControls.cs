@@ -83,8 +83,11 @@ namespace Luma {
                 float top=Step==Chapter.Fight?.114f:showing?.198f:.094f;
                 bool inFilm=Step==Chapter.Shell && t<TutorialAt;
                 if(inFilm){
-                    Button(1,.343f,-.227f,.56f,.8f);
-                    Button(2,-.343f,-.227f,.56f,.8f);
+                    // Keep the two cuts clear of floating controls and their hit targets.
+                    if((t<3.44f || t>4.54f) && (t<7.25f || t>7.92f)){
+                        Button(1,.343f,-.227f,.56f,.8f);
+                        Button(2,-.343f,-.227f,.56f,.8f);
+                    }
                 }else Button(1,.302f,top,.56f,.87f);
                 if(!inFilm && Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Guide && Step!=Chapter.Resume)
                     Button(0,-.302f,top,.56f,.87f);

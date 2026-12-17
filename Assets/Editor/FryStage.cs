@@ -13,6 +13,7 @@ namespace Luma {
                 BakeFry(root.Find("Voyage/Forum/Runner"+i+"/Lineage"));
                 BakeFry(root.Find("Voyage/Closeup"+i+"/Bust"));
             }
+            BakeIntro(root);
             AssetDatabase.SaveAssets();
             if(!EditorSceneManager.SaveScene(scene))throw new System.Exception("Cannot save Fry");
         }

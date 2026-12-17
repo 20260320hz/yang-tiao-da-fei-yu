@@ -40,13 +40,16 @@ namespace Luma {
                 rig.localScale=V.Scale(rig.localScale,new V(1+.073f*chew,1-.059f*chew,1+.08f*chew));
             }
             public void Accents(LifePlan plan,System.Action<Transform,Color> tint){
-                Color hue=plan.age<2?Color.white:Color.Lerp(Color.white,plan.light,.49f);
-                tint(finL,hue);tint(finR,hue);tint(tail,hue);
+                float stage=Clamp01((plan.age-1)*.34f);
+                Color hue=Color.Lerp(Color.white,plan.light,.78f*stage);
+                Color accent=Color.Lerp(Color.white,plan.trim,.69f*stage);
+                tint(finL,hue);tint(finR,hue);tint(tail,accent);
+                tint(hairL,accent);tint(hairR,accent);
             }
-            public void Growth(V growth){
+            public void Growth(V growth,float fanWidth){
                 finL.localScale=finR.localScale=V.Scale(finL.localScale,new V(growth.x,1+.3f*(growth.x-1),1));
                 hairL.localScale=hairR.localScale=V.Scale(hairL.localScale,new V(1,growth.y,1));
-                tail.localScale=V.Scale(tail.localScale,new V(growth.z,1+.35f*(growth.z-1),1));
+                tail.localScale=V.Scale(tail.localScale,new V(growth.z,fanWidth*(1+.35f*(growth.z-1)),1));
             }
             public void Animate(float t,float pace,float smile,float attack,float recoil,int meal){
                 var bounce=Sin(3.7f*t);
@@ -121,7 +124,8 @@ namespace Luma {
             }
             int crown,charm;
             V growth;
-            float plump;
+            float plump,fanWidth,unfurl;
+            bool sail;
             void DressFish(LifePlan k){
                 // Recompute from the visible history, never the hidden future of
                 // a rewound fish. The first bite remains visible on every path.
@@ -132,33 +136,49 @@ namespace Luma {
                 }
                 if(crown==0){crown=charm;charm=0;}
                 if(crown==charm)charm=0;
-                for(int i=0;i<extra.Length;i++)Show(extra[i],1+i/2==crown || 1+i/2==charm);
                 var g=fitted.gene;
+                // Keep flight legible even when the selected trophy changes.
+                sail=(k.age>=2 || g.HasRelic(6) || g.HasRelic(7)) && fitted.anatomy.wings>0;
+                for(int i=0;i<extra.Length;i++){
+                    int id=1+i/2;
+                    Show(extra[i],id==crown || id==charm || id==6 && sail);
+                }
                 growth=V.one;
                 for(int i=1;i<k.age;i++){
                     int kind=((g.seasons[i]&15)-1)%3;
                     growth[kind]+=.066f+.012f*(g.seasons[i]>>4);
                 }
                 plump=1+Max(0,k.age-1)*(.021f+.016f*k.Gene(260))+.18f*(growth.y-1);
+                float age=Clamp01((k.age-1)*.28f);
+                growth.x+=age*k.Gene(262)*.23f;
+                growth.y+=age*k.Gene(263)*.21f;
+                growth.z+=age*k.Gene(264)*.27f+(g.HasRelic(4)?.37f:0);
+                fanWidth=1+age*(k.Gene(265)-.5f)*.6f;
                 fry.Accents(k,Tint);
             }
             void FishPair(int id,bool low,Transform rig,float t,float load,float guard,float speed){
                 if(id==0)return;
-                bool wings=id==6 || id==7;
+                bool wings=id==6;
+                bool mitts=id==2 || id==9;
+                if(wings)low=false;
                 float phase=t*(wings?5.6f+speed*4:3.2f)+fitted.plan.Gene(261)*6.28f;
-                float size=(low?.59f:wings?1.02f:.78f)*(.88f+.03f*fitted.plan.age);
+                float size=(low?.59f:wings?(fitted.anatomy.wings>=4?1.25f:.96f):mitts?.66f:.78f)*(.88f+.03f*fitted.plan.age);
+                if(wings)size*=1+.23f*Clamp01(fitted.flap*6);
                 for(int side=0;side<2;side++){
                     float sign=side==0?-1:1;
                     float sway=Sin(phase+side*.31f);
                     var part=extra[(id-1)*2+1-side];
-                    float y=low?.447f:wings?.68f:1.153f;
-                    var anchor=new V(sign*(low?.355f:wings?.281f:.337f),y+.017f*sway,low?-.06f:wings?.16f:.055f);
+                    float y=mitts?.476f:low?.44f:wings?.68f:1.153f;
+                    var anchor=new V(sign*(mitts?.245f:low?.355f:wings?.281f:.337f),y+.017f*sway,mitts?-.086f:low?-.06f:wings?.16f:.055f);
                     part.localPosition=rig.localPosition+rig.localRotation*V.Scale(anchor,rig.localScale);
-                    part.localRotation=rig.localRotation*Quaternion.Euler(5*sway,180+sign*(wings?16:8),sign*((low?-26:13)+sway*(wings?19:6)+16*load-20*guard));
-                    part.localScale=rig.localScale*(size*(1+.07f*load+.06f*guard));
+                    float attack=Clamp01(fitted.flash/.22f);
+                    if(mitts)part.localPosition+=rig.localRotation*new V(-sign*guard*.17f,.16f*guard,-.17f*attack);
+                    float flap=wings?23+Clamp01(fitted.flap*6)*24:6;
+                    part.localRotation=rig.localRotation*Quaternion.Euler(5*sway,180+sign*(wings?16:8),sign*((mitts?-17:low?-26:13)+sway*flap+16*load-20*guard));
+                    part.localScale=rig.localScale*(size*(1+.07f*load+.06f*guard)*unfurl);
                 }
             }
-            public void PoseFry(TideDuel.Swimmer u,float t,float load,float guard,float push,bool nursery,float speed){
+            public void PoseFry(TideDuel.Swimmer u,float t,float load,float guard,float push,bool nursery,float speed,float progress){
                 var g=u.gene;
                 float pulse=Sin(t*4.25f);
                 var rig=fry.rig;
@@ -166,14 +186,17 @@ namespace Luma {
                 var feet=ToScene(u.pos);
                 float stretch=1+.018f*pulse-guard*.12f+push*.054f;
                 float size=(nursery?.70f:.57f)*(g.VisibleAge==0?1:1.09f);
-                rig.localScale=new V(plump,stretch,1+(plump-1)*.56f)*size;
+                float width=Lerp(Max(1,plump-.06f),plump,progress);
+                unfurl=Lerp(.27f,1,progress)+.14f*Sin(PI*progress);
+                rig.localScale=new V(width,stretch,1+(width-1)*.56f)*size;
                 rig.localPosition=feet;
                 rig.localRotation=facing*Quaternion.Euler(7*load-6*push,180,2*speed*Sin(t*11));
                 fry.Animate(t,speed,Sin(PI*delight),load,push,g.VisibleAge==0?0:g.seasons[0]&15);
-                fry.Growth(growth);
+                fry.Growth(V.Lerp(V.one,growth,.68f+.32f*progress),Lerp(1,fanWidth,progress));
                 if(!nursery)fry.Combat(u,t,load,guard,push,speed);
                 FishPair(crown,false,rig,t,load,guard,speed);
                 FishPair(charm,true,rig,t,load,guard,speed);
+                if(sail && crown!=6 && charm!=6)FishPair(6,false,rig,t,load,guard,speed);
                 // The original node remains the camera/replay pivot, with no visible mesh.
                 bodies[(int)u.plan.frame].localPosition=feet+V.up*(size*.76f);
             }

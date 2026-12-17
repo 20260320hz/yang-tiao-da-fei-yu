@@ -28,7 +28,7 @@ namespace Luma {
             int titleId=life.title(friend);
             Line(8+titleId,.246f,1.19f);
             Line(22+titleId,.156f);
-            Line(36+life.nature(friend),.076f);
+            Line(36+FryTemper.Kind(friend),.076f);
             Line(42+friend.anomaly,-.004f);
             Line(58+friend.primary,-.084f);
             Line(CanFuse?48+Chronicle.Prize(enemy):Step==Chapter.Result && Toast?70:

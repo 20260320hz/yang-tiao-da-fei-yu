@@ -36,6 +36,7 @@ public static class ArrivalReview {
     }
     static void Play(int i){
         EditorSceneManager.OpenScene("Assets/Scenes/FirstLight.unity");
+        int previews=EditorSceneManager.previewSceneCount;
         var c=Object.FindFirstObjectByType<FirstLight>();
         c.preview=true;c.Bind();c.SeedPreview(14476+i*31);
         var type=typeof(FirstLight);
@@ -64,21 +65,29 @@ public static class ArrivalReview {
         }
         void KeyPress(int key){Need(Key(key),"button "+key);Act("Key",key,time);Tick(2);}
         try{
+            if(i==0){
+                var relative=new Pose(new V(.12f,0,-.37f),Quaternion.Euler(0,-70,0));
+                Act("PlaceStage",relative);
+                Need(Mathf.Abs(c.transform.position.y+(float)Get("eyeY"))<.001f,"relative tracking origin");
+            }
             var p=new Pose(new V(-.32f,i%2==0?1.12f:1.79f,.54f),Quaternion.Euler(8,59*i+21,0));
             for(int n=0;n<6;n++)Need(!(bool)Act("OpeningReady",Pose.identity,.03f),"identity");
             bool ready=false;
             for(int n=0;n<10;n++)ready|=(bool)Act("OpeningReady",p,.03f);
             Need(ready,"no tracking");Act("BeginArrival");
             cam.transform.SetPositionAndRotation(p.position,p.rotation);
-            foreach(float t in new[]{1.63f,3.15f,4.02f,5.55f,6.28f}){
+            foreach(float t in new[]{1.63f,3.15f,3.68f,4.08f,4.8f,5.55f,6.28f}){
                 Frame(t);
-                Need(Active("Fry/Head") && !Active("Aster") && !Active("Keeper"),"wrong cinematic actor "+t);
+                Need(!Active("Aster") && !Active("Keeper"),"old cinematic actor "+t);
+                if(t<3.4f || t>4.7f)Need(Active("Fry/Head"),"no fish "+t);
+                if(t==3.68f)Need(Active("FirstSplash/Whack"),"no tail slap");
                 Snap("Shot"+Mathf.RoundToInt(100*t));
             }
             p.rotation=Quaternion.Euler(7,59*i+10,0);
             Act("FrameStage",p,7.56f,.016f);
             cam.transform.rotation=p.rotation;
-            Frame(8.6f);Snap("Title");Need(Active("Dialogue/Line0"),"logo");
+            Frame(8.6f);Need(!Active("FirstSplash") && !Active("Fry"),"intro leaked");
+            Snap("Title");Need(Active("Dialogue/Line0"),"logo");
             Frame(10.15f);Snap("Egg");
             var egg=c.transform.Find("Seed");
             var view=cam.WorldToViewportPoint(egg.position);
@@ -186,8 +195,12 @@ public static class ArrivalReview {
             Need(Active("Voyage/Forum/Runner0/Lineage/Fry/Head"),"battle fry");Snap("Duel");
             Debug.Log("ArrivalTest route="+i+" surprise="+Event("card")+" trial="+c.Trial);
         }finally{
+            // The screenshot ends inside the fight, before TideDuel's normal
+            // result cleanup. Release this route's PhysX scene and contact handler.
+            ((TideDuel)Get("duel"))?.Dispose();
             cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);
             Object.DestroyImmediate(tex);Object.DestroyImmediate(mat);
         }
+        Need(EditorSceneManager.previewSceneCount==previews,"preview scene leak in route "+i);
     }
 }
