@@ -21,8 +21,8 @@ public static class VerifyTouchPaths
         int Call(string key,params object[] args)=>(int)type.GetMethod(key,flags).Invoke(c,args);
         var seed=c.transform.Find("Seed");
         var tag=c.transform.Find("Dialogue/Line4");
-        c.preview=true;c.Bind();c.Seek(13);
-        c.Choose(0,13);
+        c.preview=true;c.Bind();c.Seek(8.6f);
+        c.Choose(0,8.6f);
         Require(c.Step==FirstLight.Chapter.Shell && !tag.gameObject.activeInHierarchy,"Logo input");
         c.Seek(15.2f);
         var posture=type.GetMethod("CheckPosture",flags);

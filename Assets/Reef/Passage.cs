@@ -294,7 +294,12 @@ namespace Luma
         void Voyage(float t){
             Show(world,true);
             float dt=t-entered;
-            if(Step==Chapter.Hatch && dt>=1.5f){State(!Isolated && PlayerPrefs.HasKey(Slot)?Chapter.Resume:Chapter.Guide,t);dt=0;}
+            if(Step==Chapter.Hatch && dt>=1.5f){
+                if(!Isolated && PlayerPrefs.HasKey(Slot)){arrival=false;State(Chapter.Resume,t);}
+                else if(arrival)FirstMeal(t);
+                else State(Chapter.Guide,t);
+                dt=0;
+            }
             if(Step==Chapter.Change && dt>=1.45f){FinishRound(t);dt=0;}
             bool fight=Step==Chapter.Fight;
             bool grow=Step==Chapter.Change || Step==Chapter.Hatch;

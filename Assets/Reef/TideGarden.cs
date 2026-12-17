@@ -437,6 +437,7 @@ namespace Luma {
             float size=.318f+.058f*Clamp01(friend.Mass/180f);
             cub.localScale=new V(1,1+.024f*breathe,1)*size;
             GrowPose();
+            ReactSurprise();
             if(!greeting && !showing && !juggling && !tasting)FollowCub();
 
             for(int j=0;j<a.heads;j++){

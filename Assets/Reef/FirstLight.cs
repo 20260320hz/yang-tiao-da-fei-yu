@@ -53,11 +53,11 @@ namespace Luma
         void OnDisable()=>EnhancedTouchSupport.Disable();
         void StartStory()
         {
-            begun=true;start=Time.time;answered=-99;
+            BeginArrival();begun=true;start=Time.time;answered=-99;
             source.Stop();source.Play();
             Debug.Log("[FirstLight] Begin 360 / "+eyeY+" / melee / isolated="+Isolated);
         }
-        public const float TutorialAt=15f;
+        public const float TutorialAt=10f;
         // At rest the centre is ~15 degrees below level. The caption is
         // angled toward the eyes and set slightly back, clear of the shell.
         const float EggDrop=.156f, EggReach=.572f, HintDrop=.335f, HintReach=.61f;
@@ -65,13 +65,16 @@ namespace Luma
         void Update()
         {
             if(preview)return;
-            if(!begun){AlignStage();StartStory();}
+            var pose=Head();
+            if(!begun){
+                if(!OpeningReady(pose,Time.unscaledDeltaTime))return;
+                StartStory();
+            }
             float t=Frozen?pausedAt:Time.time-start;
-            // The initial tracking origin may not be ready on the first frame.
-            if(!positioned && t>=14.76f){AlignStage();positioned=true;}
-            if(positioned && Step==Chapter.Shell)CheckPosture(Head().position.y,Time.unscaledDeltaTime);
+            FrameStage(pose,t,Time.unscaledDeltaTime);
             if(menu==Desk.Replay)DrawReplay(Time.unscaledDeltaTime);
             Seek(t);
+            GuideFrame(t);
             ReadControls(t);
         }
         static float E(float t,float a,float b)=>SmoothStep(0,1,(t-a)/(b-a));
@@ -103,108 +106,154 @@ namespace Luma
             if(menu==Desk.Fitting)FitFrame(preview?1f/24:Min(.1f,Time.unscaledDeltaTime));
             if(Frozen)return;
             Layout(elapsed);
-            float y=eyeY;
-            // One pass through the breach. No second approach or camera motion.
-            float t=elapsed<6.1f ? elapsed*.98f :
-                elapsed<9.21f ? Lerp(5.978f,14.55f,(elapsed-6.1f)/3.11f) :
-                elapsed<10.42f ? Lerp(14.55f,17.8f,(elapsed-9.21f)/1.21f) :
-                20.58f+(elapsed-10.42f)*3.31f;
-            if(elapsed>=12.2f)t=26.4718f+elapsed-12.2f;
-            Scale(keeper,.96f*(1-E(elapsed,2.25f,3.15f)));
-            keeper.localPosition=new V(.63f,y-1.34f,2.32f);
-            scarfA.localRotation=Quaternion.Euler(0,0,-9+7*Sin(elapsed*4));
-            scarfB.localRotation=Quaternion.Euler(0,0,-12+10*Sin(elapsed*4+1.5f));
-            bool logo=elapsed>=11.62f && elapsed<14.92f;
-            int id=logo ? 0 : elapsed<TutorialAt ? -1 : answered<0 ? 4 : elapsed-answered<1.45f?6:-1;
-            Say(id,1);
-            if(logo){
-                words.localPosition=new V(0,y,1.65f);
-                words.localRotation=Quaternion.identity;
-                words.localScale=V.one*(.89f+.09f*E(elapsed,11.62f,13.9f))*
-                    E(elapsed,11.62f,11.89f)*(1-E(elapsed,14.64f,14.92f));
-            }
             if(answered>=0 && elapsed-answered>=.48f){
+                Say(elapsed-answered<1.45f?6:-1,1);
                 Scale(seed,0);
                 Voyage(elapsed);
                 return;
             }
-            for(int i=0;i<jellies.Length;i++){
-                float a=1.12f+i*.72f+t*.037f;
-                Transform jelly=jellies[i];
-                jelly.localPosition=new V(Sin(a)*(5.5f+.7f*(i%3)),3.15f+3.8f*E(Cos(a),.60f,.97f)+1.35f*Sin(.63f*t+i*2)+.55f*(i%3),Cos(a)*6.2f);
-                jelly.localRotation=Quaternion.Euler(6,0,Sin(t+i)*13);
-                jelly.localScale=new V(1,1+.22f*Sin(2*t+i),1)*(.78f+.18f*(i%4));
+            OpeningSound(elapsed);
+            float t=elapsed;
+            bool logo=t>=7.875f && t<9.48f;
+            Say(logo ? 0 : t<TutorialAt ? -1 : answered<0 ? 4 : 6,1);
+            if(logo){
+                words.localPosition=new V(0,eyeY+.071f,1.62f);
+                words.localRotation=Quaternion.identity;
+                words.localScale=V.one*(.90f+.10f*E(t,7.88f,9.34f))*
+                    E(t,7.875f,8.06f)*(1-E(t,9.27f,9.48f));
             }
-            // The guardian circles in, recognises the viewer, then turns to face the breach.
-            float near=E(t,0,5.35f),turn=E(t,8.2f,11.15f),ret=E(t,16.6f,19.85f),loss=E(t,21.3f,24.75f);
-            float hit=(1-E(t,14.65f,17.2f))*E(t,14.46f,14.75f);
-            float ex=turn-ret;
-            // Shift the lighting at the breach. Never drive the headset pose.
-            var tint=Color.Lerp(Color.white,new Color(1,.12f,.28f,1),E(t,7.35f,11.6f)*(1-E(t,16.16f,18.2f)));
-            tint=Color.Lerp(tint,new Color(.018f,.028f,.09f,1),E(elapsed,10.8f,11.64f)*(1-E(elapsed,14.75f,15.9f)));
+
+            // Everything moves in stage space. The player keeps their own camera, including pitch.
+            float day=E(t,.06f,1.56f);
+            float eclipse=E(t,3.71f,4.43f)*(1-E(t,6.08f,6.70f));
+            float night=E(t,6.54f,7.29f)*(1-E(t,9.38f,10.8f));
+            Color tint=Color.Lerp(new Color(.026f,.05f,.135f),Color.white,day);
+            tint=Color.Lerp(tint,new Color(.73f,.085f,.22f),eclipse);
+            tint=Color.Lerp(tint,new Color(.009f,.018f,.06f),night);
             if(sky && skyTint!=tint){
-                skyTint=tint;
-                sky.SetColor("_BaseColor",tint);
+                skyTint=tint;sky.SetColor("_BaseColor",tint);
             }
-            float meet=E(t,3.42f,6.92f)*(1-E(t,7.65f,9.88f));
-            float farewell=0;
-            float sway=Sin(t*1.52f);
-            float x=Lerp(-5.31f,.23f,near)-1.32f*ex-.44f*Bell(t,7.35f,11.78f)-.23f*hit;
-            x-=.24f*meet+.52f*farewell;
-            float h=Lerp(4.96f,y,near)+.106f*sway+.42f*ex-.28f*loss-.23f*hit;
-            float z=Lerp(11.9f,3.19f,near)+1.01f*ex-.58f*hit+.35f*loss-.93f*meet-.56f*farewell;
-            beast.localPosition=new V(x,h,z);
-            beast.localRotation=Quaternion.Euler(-16*(1-near)+4*sway+21*ex+9*hit,
-                -39*(1-near)+13*Sin(t*.98f)-116*ex-29*meet-34*farewell,
-                24*(1-near)+6*Sin(t*1.27f)+28*Bell(t,8,11.3f)+11*hit*Sin(t*15)-16*loss);
-            Scale(beast,(1-loss)*(.94f+.12f*ex));
-            float lift=12*Sin(2*t)+6*Sin(3.3f*t)-22*ret+-14*ex+hit*8*Sin(23*t);
+            for(int i=0;i<jellies.Length;i++){
+                float a=1.12f+i*.82f+t*.041f;
+                Transform jelly=jellies[i];
+                jelly.localPosition=new V(Sin(a)*(6.2f+.7f*(i%3)),eyeY+.88f+1.53f*Sin(.63f*t+i*2),Cos(a)*7.2f);
+                jelly.localRotation=Quaternion.Euler(6,0,Sin(t+i)*13);
+                jelly.localScale=new V(1,1+.22f*Sin(2*t+i),1)*((.78f+.18f*(i%4))*(1-night));
+            }
+            GuardianFlyby(t);
+            Breach(t);
+            float response=Bell(t,touched,touched+.62f);
+            EggLanding(t,response);
+            MoteTrail(t,response);
+        }
+
+        // CrestScore runs at 24 frames per second. Keep the original pitch. After
+        // frame 174, splice into its silent bar, then let the harp (267) lead the title.
+        bool scoreSpliced;
+        void OpeningSound(float t){
+            if(!begun || preview || answered>=0 || !source || !source.clip || source.loop || !source.isPlaying)return;
+            if(t>=7.25f && t<TutorialAt && !scoreSpliced && source.clip.length>13.25f){
+                source.volume=0;
+                source.time=t+3.25f;
+                scoreSpliced=true;
+            }
+            if(t>=7.09f && t<7.25f)source.volume=1-E(t,7.09f,7.25f);
+            else if(t>=7.25f && t<7.88f)source.volume=E(t,7.25f,7.77f);
+            else if(t>=7.88f && t<9.63f)source.volume=.91f;
+            else if(t>=9.63f){
+                source.volume=.91f*(1-E(t,9.63f,10f));
+                if(t>=10f){source.Stop();source.volume=1;}
+            }
+        }
+
+        void GuardianFlyby(float t){
+            // Silhouette in the foreground gives a human scale to the first wide shot.
+            float pass=E(t,1.13f,2.37f);
+            Scale(keeper,.91f*(1-E(t,1.98f,2.37f)));
+            keeper.localPosition=new V(.54f+.63f*pass,eyeY-1.32f,2.28f);
+            scarfA.localRotation=Quaternion.Euler(0,0,-10+9*Sin(t*5)-16*pass);
+            scarfB.localRotation=Quaternion.Euler(0,0,-13+13*Sin(t*5+1.5f)-20*pass);
+
+            float approach=E(t,.47f,2.95f);
+            float glance=Bell(t,2.46f,3.69f);
+            float vault=E(t,3.36f,4.81f);
+            float overhead=E(t,3.79f,5.16f);
+            // The near eye sits 60 cm off the animal's centre. Its turn brings
+            // that eye onto the player's sightline, then the fins sweep overhead.
+            float x=Lerp(-5.75f,.10f,approach)+.65f*vault;
+            float y=eyeY+Lerp(2.43f,.03f,approach)+.063f*Sin(4.2f*t)+4.93f*vault;
+            float z=Lerp(15.4f,3.57f,approach)-.33f*glance-13.2f*overhead;
+            beast.localPosition=new V(x,y,z);
+            beast.localRotation=Quaternion.Euler(
+                -8*(1-approach)+2*Sin(3*t)+11*Bell(t,3.35f,4.48f),
+                -19-16*approach+31*vault,
+                21*(1-approach)+4*Sin(3*t)-18*Bell(t,3.26f,4.64f));
+            Scale(beast,1.54f*E(t,.28f,1.13f)*(1-E(t,4.92f,5.28f)));
+            float lift=13*Sin(t*3.3f)+22*Bell(t,3.09f,3.89f)-16*Bell(t,3.9f,4.64f);
             wingL.localRotation=Quaternion.Euler(0,0,-lift);
             wingR.localRotation=Quaternion.Euler(0,0,lift);
             left.localRotation=Quaternion.Euler(8*Sin(3*t),0,13*Sin(2*t+.4f));
             right.localRotation=Quaternion.Euler(8*Sin(3*t),0,-13*Sin(2*t));
             tail.localRotation=Quaternion.Euler(Sin(t*1.65f)*18,Sin(t*2.1f)*17,0);
-            eyes.localScale=new V(1,Max(.04f,1-.95f*Pow(Max(0,Cos((t-5.65f)*1.65f)),110)-E(t,21.05f,21.86f)),1);
-            // The beam lives beyond the guardian. A radial wave rolls out, never moving the camera.
-            Scale(gate,(1+.17f*E(t,10.2f,13.7f))*E(t,6.7f,10.25f)*(1-E(t,15.45f,17.2f)));
-            fault.localRotation=Quaternion.Euler(0,0,t*17);
-            eye.localScale=new V(1,.09f+.91f*E(t,8.7f,10.55f),1);
-            float ray=E(t,13.5f,14.52f)*(1-E(t,16,16.32f));
-            var origin=gate.localPosition+new V(0,0,-.6f);
+            eyes.localScale=new V(1,1-.97f*Bell(t,3.11f,3.26f),1);
+        }
+
+        void Breach(float t){
+            // The eye snaps open on two isolated notes. Lance, refracted halo
+            // and debris originate at the same point, at any seated/standing height.
+            const float impact=146f/24;
+            float pull=E(t,6.25f,7.24f);
+            float iris=E(t,4.39f,4.63f)*.42f+E(t,4.89f,5.04f)*.58f;
+            gate.localPosition=new V(1.2f*(1-iris),eyeY+.41f-.28f*iris,11.4f-1.27f*iris);
+            Scale(gate,E(t,3.78f,4.65f)*(1.19f+.34f*iris)*(1-pull));
+            fault.localRotation=Quaternion.Euler(0,0,t*18+pull*123);
+            eye.localScale=new V(1,.05f+.95f*iris,1);
+            shield.localPosition=new V(0,eyeY,4.36f);
+            Scale(shield,E(t,5.02f,5.53f)*(1-.21f*pull)*(1-E(t,impact,6.47f)));
+            shield.localRotation=Quaternion.Euler(0,0,41*t+26*pull);
+            float ray=E(t,5.63f,impact)*(1-E(t,impact,6.29f));
+            var origin=gate.localPosition+new V(0,0,-.65f);
             var delta=shield.localPosition-origin;
             Scale(beam,ray);
             beam.localRotation=Quaternion.LookRotation(delta)*Quaternion.Euler(0,0,t*345);
             beam.localPosition=origin+.5f*delta*ray;
             if(ray>.001f)beam.localScale=new V(Sqrt(ray),Sqrt(ray),ray*delta.magnitude/7.8f);
-            Scale(nova,E(t,14.47f,14.57f)*(1-E(t,15.98f,16.67f))*(.89f+.19f*Sin(t*22)));
-            nova.localRotation=Quaternion.Euler(0,0,68*t);
-            Scale(shield,E(t,11.35f,13.2f)*(1+.042f*Sin(t*13)*hit)*(1-E(t,16,17.45f)));
-            shield.localRotation=Quaternion.Euler(0,0,18*t);
-            float wave=t<15.35f?t-14.48f:t-15.35f;
-            Scale(shock,wave>0 && wave<1.2f?wave*7:0);
-            shock.localPosition=new V(.16f,1.93f,4.75f-.9f*wave);
-            float birth=E(elapsed,14.78f,15.02f);
-            float beat=Pow(Max(0,Sin((t-25)*3.49f)),12);
-            float response=Bell(elapsed,touched,touched+.62f);
-            seed.localPosition=new V(0,y-EggDrop+.007f*Sin(t*2),Lerp(2f,EggReach,birth)-.029f*response);
-            seed.localRotation=Quaternion.Euler(0,17*Sin(1.65f*t),Sin(t)*6);
-            Scale(seed,birth*(.55f+.033f*beat+.08f*response)*(1-E(elapsed,answered+.18f,answered+.48f)*(answered<0?0:1)));
+            nova.localPosition=shield.localPosition-V.forward*.18f;
+            Scale(nova,E(t,impact-.023f,impact+.072f)*(1-E(t,6.21f,6.91f))*1.46f);
+            nova.localRotation=Quaternion.Euler(0,0,86*t+pull*70);
+            float wave=E(t,impact,6.68f);
+            shock.localPosition=shield.localPosition-V.forward*(wave*1.63f);
+            Scale(shock,t<6.68f?wave*6.4f:0);
+        }
+
+        void EggLanding(float t,float response){
+            float flight=E(t,9.21f,TutorialAt);
+            float hatch=E(t,8.75f,9.62f);
+            float beat=Pow(Max(0,Sin((t-TutorialAt)*3.49f)),12);
+            // Ease in inverse depth for a constant apparent speed in the last metre.
+            float z=1/Lerp(1/3.12f,1/EggReach,flight);
+            seed.localPosition=new V(0,eyeY-Lerp(.76f,EggDrop,flight)+.006f*Sin(t*2),z-.029f*response);
+            seed.localRotation=Quaternion.Euler(0,17*Sin(1.65f*t)+160*(1-flight),Sin(t)*6);
+            Scale(seed,hatch*(.55f+.033f*beat+.08f*response)*(1-E(t,answered+.18f,answered+.48f)*(answered<0?0:1)));
+        }
+
+        void MoteTrail(float t,float response){
+            float burst=E(t,6.08f,6.54f);
+            float pulse=Bell(t,.03f,.56f)+.66f*Bell(t,.57f,.98f);
             for(int i=0;i<stars.Length;i++){
-                float k=i*.618034f, a=k*PI*2;
-                float f=Repeat(k,1),speed=.45f+f;
-                float r=1.64f+1.1f*Cos(k*11);
-                V p=new V(r*Cos(a+speed*t*.7f),y+r*.51f*Sin(a+speed*t),2.8f+1.3f*Sin(2*a+t));
-                float dissolve=E(t,20.6f+f,22.9f+f);
-                float gather=E(t,22.7f+1.14f*f,25.45f+.91f*f);
-                V sourcePoint=new V(1.96f*Cos(a),y+.42f*Sin(a),2.92f+.37f*Sin(4*a));
-                float burst=Bell(t,14.5f,17.8f);
-                var v=V.Lerp(sourcePoint,p,dissolve);
-                if(t<18)v=sourcePoint+new V(2.4f*Cos(a),1.9f*Sin(a),-1.2f*f)*burst;
-                if(t>26.4f){
-                    v=seed.localPosition+new V(.36f*Cos(a+t),.31f*Sin(a+t),.31f*Sin(a*3+t));
-                }else v=V.Lerp(v,seed.localPosition,gather);
-                stars[i].localPosition=v;stars[i].localRotation=Quaternion.Euler(0,0,(a+t)*Rad2Deg);
-                Scale(stars[i],burst*1.6f+1.48f*E(t,20.55f+f,21.9f+f)*(1-gather)+response*.65f);
+                float k=i*.618034f,a=k*PI*2;
+                float f=Repeat(k,1);
+                float pull=E(t,6.44f+.22f*f,7.19f+.1f*f);
+                float angle=a+pull*2.5f;
+                float ring=(.31f+.12f*pulse)*E(t,0,.13f)*(1-E(t,.78f,1.27f));
+                float r=ring+(1.56f+2.55f*f)*burst*(1-pull);
+                V centre=new V(0,eyeY,4.36f);
+                V p=centre+new V(r*Cos(angle),r*.73f*Sin(angle),-burst*(1-pull)*(1.1f+1.68f*f));
+                float flare=E(t,6.075f,6.16f)*(1-E(t,7.01f,7.3f));
+                if(t>=7.3f)p=seed.localPosition+new V(.28f*Cos(a+t),.23f*Sin(a+t),.18f*Sin(a*3+t));
+                stars[i].localPosition=p;
+                stars[i].localRotation=Quaternion.Euler(0,0,angle*Rad2Deg-90);
+                Scale(stars[i],.72f*ring+1.65f*flare+response*.54f);
             }
         }
     }

@@ -1,0 +1,142 @@
+using System;
+using System.IO;
+using System.Reflection;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Luma;
+using Object=UnityEngine.Object;
+using V=UnityEngine.Vector3;
+
+public static class ArrivalReview {
+    const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
+    const string Dir="Logs/Arrival/";
+    static void Need(bool ok,string why){if(!ok)throw new InvalidOperationException("ArrivalTest "+why);}
+    public static void BakeAndCheck(){ReefMaker.AddFirstSteps();Run();}
+    public static void Suite(){
+        Run();
+        ShowcaseTour.Regression();
+    }
+    public static void Run(){
+        Directory.CreateDirectory(Dir);
+        UnityEngine.InputSystem.EnhancedTouch.EnhancedTouchSupport.Enable();
+        try{for(int i=0;i<6;i++)Play(i);}
+        finally{UnityEngine.InputSystem.EnhancedTouch.EnhancedTouchSupport.Disable();}
+        Debug.Log("ArrivalTest PASS tracking, hand coaching, cancel, pause, 6 recipes, swipe/push/grip, animal rescue, sparring");
+    }
+    static void Play(int i){
+        EditorSceneManager.OpenScene("Assets/Scenes/FirstLight.unity");
+        var c=Object.FindFirstObjectByType<FirstLight>();
+        c.preview=true;c.Bind();c.SeedPreview(14476+i*31);
+        var type=typeof(FirstLight);
+        object Get(string field)=>type.GetField(field,Flags).GetValue(c);
+        object Act(string name,params object[] args)=>type.GetMethod(name,Flags).Invoke(c,args);
+        bool Active(string name)=>c.transform.Find(name).gameObject.activeInHierarchy;
+        bool Key(int id)=>Active("TideDesk/Key"+id);
+        int Slot()=>(int)type.GetProperty("OrchardSlot",Flags).GetValue(c);
+        var cam=Camera.main;
+        var rt=RenderTexture.GetTemporary(960,640,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+        var old=RenderTexture.active;cam.targetTexture=rt;
+        var tex=new Texture2D(960,640,TextureFormat.RGB24,false);
+        var dome=c.transform.Find("Horizon").GetComponent<MeshRenderer>();
+        var mat=Object.Instantiate(dome.sharedMaterial);dome.sharedMaterial=mat;
+        type.GetField("sky",Flags).SetValue(c,mat);
+        float time=0;
+        void Frame(float t){
+            time=t;c.Seek(t);Act("GuideFrame",t);
+        }
+        void Tick(int n){for(int k=0;k<n;k++)Frame(time+1/30f);}
+        void Snap(string file){
+            if(i!=0)return;
+            cam.Render();RenderTexture.active=rt;
+            tex.ReadPixels(new Rect(0,0,960,640),0,0,false);
+            File.WriteAllBytes(Dir+file+".jpg",tex.EncodeToJPG(94));
+        }
+        void KeyPress(int key){Need(Key(key),"button "+key);Act("Key",key,time);Tick(2);}
+        try{
+            var p=new Pose(new V(-.32f,i%2==0?1.12f:1.79f,.54f),Quaternion.Euler(8,59*i+21,0));
+            for(int n=0;n<6;n++)Need(!(bool)Act("OpeningReady",Pose.identity,.03f),"identity");
+            bool ready=false;
+            for(int n=0;n<10;n++)ready|=(bool)Act("OpeningReady",p,.03f);
+            Need(ready,"no tracking");Act("BeginArrival");
+            cam.transform.SetPositionAndRotation(p.position,p.rotation);
+            foreach(float t in new[]{1.63f,3.15f,4.02f,5.55f,6.28f}){
+                Frame(t);Snap("Shot"+Mathf.RoundToInt(100*t));
+            }
+            p.rotation=Quaternion.Euler(7,59*i+10,0);
+            Act("FrameStage",p,7.56f,.016f);
+            cam.transform.rotation=p.rotation;
+            Frame(8.6f);Snap("Title");Need(Active("Dialogue/Line0"),"logo");
+            Frame(10.15f);Snap("Egg");
+            var egg=c.transform.Find("Seed");
+            var view=cam.WorldToViewportPoint(egg.position);
+            Need(view.z>0 && Mathf.Abs(view.x-.5f)<.01f && view.y>.25f && view.y<.55f,"egg offset "+view);
+            var forward=c.transform.forward;
+            var away=new Pose(p.position,p.rotation*Quaternion.Euler(0,110,0));
+            for(int k=0;k<34;k++)Act("FrameStage",away,11f,.03f);
+            Frame(11);
+            Need(V.Angle(forward,c.transform.forward)<.1f && (bool)Get("rescue"),"world followed gaze");
+            var pause=c.transform.Find("TideDesk/Key1");
+            Need(V.Angle(away.rotation*V.forward,pause.position-p.position)<32,"pause unavailable");
+            Act("FrameStage",p,11.2f,.03f);
+            Frame(13.71f);Snap("Teach");
+            Need(Active("FirstSteps/Glove"),"missing gesture");
+            c.Choose(0,time);Tick(60);
+            Need(c.Step==FirstLight.Chapter.Hub && (bool)Get("orchard") && !Key(61) && Key(1),"starter route");
+            Tick(90);Snap("Feed");
+            if(i==0){
+                KeyPress(1);Need(!Active("FirstSteps"),"pause occlusion");KeyPress(3);
+                KeyPress(0);Need(!(bool)Get("shopping") && c.Trial==0,"cancel changed egg");
+                Act("FirstMeal",time);Tick(2);
+            }
+            // Feed by real recogniser samples in rotated, translated stage space.
+            var trace=type.GetField("leftOrchard",Flags);
+            float clock=1;
+            void Finger(V pos,float gap=.084f,bool tracked=true){
+                object[] a={trace.GetValue(c),-10,tracked,pos,gap,-1,clock};
+                Act("OrchardInput",a);trace.SetValue(c,a[0]);clock+=.03f;
+            }
+            var tray=c.transform.Find("Wilds/Pantry");
+            void Swipe(){
+                var before=Slot();
+                for(int j=0;j<4;j++)Finger(tray.TransformPoint(new V(-.16f+.075f*j,.45f,.37f)));
+                Need(Slot()==(before+1)%6,"swipe");
+                Act("WaveFood",1f);Need(Slot()==(before+1)%6,"cooldown");
+                Finger(V.zero,.084f,false);Tick(30);
+            }
+            for(int n=0;n<(i+4)%6;n++)Swipe();
+            Need(Slot()==i,"recipe");
+            var s=tray.Find("Snack"+i);
+            Need(s.gameObject.activeInHierarchy && V.Distance(p.position,s.position)<.66f,"fruit reach");
+            if(i%3==0){
+                var origin=s.position;
+                Finger(origin,.07f);Finger(origin,.014f);
+                Need((int)Get("gripped")==i,"grip");
+                Finger(origin+c.transform.forward*.09f,.018f);Finger(origin+c.transform.forward*.12f,.08f);
+            }else if(i%3==1){
+                for(int j=0;j<4;j++)Finger(s.position+c.transform.forward*(-.14f+j*.045f));
+            }else Act("ReleaseWorld",1300+i);
+            Tick(16);Snap("Throw");Tick(25);
+            Need(c.Trial==1,"meal did not hatch "+i);
+            var pet=(Genome)Get("friend");
+            Need((pet.seasons[0]&15)==new[]{8,4,3,5,1,7}[i],"wrong genes");
+            Tick(50);Snap("Crowd");
+            var prank=Get("prank");
+            object Event(string field)=>prank.GetType().GetField(field).GetValue(prank);
+            Need((bool)Event("live"),"intro prank missing");
+            if(i%2==0)Act("WaveFood",1f);
+            else Act("Greet",Get("nuzzle"));
+            Tick(10);Need((float)Event("rescue")>=0,"rescue ignored");
+            Snap("Rescue");Tick(120);Snap("After");
+            Tick(170);
+            Need(Key(63) && !Key(11),"toolbar closed");Snap("Compact");
+            KeyPress(63);Need(Key(11) && Key(63),"open tool");Snap("Tools");
+            KeyPress(63);Need(!Key(11),"collapse");
+            Need(Key(10),"sparring unavailable");KeyPress(10);
+            Need(c.Step==FirstLight.Chapter.Fight,"match");
+            Debug.Log("ArrivalTest route="+i+" surprise="+Event("card")+" trial="+c.Trial);
+        }finally{
+            cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);
+            Object.DestroyImmediate(tex);Object.DestroyImmediate(mat);
+        }
+    }
+}

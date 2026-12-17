@@ -7,7 +7,7 @@ namespace Luma {
         const int KeyBase=10;
         enum Desk { Play, Home, Pause, Quit, Abandon, Restart, Replay, Journal, Trade, Fitting }
         Desk menu;
-        readonly Transform[] keys=new Transform[63];
+        readonly Transform[] keys=new Transform[64];
         Transform notes;
         int note=-2;
         float pausedAt,lastKey=-10;
@@ -32,7 +32,7 @@ namespace Luma {
             if((showing || juggling) && circus)Show(circus,false);
             if(juggling){Show(pocket,false);Show(streak,false);}
             if(train)Show(train,false);HideFinds();
-            menu=next;ResetHold();aimArmed=false;tap=default;
+            HideCoach();menu=next;ResetHold();aimArmed=false;tap=default;
             Layout(t);
         }
         bool HasReplay=>Step==Chapter.Result && bestFrameCount>1;
@@ -81,11 +81,16 @@ namespace Luma {
                 Button(7,-.117f,-.13f);Button(menu==Desk.Quit?8:menu==Desk.Restart?18:9,.117f,-.13f);
             }else{
                 float top=Step==Chapter.Fight?.114f:showing?.198f:.094f;
-                Button(1,.302f,top,.56f,.87f);
-                if(Step==Chapter.Shell && t<TutorialAt)Button(2,-.302f,.094f,.56f,.87f);
-                else if(Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Guide && Step!=Chapter.Resume)
+                bool inFilm=Step==Chapter.Shell && t<TutorialAt;
+                if(inFilm){
+                    Button(1,.343f,-.227f,.56f,.8f);
+                    Button(2,-.343f,-.227f,.56f,.8f);
+                }else Button(1,.302f,top,.56f,.87f);
+                if(!inFilm && Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Guide && Step!=Chapter.Resume)
                     Button(0,-.302f,top,.56f,.87f);
-                if(Step==Chapter.Hub && shopping){
+                if(Step==Chapter.Hub && shopping && orchard){
+                    ClearBooth();
+                }else if(Step==Chapter.Hub && shopping){
                     ClearBooth();Slip(!mixing?54:ingredient<0?73:74,0,.224f,.82f);
                     if(challenge==0)Button(mixing?62:61,0,-.235f,.56f,1.07f);
                 }else if(Step==Chapter.Hub && tasting){
@@ -106,24 +111,39 @@ namespace Luma {
                     message=depart?-1:CloseMessage();
                     if(!depart)Button(29,.302f,-.13f,.56f,.89f);
                     if(!depart && approach>.91f)Button(37,-.302f,-.13f,.56f,.89f);
+                }else if(Step==Chapter.Hub && QuietLesson(t)){
+                    if(challenge>0 && t-firstBite>3f){
+                        Button(10,-.296f,-.198f,.56f,.93f);
+                        Button(41,.296f,-.198f,.56f,.93f);
+                    }
                 }else if(Step==Chapter.Hub){
                     message=roaming?52:GardenMessage();
                     if(dishTime>0 && !roaming && visitorLine<0 && !help){
                         message=-1;ClearBooth();Slip(dishLabel,0,.26f,.93f);
                     }
-                    if(CanTaste)Button(48,.302f,.178f,.56f,.92f);
-                    if(!roaming && OwnPet && visitorLine<0)
-                        Button(41,-.302f,.178f,.56f,.92f);
-                    Button(24+biome,-.302f,-.004f,.56f,.89f);
-                    Button(roaming?28:27,.302f,-.004f,.56f,.89f);
-                    Button(KnowsRival?23:10,-.207f,-.258f);Button(11,0,-.258f);
-                    if(visitorLine<0 || completed)Button(completed?12:help?22:21,.207f,-.258f);
-                    if(challenge<HatchRounds)Button(completed?31:30,-.302f,-.094f,.56f,.88f);
-                    else Button(friend.Ash?33:34,-.302f,-.094f,.56f,.88f);
-                    bool recall=completed && friend.Age>0 && !friend.Ash;
-                    if(recall)Button(friend.VisibleAge>0?32:33,.302f,-.094f,.56f,.88f);
-                    if(completed)Button(37,-.302f,-.17f,.56f,.88f);
-                    if(completed || visitorLine<0)Button(35,.302f,recall?-.17f:-.094f,.56f,.88f);
+                    if(compactHub && !roaming)Button(63,0,-.258f);
+                    if(compactHub && !toolsOpen && !roaming){
+                        if(CanTaste)Button(48,.302f,-.11f,.56f,.92f);
+                        if(OwnPet && visitorLine<0)Button(41,.302f,-.202f,.56f,.92f);
+                        Button(KnowsRival?23:10,-.302f,-.202f,.56f,.92f);
+                        if(completed)Button(12,-.302f,-.11f,.56f,.92f);
+                    }else{
+                        if(CanTaste)Button(48,.302f,.178f,.56f,.92f);
+                        if(!roaming && OwnPet && visitorLine<0)
+                            Button(41,-.302f,.178f,.56f,.92f);
+                        Button(24+biome,-.302f,-.004f,.56f,.89f);
+                        Button(roaming?28:27,.302f,-.004f,.56f,.89f);
+                        Button(KnowsRival?23:10,-.207f,-.258f);
+                        if(compactHub && !roaming)Button(11,-.146f,.094f,.56f,.92f);
+                        else Button(11,0,-.258f);
+                        if(visitorLine<0 || completed)Button(completed?12:help?22:21,.207f,-.258f);
+                        if(challenge<HatchRounds)Button(completed?31:30,-.302f,-.094f,.56f,.88f);
+                        else Button(friend.Ash?33:34,-.302f,-.094f,.56f,.88f);
+                        bool recall=completed && friend.Age>0 && !friend.Ash;
+                        if(recall)Button(friend.VisibleAge>0?32:33,.302f,-.094f,.56f,.88f);
+                        if(completed)Button(37,-.302f,-.17f,.56f,.88f);
+                        if(completed || visitorLine<0)Button(35,.302f,recall?-.17f:-.094f,.56f,.88f);
+                    }
                 }
                 if(Step==Chapter.Result){
                     message=VictoryNote(t);
@@ -194,7 +214,7 @@ namespace Luma {
         void Key(int k,float t){
             if(k==0){Back(t);return;}
             switch(k){
-                case 1:SetMenu(Desk.Pause,t);return;
+                case 1:if(rescue)AlignStage();SetMenu(Desk.Pause,t);return;
                 case 2:start=Time.time-TutorialAt;source.Stop();positioned=true;AlignStage();Seek(TutorialAt);break;
                 case 3:SetMenu(Desk.Play,t);break;
                 case 4:if(Step==Chapter.Fight){SetMenu(Desk.Abandon,t);break;}
@@ -227,6 +247,7 @@ namespace Luma {
                 case 36:if(juggling)EndBall();else Stow();break;
                 case 38:JumpTogether(0);break;
                 case 39:case 40:Acknowledge(t);break;
+                case 63:toolsOpen=!toolsOpen;help=false;Layout(t);break;
                 case 48:Serve();break;
                 case 61:case 62:
                     if(shopping && !Frozen && challenge==0){mixing=k==61;ingredient=-1;Signal(14,.49f);}

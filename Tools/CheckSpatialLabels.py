@@ -14,7 +14,7 @@ def read_scene(apk):
     return json.loads(data[20:20+n]), memoryview(data)[28+n:]
 
 
-def check_showcase(scene, buf):
+def check_showcase(scene, buf, arrival=False):
     """Fail closed on a stripped scene or an older build missing the new gameplay."""
     nodes = scene['nodes']
 
@@ -47,6 +47,23 @@ def check_showcase(scene, buf):
             raise ValueError(f'Wrong atlas cell for {name}: {actual}')
 
     desk = one('TideDesk')
+    if arrival:
+        coach = one('FirstSteps')
+        for item in ('Halo', 'Glove'):
+            geometry(coach, item)
+        for i in range(11):
+            item = f'Cue{i}' if i < 10 else 'Key63'
+            primitive = geometry(coach if i < 10 else desk, item)
+            if scene['materials'][primitive['material']]['name'] != 'FirstSteps':
+                raise ValueError(f'Wrong teaching material on {item}')
+            channel = scene['accessors'][primitive['attributes']['TEXCOORD_0']]
+            view = scene['bufferViews'][channel['bufferView']]
+            offset = view.get('byteOffset', 0) + channel.get('byteOffset', 0)
+            uv = [struct.unpack_from('<ff', buf, offset+j*view.get('byteStride', 8)) for j in range(4)]
+            if {(round(u*1024),round(v*2048)-i*128) for u,v in uv} != {
+                    (x,y) for x in (0,1024 if i<10 else 512) for y in ((3,125) if i<10 else (0,128))}:
+                raise ValueError(f'Wrong tutorial text on {item}')
+        print('Arrival: ten prompts, three-dimensional pointer, ring and toolbar verified.')
     for i in range(63):
         geometry(desk, f'Key{i}')
     book = one('Journal', desk)
@@ -83,10 +100,10 @@ def check_showcase(scene, buf):
     print('Showcase: 230 additional atlas cells, 6 snacks, 3 arenas, 3 mutation and graft rigs checked.')
 
 
-def check(apk, require_range=False, require_showcase=False):
+def check(apk, require_range=False, require_showcase=False, require_arrival=False):
     scene, buf = read_scene(apk)
-    if require_showcase:
-        check_showcase(scene, buf)
+    if require_showcase or require_arrival:
+        check_showcase(scene, buf, require_arrival)
         require_range = True
     nodes = scene['nodes']
     if require_range:
@@ -259,5 +276,7 @@ if __name__ == '__main__':
     parser.add_argument('--require-range',action='store_true')
     parser.add_argument('--require-showcase', action='store_true',
                         help='Require the competition build content and all range checks')
+    parser.add_argument('--require-arrival', action='store_true',
+                        help='Require the first meal rig and competition content')
     args = parser.parse_args()
-    check(args.apk, args.require_range, args.require_showcase)
+    check(args.apk, args.require_range, args.require_showcase, args.require_arrival)

@@ -54,10 +54,7 @@ namespace Luma
 #endif
         }
         void AlignStage(){
-            var p=Head();
-            if(p.position.y>.45f && p.position.y<2.45f)eyeY=p.position.y;
-            transform.SetPositionAndRotation(new V(p.position.x,0,p.position.z),
-                Quaternion.Euler(0,p.rotation.eulerAngles.y,0));
+            PlaceStage(Head());
         }
         float postureTime,postureY;
         // Re-anchor only after a sustained change in seated/standing height.
@@ -79,7 +76,7 @@ namespace Luma
             ResetHold();
         }
         void OnApplicationPause(bool paused){
-            if(!paused)return;
+            if(!paused){ if(begun && !preview) resumeStage=true; return; }
             if(begun && !preview && !Frozen && (Step==Chapter.Fight || Step==Chapter.Hub)){
                 if(Step==Chapter.Hub)SaveLab(Step);
                 SetMenu(Desk.Pause,Time.time-start);
@@ -87,6 +84,7 @@ namespace Luma
             postureTime=0;
             if(Step==Chapter.Shell)positioned=false;
             leftTip.Lost();rightTip.Lost();tap=default;pair=default;wasReady=false;
+            ResetOrchardInput();
             ResetHold();
         }
         void ResetHold(){
@@ -180,9 +178,10 @@ namespace Luma
             }
         }
         GuidePair pair;
-        int Hand(XRHand hand,ref Finger finger,int aim,out bool guiding,out V p){
+        int Hand(XRHand hand,ref Finger finger,ref OrchardTrace trace,int side,int aim,out bool guiding,out V p){
             guiding=false;p=default;
             if(!hand.isTracked || !hand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out var tip)){
+                OrchardInput(ref trace,side,false,default,-1,aim,Time.unscaledTime);
                 finger.Lost();return -1;
             }
             int near=Contact(tip.position,0);
@@ -193,11 +192,16 @@ namespace Luma
             }
             float gap=hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out var thumb)
                 ? V.Distance(thumb.position,tip.position):-1;
-            return finger.Sample(gap,near,aim,Contact(tip.position,.038f)<0);
+            bool carrying=FingerHolding && gripId==side;
+            OrchardInput(ref trace,side,carrying || near<0,tip.position,gap,aim,Time.unscaledTime);
+            int action=finger.Sample(gap,near,aim,Contact(tip.position,.038f)<0);
+            return carrying || (FingerHolding && gripId==side)?-1:action;
         }
         int Hands(int aim){
             if(handSystem==null || !handSystem.running){
                 leftTip.Lost();rightTip.Lost();pair=default;
+                if(FingerHolding)DropFood();
+                leftOrchard=rightOrchard=default;
                 if(Time.unscaledTime<nextProbe)return -1;
                 nextProbe=Time.unscaledTime+1;
                 SubsystemManager.GetSubsystems(handSystems);
@@ -206,8 +210,8 @@ namespace Luma
                     if(candidate.running){handSystem=candidate;break;}
                 if(handSystem==null)return -1;
             }
-            int l=Hand(handSystem.leftHand,ref leftTip,aim,out var a,out var lp);
-            int r=Hand(handSystem.rightHand,ref rightTip,aim,out var b,out var rp);
+            int l=Hand(handSystem.leftHand,ref leftTip,ref leftOrchard,LeftGrip,aim,out var a,out var lp);
+            int r=Hand(handSystem.rightHand,ref rightTip,ref rightOrchard,RightGrip,aim,out var b,out var rp);
             int owner=pair.Select(a,lp,b,rp,Time.unscaledTime);
             if(juggling)HandBall(a,lp,b,rp);
             if(showing){
@@ -267,7 +271,10 @@ namespace Luma
         float sliderX;
         bool dragged;
         int Spatial(int aim){
-            if(Touch.activeTouches.Count==0){tap=default;sliderId=-1;return -1;}
+            if(Touch.activeTouches.Count==0){
+                if(HoldingFood && !FingerHolding)DropFood();
+                tap=default;sliderId=-1;return -1;
+            }
             foreach(var touch in Touch.activeTouches){
                 var s=SpatialInputSupport.GetInputState(touch);
                 bool begin=touch.phase==Phase.Began;
@@ -277,7 +284,17 @@ namespace Luma
                 int target=Pick(hitObject);
                 if(target<0)target=WorldTarget(hitObject);
                 int point=s.currentPosition.sqrMagnitude>.0001f?Contact(s.currentPosition,.014f):-1;
-                if(shopping)Carry(touch.touchId,target,s.currentPosition,begin,cancel,end);
+                if(shopping){
+                    if(FingerHolding){
+                        if(cancel)DropFood();
+                        continue;
+                    }
+                    if(begin && point<0 && s.currentPosition.sqrMagnitude>.0001f){
+                        int food=ReachFood(s.currentPosition,false);
+                        if(food>=0)target=SnackBase+food;
+                    }
+                    Carry(touch.touchId,target,s.currentPosition,begin,cancel,end);
+                }
                 if(menu==Desk.Replay && point<0 && !cancel)Scrub(transform.InverseTransformPoint(s.currentPosition));
                 if(!Frozen && !shopping && Step==Chapter.Hub && point<0 && target<0 && !cancel && s.currentPosition.sqrMagnitude>.001f){
                     var p=garden.InverseTransformPoint(s.currentPosition);
@@ -358,8 +375,10 @@ namespace Luma
             if(!wasReady || Step!=inputPage){
                 ResetHold();aimArmed=aim<0;inputPage=Step;wasReady=true;
                 leftTip.Lost();rightTip.Lost();tap=default;pair=default;
+                ResetOrchardInput();
             }
             int pointer=Aim(head,true);
+            if(Frozen && HoldingFood)ResetOrchardInput();
             int direct=Hands(pointer);
             if(Step==Chapter.Hub && !Frozen && Time.unscaledTime-lastHand>.55f && pointer<0 && Touch.activeTouches.Count==0){
                 var gaze=transform.InverseTransformDirection(head.rotation*V.forward);

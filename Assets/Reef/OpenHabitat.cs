@@ -209,7 +209,7 @@ namespace Luma {
             wilds.localPosition=V.up*(eyeY-GroundDrop);
             garden.localPosition=new V(0,eyeY-GroundDrop,FieldDistance);
             garden.localScale=V.one*FieldSize;
-            RangeStep(dt);Parade();HatchRibbons(dt);
+            RangeStep(dt);DirectSurprise(dt);Parade();HatchRibbons(dt);
             if(shopping){Arrange(dt);return true;}
             if(tasting){TasteFrame(dt);return true;}
             WanderFind(dt);

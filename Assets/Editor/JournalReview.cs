@@ -59,7 +59,7 @@ public static class JournalReview {
 
         bool Key(int n)=>Active("TideDesk/Key"+n);
         try{
-            c.Seek(13.09f);Snap("logo");
+            c.Seek(8.6f);Snap("logo");
             c.Seek(time);c.Choose(0,time);Step(2);c.Choose(1,time);Step(.58f);
             for(int dish=0;dish<6;dish++){
                 Act("NewEgg",time);Advance(20);

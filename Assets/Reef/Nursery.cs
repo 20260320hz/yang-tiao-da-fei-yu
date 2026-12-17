@@ -32,6 +32,7 @@ namespace Luma
             return g;
         }
         void NewEgg(float t){
+            teachingMeal=false;HideCoach();
             ForgetSparring();
             teaching=trial=ladder=firstDuel=completed=false;
             friend=new Genome{seed=(uint)rng.Next()};

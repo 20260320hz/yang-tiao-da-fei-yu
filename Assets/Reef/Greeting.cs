@@ -36,6 +36,9 @@ namespace Luma {
                 wantsGreeting=true;onReturn=-1;return true;
             }
             if(greeting){Stroke(caresses%2==0?1:-1);return true;}
+            if(prank.live && prank.rescue<0 && prank.elapsed>=.25f && prank.elapsed<=3.13f){
+                RememberToss(3.5f,petPos.x>=0?1:-1);return true;
+            }
             BeginGreeting();
             return true;
         }
