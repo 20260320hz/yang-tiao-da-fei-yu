@@ -68,4 +68,3 @@ out.parent.mkdir(parents=True,exist_ok=True)
 out.write_bytes(struct.pack('<4sIIII',b'glTF',2,28+len(meta)+len(data),len(meta),0x4E4F534A)+meta+
                 struct.pack('<II',len(data),0x004E4942)+data)
 print(out,out.stat().st_size,'bytes',sum(a['count']//3 for a in g['accessors'] if a['type']=='SCALAR'),'triangles')
-

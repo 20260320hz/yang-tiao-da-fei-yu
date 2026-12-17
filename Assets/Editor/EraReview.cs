@@ -45,11 +45,15 @@ public static class EraReview {
         bool Active(string key)=>c.transform.Find(key).gameObject.activeInHierarchy;
         string DNA()=>Convert.ToBase64String(Pet().Pack());
         void Advance(int n){for(int i=0;i<n;i++)Step();}
+        // These are unmodified companions. Their first two visible ages use one
+        // nursery model while the original expression remains in the snapshot.
+        string Form(FrameKind id)=>Pet().VisibleAge<=1 && !Pet().Ash?"Fry/Head/Eyes":"Body"+(int)id;
         void Inspect(string image){
             var g=Pet();var plan=new LifePlan(g);
             string dna=DNA();
             Advance(27);Snap(image);
-            Check(Active("Garden/Cub/Lineage/Body"+(int)plan.frame),"Wrong companion "+image);
+            Check(Active("Garden/Cub/Lineage/"+Form(plan.frame)),"Wrong companion "+image);
+            Check(Active("Garden/Cub/Lineage/Fry")!=Active("Garden/Cub/Lineage/Body"+(int)plan.frame),"Duplicate or missing character");
             Check((bool)Read("completed") && !Active("Garden/Fruit2"),"Still feeding");
             Check((int)Act("CallStar",c.transform.Find("Garden/Fruit2"))<0,"Hit disabled fruit");
             Check(Genome.TryRead(g.Pack(),out var twin) && new LifePlan(twin).frame==plan.frame,"Lost stage in transit");
@@ -61,7 +65,7 @@ public static class EraReview {
             Click(Active("TideDesk/Key23")?23:10);
             Check(c.Step==FirstLight.Chapter.Fight,"Failed to enter "+tag);
             Advance(36);
-            string torso="Voyage/Forum/Runner0/Lineage/Body"+(int)body;
+            string torso="Voyage/Forum/Runner0/Lineage/"+Form(body);
             Check(Active(torso),"Mismatched player in fight "+tag);
             Snap("fight-"+tag);
             bool contact=false;
@@ -81,7 +85,7 @@ public static class EraReview {
             }
             Check(contact && c.Step==FirstLight.Chapter.Result,"No fight or result "+tag);
             Advance(13);
-            Check(Active("Garden/Cub/Lineage/Body"+(int)body),"Lost form at result");
+            Check(Active("Garden/Cub/Lineage/"+Form(body)),"Lost form at result");
             Click(13);Advance(13);Snap("replay-"+tag);
             Check(Active(torso),"Lost form in replay");
             Click(14);Advance(21);c.Choose(0,time);Step();Step();

@@ -107,7 +107,7 @@ namespace Luma
             if(Frozen)return;
             Layout(elapsed);
             if(answered>=0 && elapsed-answered>=.48f){
-                Say(elapsed-answered<1.45f?6:-1,1);
+                Say(!arrival && elapsed-answered<1.45f?6:-1,1);
                 Scale(seed,0);
                 Voyage(elapsed);
                 return;

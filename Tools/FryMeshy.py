@@ -63,7 +63,7 @@ def resume():
     ident=json.loads(TICKET.read_text())['id']
     if not MODEL.exists():
         result=invoke('tasks','wait',ident,'--timeout','900')
-        if result['status']!='SUCCEEDED':
+        if result.get('task', result)['status']!='SUCCEEDED':
             raise SystemExit('Task not successful')
         invoke('download',ident,'-o',MODEL)
     with MODEL.open('rb') as f:
@@ -88,9 +88,13 @@ if __name__=='__main__':
         args=prepare(a.video)
         if a.action=='submit':
             if not a.approve_15 or TICKET.exists() or LOCK.exists():
-                raise SystemExit('Requires explicit approval and no previous submission.')
+                raise SystemExit('Requires --approve-15 and no previous submission.')
             LOCK.touch(exist_ok=False)
             item=invoke(*args)
-            TICKET.write_text(json.dumps({'id':item['id']}))
+            task=item.get('task', item)
+            ident=task.get('id') or task.get('task_id')
+            if not ident:
+                raise SystemExit('Read the task ID from meshy operations list. Do not resubmit.')
+            TICKET.write_text(json.dumps({'id':ident}))
             print('Task recorded. Use resume to wait and download.')
 
