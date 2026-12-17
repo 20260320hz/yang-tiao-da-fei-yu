@@ -5,6 +5,7 @@ using System.Reflection;
 using Luma;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem.EnhancedTouch;
 using Object=UnityEngine.Object;
 using Step=Luma.FirstLight.Chapter;
 
@@ -33,9 +34,10 @@ public static class FryCampaignReview {
         string path="Logs/FryCampaign/"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")+"/";
         Directory.CreateDirectory(path);
         using var log=new StreamWriter(path+"matches.tsv"){AutoFlush=true};
-        log.WriteLine("seed\tgene\tcycle\tstage\tattempt\tseconds\tresult\tcasts0\tcasts1\tskills0\tskills1\tforms\tmeleeCasts\tmeleePct\tcontacts\tblocks\tprize\tbagExpected\tbagActual\tprimary\taction");
+        log.WriteLine("seed\tgene\tcycle\tstage\tattempt\tseconds\tresult\tcasts0\tcasts1\tskills0\tskills1\tforms\tmeleeCasts\tmeleePct\tcontacts\tblocks\tprize\tbagExpected\tbagActual\tprimary\taction\tsnack");
         Debug.Log($"FryCampaign {path} hz={hz} realtime={pace}");
         int failed=0;
+        EnhancedTouchSupport.Enable();
         try{
             foreach(int seed in seeds){
                 int before=EditorSceneManager.previewSceneCount;
@@ -48,7 +50,7 @@ public static class FryCampaignReview {
                     Debug.LogWarning($"FryCampaign seed={seed} {e.Message}");
                 }
             }
-        }finally{EditorSceneManager.OpenScene(Scene);}
+        }finally{EnhancedTouchSupport.Disable();EditorSceneManager.OpenScene(Scene);}
         Need(failed==0,$"{failed}/{seeds.Length} seeds failed, see {path}failures.txt");
         Debug.Log($"FryCampaign PASS seeds={seeds.Length} cycles={cycles} hz={hz} {path}");
     }
@@ -114,7 +116,25 @@ public static class FryCampaignReview {
             Do("PlaceStage",pose);Do("BeginArrival");Tick();Tap("Seed",0);
             Wait(()=>Get<bool>("orchard"),5,"meal");
             for(int i=0;i<3*hz;i++)Tick();
-            Snap("food");Tap("Wilds/Pantry/Snack2",1302);
+            // Rotate actual first meals. Go through the physical recogniser
+            // rather than assigning the recipe or changing the genome.
+            int food=Array.IndexOf(Environment.GetCommandLineArgs(),"-allMeals")>=0?(seed&int.MaxValue)%6:2;
+            var tray=c.transform.Find("Wilds/Pantry");
+            var finger=type.GetField("leftOrchard",Flags);
+            int Current()=>(int)type.GetProperty("OrchardSlot",Flags).GetValue(c);
+            for(int shift=0;shift<(food+4)%6;shift++){
+                int was=Current();
+                var point=tray.Find("Snack"+was).position;
+                for(int j=0;j<6;j++){
+                    var tip=point+tray.right*(-.05f+.025f*j)-tray.forward*.052f;
+                    object[] args={finger.GetValue(c),-10,j!=5,tip,.075f,-1,t+.03f*j};
+                    Do("OrchardInput",args);finger.SetValue(c,args[0]);
+                }
+                Need(Current()==(was+1)%6,"failed to change snack");
+                for(int i=0;i<hz;i++)Tick();
+            }
+            Need(Current()==food,"wrong food");
+            Snap("food");Tap("Wilds/Pantry/Snack"+food,1300+food);
             Wait(()=>c.Trial==1,5,"first bite");
             Wait(()=>On(Portal),22,"invitation");
             Need(Cue()==0,"first rival");
@@ -173,7 +193,7 @@ public static class FryCampaignReview {
                     string result=d.Draw?"draw":win?"win":"loss";
                     string action=!win?"retry":fuse?"fuse":newPart?"bank":"already-equipped";
                     int total=count[0]+count[1];
-                    log.WriteLine(FormattableString.Invariant($"{seed}\t{pet.seed}\t{cycle}\t{stage+1}\t{attempt}\t{d.EndTime:F3}\t{result}\t{count[0]}\t{count[1]}\t{skills[0].Count}\t{skills[1].Count}\t{forms.Count}\t{melee}\t{100d*melee/Math.Max(1,total):F1}\t{seen}\t{blocks}\t{id}\t{bag}\t{Get<int>("prizeBag")}\t{prior}\t{action}"));
+                    log.WriteLine(FormattableString.Invariant($"{seed}\t{pet.seed}\t{cycle}\t{stage+1}\t{attempt}\t{d.EndTime:F3}\t{result}\t{count[0]}\t{count[1]}\t{skills[0].Count}\t{skills[1].Count}\t{forms.Count}\t{melee}\t{100d*melee/Math.Max(1,total):F1}\t{seen}\t{blocks}\t{id}\t{bag}\t{Get<int>("prizeBag")}\t{prior}\t{action}\t{food}"));
                     CheckBag();
                     fights++;
                     Need(Cue()==stage+(win?3:6) && pet.life.played==fights && c.StageRank==rank,"settlement or ladder mismatch");

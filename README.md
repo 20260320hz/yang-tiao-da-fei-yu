@@ -7,7 +7,7 @@
 Unity 6 全空间单机游戏。旧名《孵了个离谱》《余光海》，工程名仍是 LumaReef，包名 `com.reefworkshop.lumareef`。练习包不读写正式局。想在电脑上试，打开 `Assets/Scenes/FirstLight.unity`，点播放，点一下 Game 视图。等光卵落定后按空格，后续用鼠标点物品。
 
 1. **看她扑过来。** 面朝想玩的方向启动。蓝发大肥鱼冲出水花，尾鳍拍满视野，眼前一黑。再睁眼时你躺在海底，她弯腰看你，然后缩回光卵。开场约 10 秒，可跳过。倒地感来自暗场中更换海床高度，玩家始终可以自由转头。
-   看系统主页时，摊开手看掌心，等 Home 图标出现后用拇指和食指捏合。游戏不再用空挥、抬掌触发动作。低头、前倾时按钮固定在场景里。要换方向，用「暂停 → 重新居中」。
+   看系统主页时，摊开手看掌心，等 Home 图标出现后用拇指和食指捏合。游戏不再用空挥、抬掌触发动作。低头、前倾时按钮固定在场景里。光卵、首餐或暂停时背过身久了，跟着三条小鱼回头找她。要换方向，用「暂停 → 重新居中」。
 2. **叫醒她，喂第一口。** 轻碰或捏合光卵。没找到摸法就等几秒，示范手会出现。把食指贴近食物，横划换一口，向前推或捏住再松手投喂，也可以远程点按。试着抓住食物，往两侧移动几次，看她追着吃。小动物来捣乱时，碰她解围。想继续喂，等右下角的香蕉出现后点它。
 3. **让她学你。** 点鱼叫她靠近，伸出食指，试试左边摸一下，再往右抚过约 8 厘米。停下来，她会照最后两次的方向和节奏歪头、挥手、叫两声。也可以直接点她两次。用返回结束亲近。试试伸出食指，向前戳她的脸，手收回十厘米左右等她皱眉回戳。三秒内再戳一次，停住让她抱抱手指。横着摸和远程点按仍走轻抚。查看她这局是贪吃、撒娇、表演还是害羞。
    第一口误按了返回，点右下的香蕉就能继续喂她。长大后，发饰形状、颜色和摆动节奏由出生基因决定，融合后也能认出原来的她。
@@ -21,7 +21,15 @@ Unity 6 全空间单机游戏。旧名《孵了个离谱》《余光海》，工
 - `FryFirstPlay.BakeAndRun -seat 6 -players 3 -visitHome` 重新烘焙场景，模拟眼高、开场旧触摸、按键命中、喂食和首胜。加 `-showFry` 可记录首条路线，在下一次使用同一 seat 前用 `python -B Tools/FirstPlayMovie.py --seat 6` 合成视频。
 - `FryFirstPlay.CheckHome -seat 3 -players 3 -visitHome` 不重烘，先测试手势、失焦和固定定位，再看山谷、水下与云岛的巡游。胜负由对战决定。
 - `FryCampaignReview.Run -campaignSeeds 8246,8565 -campaignCycles 2 -campaign72 -comfort` 真实演算两轮三关，交替测试直接融合和回家补领。去掉 `-comfort` 测试不安慰就重试。加 `-campaignShots` 输出关键截图。用 `-campaignRealtime` 按钟表时间模拟，耗时更长。报告在 `Logs/FryCampaign/<UTC>/matches.tsv`。编辑器脚本开销不能当成头显帧率。
-- `python -B Tools/CheckSpatialLabels.py $apk --require-reunion` 检查安装包内发饰、表情、实物领奖、提示、角色、场景与点击体。真机还需佩戴走一遍看掌心、回系统、重新进入和原地操作。
+- `python -B Tools/CheckSpatialLabels.py $apk --require-school` 检查安装包内发饰、表情、实物领奖、提示、角色、场景与点击体。真机还需佩戴走一遍看掌心、回系统、重新进入和原地操作。
+
+在工程根目录用 PowerShell 7 运行下列命令。先关掉本工程的 Unity 窗口。Home 不保存场景，Arrival 带 Bake 会重烘，请先检查场景改动。Campaign 加速跑，换成 Endurance 会按实际时间推进。AllMeals 按种子除以 6 的余数决定首餐，下面六个种子各吃一种。测试经由食物滑动识别、目标命中和脚本释放，不能代表头显上的手势识别率。报告仅比较样本，各组基因也有区别。
+
+```powershell
+pwsh -NoProfile -File Tools/ReviewFry.ps1 -Check Home
+pwsh -NoProfile -File Tools/ReviewFry.ps1 -Check Arrival -Bake
+pwsh -NoProfile -File Tools/ReviewFry.ps1 -Check Campaign -AllMeals -Comfort -Cycles 2 -Seeds 8246,8565,8884,9203,9522,9841
+```
 
 ### 再玩一局
 
