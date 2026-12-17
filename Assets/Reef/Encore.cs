@@ -8,9 +8,8 @@ namespace Luma {
         float floodAt;
         readonly Transform[] chorusSeats=new Transform[12];
         readonly Transform[] posterStyles=new Transform[3],fanClubs=new Transform[11],wham=new Transform[2];
-        float leadIn,beatAt,handUntil,waveStart,handBase,handLast,encoreLean;
-        int cheers,spinWay,lastConductor;
-        bool handRun;
+        float leadIn,beatAt,encoreLean;
+        int cheers,spinWay;
         void BindEncore(){
             encore=circus.Find("Encore");
             bleachers=encore.Find("Bleachers");
@@ -20,7 +19,7 @@ namespace Luma {
             for(int j=0;j<wham.Length;j++)wham[j]=encore.Find("Wham"+j);
         }
         void NewStage(){
-            cheers=0;spinWay=1;encoreLean=0;leadIn=1.08f;beatAt=-5;handUntil=-1;handRun=false;
+            cheers=0;spinWay=1;encoreLean=0;leadIn=1.08f;beatAt=-5;
             foreach(var t in fanClubs)Show(t,false);
             foreach(var t in posterStyles)Show(t,false);
             fanGroup=fanClubs[(int)pupil.plan.frame];
@@ -38,22 +37,6 @@ namespace Luma {
             friend.life.encores++;cheers++;beatAt=castTime;spinWay=side!=0?side:-spinWay;
             if(cheers==3)floodAt=castTime;
             Signal(cheers%3==0?13:cheers%3==2?16:9,cheers%3==0?.77f:.65f);
-        }
-        // Require a continuous motion. Hand takeover, a lost frame, and rejoining
-        // on the other side do not supply the missing travelling distance.
-        void Conduct(bool valid,V tip){
-            if(vast || !CanConduct || !valid || tip.z<.18f || tip.z>.99f ||
-                Abs(tip.x)>.66f || Abs(tip.y-eyeY+.16f)>.433f){
-                handRun=false;return;
-            }
-            if(!handRun || castTime>handUntil || Abs(handLast-tip.x)>.11f || castTime-waveStart>.75f){
-                waveStart=castTime;handBase=tip.x;handRun=true;
-            }
-            handLast=tip.x;handUntil=castTime+.083f;
-            if(Abs(tip.x-handBase)>.173f){
-                JumpTogether(tip.x<handBase?-1:1);
-                handRun=false;
-            }
         }
         float JumpShape(){
             return !big || cheers==0?0:Bell(castTime-beatAt,.074f,.663f)*(cheers%3==0?1.39f:1);

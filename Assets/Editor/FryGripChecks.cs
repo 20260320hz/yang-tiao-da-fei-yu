@@ -19,7 +19,7 @@ public static class FryGripChecks {
         EnhancedTouchSupport.Enable();
         try{Play(game);}
         finally{EnhancedTouchSupport.Disable();}
-        Debug.Log("FryGrip PASS idle, hand/thumb loss, reacquire, tease, mouth, rescue priority, wave recall, cancel, refeed");
+        Debug.Log("FryGrip PASS idle, hand/thumb loss, reacquire, tease, mouth, air ignored, touch rescue, swipe, cooldown, cancel, refeed");
     }
     static void Play(FirstLight game){
         var type=typeof(FirstLight);
@@ -46,7 +46,21 @@ public static class FryGripChecks {
         Need(game.Step==FirstLight.Chapter.Hub && On("orchard") && Slot()==2,"no first bite");
         var tray=game.transform.Find("Wilds/Pantry");
         var banana=tray.Find("Snack2");
+        void Air(){
+            var center=tray.TransformPoint(new V(.092f,.79f,.35f));
+            for(int j=0;j<5;j++)Finger(center+tray.right*(-.13f+j*.065f),.076f);
+        }
+        void Slide(float sign,float height=0,bool interrupted=false){
+            var center=tray.Find("Snack"+Slot()).position+tray.up*height-tray.forward*.052f;
+            for(int j=0;j<5;j++)Finger(center+tray.right*(sign*(-.05f+j*.025f)),.075f,!interrupted || j!=2);
+        }
         string initial=DNA();
+        Air();
+        Need(On("shopping") && Slot()==2,"wide air sweep swapped food");
+        Slide(1,.14f);
+        Need(On("shopping") && Slot()==2,"air near fruit swapped food");
+        Slide(1,0,true);
+        Need(On("shopping") && Slot()==2,"disconnected swipe counted");
         for(int i=0;i<34;i++)Finger(banana.position,.075f);
         Need(Held()<0 && On("shopping") && Slot()==2,"hover grabbed food");
         foreach(bool wholeHand in new[]{true,false}){
@@ -96,24 +110,29 @@ public static class FryGripChecks {
         object prank=Read("prank");
         object Event(string key)=>prank.GetType().GetField(key).GetValue(prank);
         Need((bool)Event("live"),"no rescue");
-        Act("WaveFood",1f);
-        Need((float)Event("rescue")>=0 && !On("shopping"),"food stole rescue");
+        Air();
+        Need((float)Event("rescue")<0 && !On("shopping"),"air rescued or started a meal");
+        Need((bool)Act("Greet",Read("nuzzle")) && (float)Event("rescue")>=0 && !On("shopping"),"touch rescue failed");
         Tick(54);
         string once=DNA();
         void Summon(){
-            for(int i=0;i<4;i++)Finger(tray.TransformPoint(new V(-.18f+i*.08f,.79f,.35f)),.076f);
-            Need(On("orchard") && On("shopping"),"cannot summon a second meal");
-            Act("ReleaseWorld",1302);
-            Need(On("shopping") && Held()<0,"wave also fed the fish");
+            Air();
+            Need(!On("shopping") && DNA()==once,"empty hand started a meal");
+            Need((bool)Act("BeginOrchard") && On("shopping") && Slot()==2,"cannot begin another meal");
             Tick(12);
         }
         Summon();
         Act("ReleaseWorld",1302);Tick(9);Act("Key",0,t);Tick(21);
         Need(DNA()==once && !On("shopping") && (int)Read("pickedSnack")<0,"cancelled meal counted");
         Summon();
-        Tick(16);Act("WaveFood",-1f);Tick(3);
-        Need(Slot()==1,"second meal not swappable");
-        Act("ReleaseWorld",1301);Tick();
+        Slide(-1);
+        Need(Slot()==1 && On("shopping"),"touch swipe missed food");
+        Slide(1);
+        Need(Slot()==1 && On("shopping"),"cooldown allowed another swipe");
+        Tick(27);
+        var dish=tray.Find("Snack1");
+        for(int j=0;j<4;j++)Finger(dish.position+tray.forward*(-.14f+j*.045f),.075f);
+        Need(!On("shopping") && (int)Read("pickedSnack")==1,"push after swipe failed");
         Catch(tray.Find("Snack1"));
         Need(game.Trial==2 && DNA()!=once,"second bite not counted");
     }

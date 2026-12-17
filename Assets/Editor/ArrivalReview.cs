@@ -11,7 +11,20 @@ public static class ArrivalReview {
     const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
     const string Dir="Logs/Arrival/";
     static void Need(bool ok,string why){if(!ok)throw new InvalidOperationException("ArrivalTest "+why);}
+    public static void ReachSuite(){
+        ReefMaker.AddFirstSteps();
+        SystemHandReview.Run();
+        SkyReview.Run();
+        Run();
+        PokeReview.Run();
+        DeskPoseReview.Run();
+        FryGripChecks.Run();
+        GreetingReview.Run();
+        FryQuestReview.Run();
+        Debug.Log("ReachSuite PASS");
+    }
     public static void TrialSuite(){
+        SystemHandReview.Run();
         ReefMaker.AddFirstSteps();
         Run();
         FryGripChecks.Run();
@@ -96,12 +109,13 @@ public static class ArrivalReview {
             var view=cam.WorldToViewportPoint(egg.position);
             Need(view.z>0 && Mathf.Abs(view.x-.5f)<.01f && view.y>.25f && view.y<.55f,"egg offset "+view);
             var forward=c.transform.forward;
+            var locked=c.transform.Find("TideDesk/Key1").position;
             var away=new Pose(p.position,p.rotation*Quaternion.Euler(0,110,0));
             for(int k=0;k<34;k++)Act("FrameStage",away,11f,.03f);
             Frame(11);
-            Need(V.Angle(forward,c.transform.forward)<.1f && (bool)Get("rescue"),"world followed gaze");
+            Need(V.Angle(forward,c.transform.forward)<.1f,"world followed gaze");
             var pause=c.transform.Find("TideDesk/Key1");
-            Need(V.Angle(away.rotation*V.forward,pause.position-p.position)<32,"pause unavailable");
+            Need(V.Distance(locked,pause.position)<.0001f,"pause chased head");
             Act("FrameStage",p,11.2f,.03f);
             Frame(13.71f);Snap("Teach");
             Need(Active("FirstSteps/Glove"),"missing gesture");
@@ -140,15 +154,17 @@ public static class ArrivalReview {
             var tray=c.transform.Find("Wilds/Pantry");
             void Swipe(){
                 var before=Slot();
-                for(int j=0;j<4;j++)Finger(tray.TransformPoint(new V(-.16f+.075f*j,.45f,.37f)));
-                Need(Slot()==(before+1)%6,"swipe");
-                Act("WaveFood",1f);Need(Slot()==(before+1)%6,"cooldown");
+                var center=tray.Find("Snack"+before).position;
+                for(int j=0;j<5;j++)Finger(center+tray.right*(-.05f+.025f*j)-tray.forward*.052f,.075f);
+                Need(Slot()==(before+1)%6,"slide on snack");
+                for(int j=0;j<5;j++)Finger(center+tray.right*(.05f-.025f*j)-tray.forward*.052f,.075f);
+                Need(Slot()==(before+1)%6,"cooldown");
                 Finger(V.zero,.084f,false);Tick(30);
             }
             for(int n=0;n<(i+4)%6;n++)Swipe();
             Need(Slot()==i,"recipe");
             var s=tray.Find("Snack"+i);
-            Need(s.gameObject.activeInHierarchy && V.Distance(p.position,s.position)<.66f,"fruit reach");
+            Need(s.gameObject.activeInHierarchy && V.Distance(p.position,s.position)<.39f,"fruit reach");
             if(i%3==0){
                 var origin=s.position;
                 Finger(origin,.07f);Finger(origin,.014f);
@@ -182,8 +198,7 @@ public static class ArrivalReview {
             var prank=Get("prank");
             object Event(string field)=>prank.GetType().GetField(field).GetValue(prank);
             Need((bool)Event("live"),"intro prank missing");
-            if(i%2==0)Act("WaveFood",1f);
-            else Act("Greet",Get("nuzzle"));
+            Act("Greet",Get("nuzzle"));
             Tick(10);Need((float)Event("rescue")>=0,"rescue ignored");
             Snap("Rescue");Tick(120);Snap("After");
             Tick(170);
@@ -193,6 +208,12 @@ public static class ArrivalReview {
             var portal=c.transform.Find("ReefTrial/Portal");
             Need(Active("ReefTrial/Portal") && !Key(10) && !Key(41) && !Key(48),"compact trial entry");
             Need((int)Act("Contact",portal.position,0f)==1188 && (int)Act("WorldTarget",portal)==1188,"portal hits");
+            var seconds=c.transform.Find("ReefTrial/Seconds");
+            Need((int)Act("WorldTarget",seconds)==1189 && (int)Act("Contact",seconds.position,0f)==1189,"seconds hits");
+            Act("ReleaseWorld",1189);Tick(2);
+            Need((bool)Get("shopping") && (bool)Get("orchard") && !Active("ReefTrial/Seconds"),"repeat feed");
+            KeyPress(0);Tick(3);
+            Need(c.Trial==1 && Active("ReefTrial/Portal"),"return from repeat feed");
             Act("ReleaseWorld",1188);Tick(2);
             Need(c.Step==FirstLight.Chapter.Fight,"match");Tick(36);
             Need(Active("Voyage/Forum/Runner0/Lineage/Fry/Head"),"battle fry");Snap("Duel");

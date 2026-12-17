@@ -25,20 +25,14 @@ public static class VerifyTouchPaths
         c.Choose(0,8.6f);
         Require(c.Step==FirstLight.Chapter.Shell && !tag.gameObject.activeInHierarchy,"Logo input");
         c.Seek(15.2f);
-        var posture=type.GetMethod("CheckPosture",flags);
-        void Measure(float height,int ticks){
-            for(int j=0;j<ticks;j++)posture.Invoke(c,new object[]{height,.05f});
-            c.Seek(15.2f);
-        }
-        float baseline=seed.position.y;
-        Measure(0,12);Measure(1.46f,15);Measure(1.1f,6);
-        Require(Mathf.Abs(baseline-seed.position.y)<.001f,"Tracking gap or brief lean moved egg");
+        var anchor=type.GetMethod("PlaceStage",flags);
         foreach(float height in new[]{1.10f,1.76f,1.52f}){
-            Measure(height,12);
             var eyes=new V(0,height,0);
+            anchor.Invoke(c,new object[]{new Pose(eyes,Quaternion.identity)});
+            c.Seek(15.2f);
             float down=height-seed.position.y;
-            Require(down>=.148f && down<=.164f && V.Distance(eyes,seed.position)<.6f,"Shell height/reach");
-            Require(height-tag.position.y>.32f && V.Angle(seed.position-eyes,tag.position-eyes)>11,
+            Require(down>=.092f && down<=.106f && V.Distance(eyes,seed.position)<.39f,"Shell height/reach");
+            Require(height-tag.position.y>.202f && V.Angle(seed.position-eyes,tag.position-eyes)>11,
                 "Hint below egg");
             Require(Call("Contact",seed.position,0f)==0 && Call("Contact",tag.position,0f)==0,"Posture contact");
         }
@@ -91,7 +85,7 @@ public static class VerifyTouchPaths
             head.rotation=Quaternion.LookRotation(pad.position-head.position);
             Require(Call("Aim",head,false)==i,"Choice dwell");
         }
-        Require(Call("Contact",new V(0,1.363f,.576f),0f)==-1,"Overlap");
+        Require(Call("Contact",new V(0,1.453f,.36f),0f)==-1,"Overlap");
         float now=17;
         void Wait(float amount){now+=amount;c.Seek(now);}
         void CheckStep(FirstLight.Chapter step){

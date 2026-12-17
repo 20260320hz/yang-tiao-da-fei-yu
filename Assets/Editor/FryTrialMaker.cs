@@ -11,6 +11,9 @@ namespace Luma {
             var old=root.Find("ReefTrial");
             if(old)Object.DestroyImmediate(old.gameObject);
             var group=Node(root,"ReefTrial");
+            var snack=Object.Instantiate(root.Find("Wilds/Pantry/Snack2"),group,false);
+            snack.name="Seconds";
+            snack.gameObject.SetActive(false);
             var paint=AssetDatabase.LoadAssetAtPath<Material>(Dir+"Silk.mat");
             var plate=new Shape();
             plate.Ball(7,0,0,0,.060f,.060f,.009f,0,32);

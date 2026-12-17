@@ -85,7 +85,7 @@ namespace Luma {
             if(pupil==null || pupil.gene!=friend)pupil=new TideDuel.Swimmer(friend,0);
             // The eyes turn first. Short legs take several more steps to catch
             // up, so quickly swapping hands sends the fry skidding after lunch.
-            V bait=HoldingFood?snacks[gripped].localPosition:new V(orchard?.14f:0,.88f,0);
+            V bait=HoldingFood?snacks[gripped].localPosition:new V(orchard?.092f:0,.88f,0);
             float baitDirectionX=Clamp(bait.x*2.35f,-1,1);
             float high=Clamp((bait.y-.76f)*2,-1,1);
             lureSide=Lerp(lureSide,baitDirectionX,1-Exp(-17*dt));
@@ -117,17 +117,17 @@ namespace Luma {
                     s.localScale=V.one*.82f;
                 }
                 if(orchard){
-                    s.localPosition=new V(.14f,GroundDrop-.147f+.013f*Sin(t*2.3f),.51f);
-                    s.localScale=V.one*(.49f+.025f*Sin(t*4));
+                    s.localPosition=new V(.092f,GroundDrop-.103f+.009f*Sin(t*2.3f),.351f);
+                    s.localScale=V.one*(.344f+.017f*Sin(t*4));
                 }
                 float gust=FoodWind;
-                s.localPosition+=new V(gust*(orchard?.085f:.16f),.07f*Abs(gust),.12f*Abs(gust));
+                s.localPosition+=new V(gust*(orchard?.052f:.16f),.07f*Abs(gust),.12f*Abs(gust));
                 s.localRotation*=Quaternion.Euler(0,0,-40*gust);
             }
             if(!orchard)return;
             Show(finds,true);
             finds.localPosition=snacks[OrchardSlot].localPosition;
-            finds.localScale=V.one*(HoldingFood?.44f:.51f+.044f*Sin(4*wanderTime));
+            finds.localScale=V.one*(HoldingFood?.34f:.352f+.044f*Sin(4*wanderTime));
             finds.localRotation=Quaternion.identity;
             glint.localRotation=Quaternion.Euler(0,0,(HoldingFood?185:42)*wanderTime);
         }

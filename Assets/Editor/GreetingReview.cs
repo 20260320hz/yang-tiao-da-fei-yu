@@ -103,7 +103,8 @@ public static class GreetingReview {
                 Check(Active(face) && Vector3.Distance(face.TransformPoint(new Vector3(0,.239f,-.317f)),target.position)<.003f,
                     "Missed the visible fry face");
                 var relative=c.transform.InverseTransformPoint(target.position);
-                Check(relative.z>.58f && relative.z<.69f && Mathf.Abs(relative.y-(float)Read("eyeY")+.086f)<.025f,
+                Check(Mathf.Abs(relative.x)<.015f && Mathf.Abs(relative.z-.42f)<.015f &&
+                    Mathf.Abs(relative.y-(float)Read("eyeY")+.12f)<.015f,
                     "Head out of reach");
                 Snap("visit"+biome);
                 if(biome==0){

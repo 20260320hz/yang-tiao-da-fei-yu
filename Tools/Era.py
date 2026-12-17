@@ -24,7 +24,7 @@ for i,words in enumerate(buttons):
     card(i%4*512,i//4*128,512,words,rose if i==4 else gold if i in [0,5,6] else mint,56)
 
 captions=[
-    "左右挥手找吃的，往前推就喂它",
+    "点食物喂它，或捏住再松开",
     "花瓣发芽，鱼头开花",
     "它长出了爪子，先拿草地试了试",
     "它把香蕉戴在了头上",
@@ -42,14 +42,14 @@ captions=[
     "可以这样去打擂，也能试试「变小一岁」",
     "试试换个地方喂它，下一次会长成什么",
     "吃掉奇物  ·  下一次蜕变会记住它",
-    "抬手把它抛上天  ·  也可以点它",
-    "左右挥手带它跳  ·  点它收回来",
+    "点点小家伙，看看它的真身",
+    "点「应援」带它跳，点它收回来",
     "还差两次，就能拐走一颗小太阳",
     "最后一下  ·  小太阳戴好墨镜了",
     "三日同天  ·  你们把天空掏空了",
     "一口没吃，也能去打擂",
     "小太阳被你拐走了  ·  回去看看",
-    "它在你指尖  ·  轻轻往上抛",
+    "指尖轻戳它，看看它的真身",
     "它想和你玩  ·  伸手接，或点一下球",
     "接住了！它要把球顶回来"]
 for i,words in enumerate(captions):
@@ -57,8 +57,8 @@ for i,words in enumerate(captions):
 sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Era.png")
 sheet=Image.new("RGBA",(1024,512))
 draw=ImageDraw.Draw(sheet)
-card(0,0,512,"全场起跳",gold,56)
-for i,words in enumerate(["它们在学你  ·  再挥一次手","全场准备  ·  再来一次！","你身后  ·  全是粉丝！"]):
+card(0,0,512,"应援",gold,56)
+for i,words in enumerate(["它们在学你  ·  再点一次应援","全场准备  ·  再来一次！","你身后  ·  全是粉丝！"]):
     card(0,128*(i+1),1024,words,(mint,gold,rose)[i],46)
 sheet.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Thunder.png")
 sheet=Image.new("RGBA",(1024,1024))

@@ -13,6 +13,9 @@ namespace Luma {
         float handLostAt=NoTouch;
         int visits,caresses;
         const float NoTouch=-20;
+        // Stage metres, relative to the same eye height as the tracked index tip.
+        V GreetingFace=>new V(0,eyeY-.12f,.42f);
+        const float GreetingRatio=.42f/.646f;
         V backTo;
         float oldYaw,oldPace;
         void BindGreeting(){
@@ -94,8 +97,9 @@ namespace Luma {
             handLostAt=NoTouch;
             var d=tip-transform.InverseTransformPoint(nuzzle.position);
             float margin=handIn?.027f:0;
+            float front=cubSockets.display.young?.15f:.275f;
             if(Abs(d.x)>.151f+margin || Abs(d.y-.05f)>.135f+margin ||
-               d.z<-.275f-margin || d.z>.095f+margin){handIn=handPaused=false;return;}
+               d.z< -front-margin || d.z>.095f+margin){handIn=handPaused=false;return;}
             // Measure the player's travel in stage space, not in the bobbing head's
             // space. A held hand cannot teach the fish its own movement.
             if(!handIn){
@@ -150,7 +154,7 @@ namespace Luma {
             PoseCub(pupil,wanderTime,dt);
             // Face stays near the player's resting gaze. Don't move the head camera.
             cub.localPosition=petPos;
-            cub.localScale*=Lerp(1,.43f,u);
+            cub.localScale*=Lerp(1,.43f*(cubSockets.display.young?GreetingRatio:1),u);
             cub.localRotation=Quaternion.Euler((6+8*nod)*u,0,u*(2.6f*Sin(wanderTime*2)+10*oldLean*snuggle));
             for(int j=0;j<pupil.anatomy.heads;j++){
                 var look=Quaternion.Euler(-5+5*nod,0,oldLean*snuggle*11);
@@ -170,7 +174,7 @@ namespace Luma {
                 cubSockets.display.ReactFry(-10*oldLean*motion*u,(6*nod+4*reply)*u,
                     u*Clamp01(.38f*snuggle+.62f*reply));
                 V face=transform.InverseTransformPoint(cubSockets.display.FryFace);
-                var wish=new V(.044f*oldLean*motion,eyeY-.086f+.016f*nod,.646f-.025f*affection);
+                var wish=GreetingFace+GreetingRatio*new V(.044f*oldLean*motion,.016f*nod,-.025f*affection);
                 cub.position+=transform.TransformVector((wish-face)*E(u,.61f,1));
             }
             PokeFrame(dt);

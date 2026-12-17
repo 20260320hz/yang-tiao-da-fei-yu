@@ -5,12 +5,13 @@ using V=UnityEngine.Vector3;
 namespace Luma {
     public sealed partial class FirstLight {
         // Move an existing character in metres, never rescale the garden, arena or viewer.
-        bool showing,big,following,raising;
-        float reveal,castTime,ascent,releaseX,upFrom,trackTime,tinySize,fullSize,viewDepth;
+        bool showing,big,handRun;
+        int lastConductor;
+        float reveal,castTime,ascent,trackTime,tinySize,fullSize,viewDepth;
         float horizonDepth=32;
         float homeHeading,homePace,normalMetre,normalDepth;
         readonly System.Collections.Generic.List<MeshFilter> starMeshes=new System.Collections.Generic.List<MeshFilter>(96);
-        V homeFeet,heldFeet,launchAt,trackedFinger;
+        V homeFeet,pressStart,trackedFinger;
         Transform circus;
         readonly Transform[] flares=new Transform[6];
         void BindCircus(){
@@ -19,14 +20,14 @@ namespace Luma {
         }
         // Coordinates are relative to the viewer's floor. This is also the fallback
         // for gaze-only play and devices which momentarily lose a fingertip.
-        V ByMe=>new V(0,GroundDrop-.172f-.43f*tinySize,.577f);
-        int TitanHint=>big?CheerLine():following?86:79;
+        V ByMe=>new V(0,GroundDrop-.172f-.43f*tinySize,.433f);
+        int TitanHint=>big?CheerLine():79;
         void Peek(){
             if(Frozen || juggling || showing || greeting || roaming || Step!=Chapter.Hub || friend==null)return;
             if(pupil==null || pupil.gene!=friend)pupil=new TideDuel.Swimmer(friend,0);
             homeFeet=petPos;homeHeading=yawPet;homePace=runSpeed;
-            reveal=ascent=trackTime=releaseX=0;castTime=2;
-            ResetExtreme();showing=true;big=following=raising=false;
+            reveal=ascent=trackTime=0;castTime=2;
+            ResetExtreme();showing=true;big=handRun=false;
             tinySize=.102f+pupil.plan.Gene(118)*.066f;
             float variation=pupil.plan.Gene(119);
             fullSize=3.24f+3.48f*variation;
@@ -48,13 +49,12 @@ namespace Luma {
                 _=>0
             };
             normalMetre=fullSize;normalDepth=viewDepth;
-            heldFeet=launchAt=ByMe;
             help=false;rest=0;
             Decorate(false);Signal(14,.58f);
         }
         void Stow(){
             if(!showing)return;
-            showing=big=following=raising=false;
+            showing=big=handRun=false;
             Show(circus,false);Show(encore,false);
             petPos=homeFeet;yawPet=homeHeading;runSpeed=homePace;
             lastGarden=-1;rest=0;
@@ -100,47 +100,45 @@ namespace Luma {
             if(!showing || Frozen || reveal<.9f || castTime<1.18f)return;
             if(vast || cosmic>.001f || pocketSize || miniature>.001f){vast=pocketSize=false;return;}
             castTime=trackTime=0;big=!big;
-            if(big){
-                NewStage();FitStar();launchAt=heldFeet;
-                releaseX=Clamp(heldFeet.x*2.4f,-.56f,.56f);
-            }else heldFeet=ByMe;
-            following=raising=false;
+            if(big){NewStage();FitStar();}
+            handRun=false;
             Signal(big?13:15,.69f);
         }
         void Lift(bool valid,V tip){
-            if(big){Conduct(valid,tip);return;}
-            if(!showing || Frozen || reveal<.88f || ascent>.001f)return;
-            if(!valid || tip.z<.26f || tip.z>.91f || Abs(tip.x)>.46f ||
-                tip.y<eyeY-.58f || tip.y>eyeY+.27f){
-                raising=false;return;
+            // TouchPaths filters system hands and cancels handRun on a handoff.
+            // Only a fingertip crossing the small pet's face can reveal it.
+            // The giant responds solely to its explicit cheer key or a target tap.
+            if(!valid || !showing || Frozen || big || tap.active || reveal<.99f ||
+               ascent>.001f || !nuzzle || !nuzzle.gameObject.activeInHierarchy ||
+               !float.IsFinite(tip.sqrMagnitude)){handRun=false;return;}
+            V d=tip-transform.InverseTransformPoint(nuzzle.position);
+            if(Abs(d.x)>.063f || Abs(d.y)>.066f || d.z<-.17f || d.z>.025f){
+                handRun=false;return;
             }
-            // A deliberate rise after catching is enough. A stationary hand and
-            // a restored tracking sample at an unrelated location cannot launch it.
-            if(following && trackTime>0 && (tip-trackedFinger).sqrMagnitude<.0100f){
-                if(!raising || tip.y<upFrom){upFrom=tip.y;raising=true;}
-                if(tip.y-upFrom>.161f){Toss();return;}
-            }else raising=false;
-            trackTime=.17f;following=true;trackedFinger=tip;
+            if(!handRun || castTime-trackTime>.11f || (tip-trackedFinger).sqrMagnitude>.08f*.08f){
+                pressStart=tip;handRun=d.z<-.086f;
+            }
+            trackTime=castTime;trackedFinger=tip;
+            if(!handRun)return;
+            if(tip.z<pressStart.z)pressStart=tip;
+            V travel=tip-pressStart;
+            if(d.z>=-.043f && travel.z>.047f && travel.z>Abs(travel.y) && travel.z>Abs(travel.x)){
+                handRun=false;Toss();
+            }
         }
         void TitanFrame(float dt){
             reveal=MoveTowards(reveal,1,dt*1.34f);
-            castTime+=dt;trackTime-=dt;
-            if(trackTime<=0)following=raising=false;
+            castTime+=dt;
             float u=SmoothStep(0,1,reveal);
             float p=ascent=MoveTowards(ascent,big?1:0,dt*(big?.969f:1.11f));
             float travel=SmoothStep(0,1,p);
             float giant=SmoothStep(0,1,Clamp01((p-.29f)/.71f));
             float bounce=big && castTime>1.03f?
                 Sin((castTime-1.03f)*14)*Exp(-Max(0,castTime-1.03f)*4.5f):0;
-            // Keep a micro companion out of the camera's near plane, even if a hand
-            // rests against the headset. A hand is optional for the entire interaction.
-            V hand=following?new V(Clamp(trackedFinger.x,-.33f,.33f),
-                Clamp(trackedFinger.y-eyeY+GroundDrop+.035f,.855f,1.22f),Clamp(trackedFinger.z,.445f,.716f)):ByMe;
-            heldFeet=V.Lerp(heldFeet,hand,1-Exp(-dt*(following?16:5)));
             V origin=homeFeet*FieldSize+V.forward*FieldDistance;
-            V tiny=big?launchAt:heldFeet;
+            V tiny=ByMe;
             tiny.y+=.012f*Sin(5*wanderTime);
-            V worldFeet=new V(releaseX+.066f*Sin(wanderTime*1.91f),biome==1?.23f:.01f,viewDepth);
+            V worldFeet=new V(.066f*Sin(wanderTime*1.91f),biome==1?.23f:.01f,viewDepth);
             V feet=V.Lerp(origin,V.Lerp(tiny,worldFeet,travel),u);
             feet.y+=.29f*Sin(PI*u)+(big?.86f:.43f)*Sin(PI*travel)+giant*.08f*Max(0,bounce);
             cosmic=MoveTowards(cosmic,vast?1:0,dt*.57f);
@@ -150,9 +148,9 @@ namespace Luma {
             metre=Lerp(metre,.028f,SmoothStep(0,1,miniature));
             metre=Lerp(metre,19f,horizon);
             feet.z=Lerp(feet.z,horizonDepth,horizon);
-            if(!following)feet.y+=miniature*.12f;
+            feet.y+=miniature*.12f;
             float hop=JumpShape();
-            encoreLean=MoveTowards(encoreLean,big && handRun && castTime<=handUntil?Clamp(handLast*1.9f,-1,1):0,dt*3.8f);
+            encoreLean=MoveTowards(encoreLean,spinWay*hop*.31f,dt*3.8f);
             feet.y+=hop*metre*.072f;
             feet.x+=metre*.037f*encoreLean;
             yawPet=LerpAngle(homeHeading,180-encoreLean*22+Sin(wanderTime*1.37f)*(big?11:6),u);
@@ -161,7 +159,7 @@ namespace Luma {
             PoseCub(pupil,wanderTime,dt);
             cub.localPosition=petPos;
             float raw=cub.localScale.x;
-            float roll=SmoothStep(0,1,p)*360*(releaseX<0?1:-1);
+            float roll=-SmoothStep(0,1,p)*360;
             cub.localScale=new V(1-.08f*bounce,1+.16f*bounce+.041f*hop,1)*
                            Lerp(raw,metre/FieldSize,u);
             // Faces trump posture. Even a very tall pet leans to peer down at you.

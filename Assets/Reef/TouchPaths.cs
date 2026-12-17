@@ -42,11 +42,25 @@ namespace Luma
         void BindControls(){
             hint=F("Dialogue/Line4");meter=F("HoldProgress");
         }
+#if UNITY_ANDROID && !UNITY_EDITOR
+        int poseFrame=-1,printedPose=-1;
+        Pose frameHead;
+#endif
         Pose Head(){
 #if UNITY_ANDROID && !UNITY_EDITOR
-            var p=new Pose(V.zero,Quaternion.identity);
-            SpatialAdapterRuntime.GetHMDPose(ref p);
-            return p;
+            if(poseFrame!=Time.frameCount){
+                poseFrame=Time.frameCount;
+                Pose p=default;
+                int status=SpatialAdapterRuntime.GetHMDPose(ref p);
+                bool valid=GroundPose(p,out _);
+                frameHead=valid?p:lastPose;
+                if(printedPose<0 || printedPose<3 && valid && Time.unscaledTime>2+printedPose*5){
+                    // Coarse startup diagnostics only, no raw tracking stream.
+                    Debug.Log($"[Reach] HMD code={status} valid={valid} eye={p.position.y:F2} stage={transform.position.y:F2} phase={Step}");
+                    printedPose++;
+                }
+            }
+            return frameHead;
 #else
             var cam=Camera.main;
             return cam ? new Pose(cam.transform.position,cam.transform.rotation) :
@@ -56,37 +70,19 @@ namespace Luma
         void AlignStage(){
             PlaceStage(Head());
         }
-        float postureTime,postureY;
-        // Re-anchor only after a sustained change in seated/standing height.
-        // Head pitch and small movements must not move a target under a finger.
-        void CheckPosture(float height,float dt){
-            if(!(height>.45f && height<2.45f) || Mathf.Abs(height-eyeY)<.12f){
-                postureTime=0;
-                return;
-            }
-            if(postureTime==0 || Mathf.Abs(postureY-height)>.035f){
-                postureY=height;
-                postureTime=0;
-            }
-            postureTime+=Mathf.Min(dt,.08f);
-            if(postureTime<.45f)return;
-            // Keep the world floor fixed for floor tracking. With an eye-relative
-            // origin the stage itself carries the original height offset.
-            eyeY=height;
-            postureTime=0;
-            wasReady=false;
-            ResetHold();
+        bool focusLost;
+        void OnApplicationFocus(bool focused){
+            focusLost=!focused;
+            if(!focused && begun && !preview)OnApplicationPause(true);
         }
         void OnApplicationPause(bool paused){
-            if(!paused){ if(begun && !preview) resumeStage=true; return; }
+            if(!paused)return;
             if(begun && !preview && !Frozen && (Step==Chapter.Fight || Step==Chapter.Hub)){
                 if(Step==Chapter.Hub)SaveLab(Step);
                 SetMenu(Desk.Pause,Time.time-start);
             }
-            postureTime=0;
-            if(Step==Chapter.Shell)positioned=false;
             leftTip.Lost();rightTip.Lost();tap=default;pair=default;wasReady=false;
-            ResetOrchardInput();
+            ResetOrchardInput();sliderId=-1;leftSalute=rightSalute=default;
             ResetHold();
         }
         void ResetHold(){
@@ -109,7 +105,8 @@ namespace Luma
         // All distances here are metres in the same scene space as GetHMDPose.
         int Contact(V tip,float extra){
             int key=KeyAt(tip,extra);
-            if(key<0 && TrialVisible && (portal.position-tip).sqrMagnitude<(.078f+extra)*(.078f+extra))return TrialTarget;
+            if(key<0 && SecondsVisible && (seconds.position-tip).sqrMagnitude<(.043f+extra)*(.043f+extra))return SecondsTarget;
+            if(key<0 && TrialVisible && (portal.position-tip).sqrMagnitude<(TrialReach+extra)*(TrialReach+extra))return TrialTarget;
             if(key>=0 || !CanInteract())return key;
             if(Step==Chapter.Shell){
                 float r=.25f*seed.lossyScale.x+.022f+extra;
@@ -117,7 +114,7 @@ namespace Luma
                 return InPad(hint,tip,.158f,.037f,.038f,extra)?0:-1;
             }
             for(int i=0;i<buttons;i++)
-                if(InPad(options[i],tip,WideRow?.088f:.118f,WideRow?.072f:.099f,.048f,extra))return i;
+                if(InPad(options[i],tip,WideRow?.052f:.073f,WideRow?.044f:.061f,.043f,extra))return i;
             return -1;
         }
         static bool InPad(Transform pad,V tip,float x,float y,float z,float extra){
@@ -126,6 +123,7 @@ namespace Luma
         }
         int Aim(Pose head,bool pinch){
             int key=pinch?KeyAim(head):-1;
+            if(key<0 && pinch && SecondsVisible && V.Angle(head.rotation*V.forward,seconds.position-head.position)<6.4f)return SecondsTarget;
             if(key<0 && pinch && TrialVisible && V.Angle(head.rotation*V.forward,portal.position-head.position)<7.4f)return TrialTarget;
             if(key>=0 || !CanInteract())return key;
             V direction=head.rotation*V.forward;
@@ -184,9 +182,18 @@ namespace Luma
         GuidePair pair;
         int Hand(XRHand hand,ref Finger finger,ref OrchardTrace trace,int side,int aim,out bool guiding,out V p){
             guiding=false;p=default;
+            ref var gate=ref (side==LeftGrip?ref leftPalm:ref rightPalm);
             if(!hand.isTracked || !hand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out var tip)){
+                gate.Read(false,-1,default,Time.unscaledTime);
                 OrchardInput(ref trace,side,false,default,-1,aim,Time.unscaledTime);
                 finger.Lost();return -1;
+            }
+            float gap=hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out var thumb)
+                ? V.Distance(thumb.position,tip.position):-1;
+            if(gate.Read(ReserveForSystem(hand,lastPose),gap,tip.position,Time.unscaledTime)){
+                trace=default;finger.Lost();
+                if(FingerHolding && gripId==side)DropFood();
+                return -1;
             }
             int near=Contact(tip.position,0);
             if(near<0){
@@ -194,8 +201,6 @@ namespace Luma
                 guiding=menu==Desk.Replay?OnReplayRail(p):
                     !Frozen && Step==Chapter.Hub && p.z>.17f && p.z<1.3f && Mathf.Abs(p.x)<.57f;
             }
-            float gap=hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out var thumb)
-                ? V.Distance(thumb.position,tip.position):-1;
             bool carrying=FingerHolding && gripId==side;
             OrchardInput(ref trace,side,carrying || near<0,tip.position,gap,aim,Time.unscaledTime);
             int action=finger.Sample(gap,near,aim,Contact(tip.position,.038f)<0);
@@ -204,6 +209,7 @@ namespace Luma
         int Hands(int aim){
             if(handSystem==null || !handSystem.running){
                 leftTip.Lost();rightTip.Lost();pair=default;
+                leftPalm=rightPalm=default;
                 if(FingerHolding)DropFood();
                 leftOrchard=rightOrchard=default;
                 if(Time.unscaledTime<nextProbe)return -1;
@@ -236,6 +242,7 @@ namespace Luma
         struct PendingTap {
             public bool active;
             int id,selection;
+            public bool Owns(int pointer)=>active && pointer==id;
             public int Sample(int pointer,bool begin,bool cancel,bool end,int target,int point){
                 if(begin && !active){active=true;id=pointer;selection=-1;}
                 if(!active || id!=pointer)return -1;
@@ -253,6 +260,7 @@ namespace Luma
         const int PetTarget=1024,BallTarget=1100,HandledWorld=-2;
         int WorldTarget(Transform hit){
             if(!hit || Frozen || Step!=Chapter.Hub || !hit.gameObject.activeInHierarchy)return -1;
+            if(IsSeconds(hit))return SecondsTarget;
             if(IsPortal(hit))return TrialTarget;
             if(shopping)return FoodId(hit);
             if(hit==pocket && juggling)return BallTarget;
@@ -263,7 +271,8 @@ namespace Luma
         }
         int ReleaseWorld(int selection){
             if(selection<PetTarget)return selection;
-            if(selection==TrialTarget)EnterTrial();
+            if(selection==SecondsTarget)OfferSeconds();
+            else if(selection==TrialTarget)EnterTrial();
             else if(selection>=SnackBase)ThrowSnack(selection);
             else if(selection>=CharmTarget)Offer(selection);
             else if(selection==BallTarget)Redirect(pocket);
@@ -283,6 +292,14 @@ namespace Luma
             }
             foreach(var touch in Touch.activeTouches){
                 var s=SpatialInputSupport.GetInputState(touch);
+                // SpatialInputState has no handedness. Match the actual device,
+                // never the distant hit point. Leave unidentifiable native clicks to OS.
+                if(SystemPointer(s.devicePosition)){
+                    if(tap.Owns(touch.touchId))tap=default;
+                    if(sliderId==touch.touchId)sliderId=-1;
+                    if(HoldingFood && gripId==touch.touchId)DropFood();
+                    continue;
+                }
                 bool begin=touch.phase==Phase.Began;
                 bool cancel=s.phase==Phase.Canceled || touch.phase==Phase.Canceled;
                 bool end=touch.phase==Phase.Ended || s.phase==Phase.Ended;
@@ -367,6 +384,7 @@ namespace Luma
             if(Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame &&
                 Physics.Raycast(Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue()),out var hit))
             {
+                if(IsSeconds(hit.transform))return SecondsTarget;
                 if(IsPortal(hit.transform))return TrialTarget;
                 int food=FoodId(hit.transform);
                 if(food>=0){ThrowSnack(food);return HandledWorld;}
@@ -377,6 +395,7 @@ namespace Luma
             return -1;
         }
         void ReadControls(float t){
+            if(focusLost)return;
             var head=Head();
             int aim=t<TutorialAt?-1:Aim(head,false);
             if(!wasReady || Step!=inputPage){
@@ -387,16 +406,18 @@ namespace Luma
             int pointer=Aim(head,true);
             if(Frozen && HoldingFood)ResetOrchardInput();
             int direct=Hands(pointer);
-            if(Step==Chapter.Hub && !Frozen && Time.unscaledTime-lastHand>.55f && pointer<0 && Touch.activeTouches.Count==0){
+            if(PalmBusy){ResetHold();aimArmed=false;}
+            if(!PalmBusy && Step==Chapter.Hub && !Frozen && Time.unscaledTime-lastHand>.55f && pointer<0 && Touch.activeTouches.Count==0){
                 var gaze=transform.InverseTransformDirection(head.rotation*V.forward);
                 if(gaze.z>.65f)GuideLight(gaze.x/gaze.z*1.34f,.34f+gaze.y/gaze.z*1.35f,false);
             }
             int native=Spatial(pointer);
             int press=Desktop();
             if(tap.active || native==HandledWorld){ResetHold();return;}
-            int dwell=Frozen || (Step==Chapter.Result && IsQuestFight) || Step==Chapter.Sculpt || Step==Chapter.Tune || Step==Chapter.Confirm ?-1:Hold(aim,Time.unscaledDeltaTime);
+            int dwell=PalmBusy || Frozen || (Step==Chapter.Result && IsQuestFight) || Step==Chapter.Sculpt || Step==Chapter.Tune || Step==Chapter.Confirm ?-1:Hold(aim,Time.unscaledDeltaTime);
             int choice=native>=0?native:direct>=0?direct:press>=0?press:dwell;
             if(choice<0 || Time.unscaledTime-lastKey<.44f)return;
+            if(choice==SecondsTarget){OfferSeconds();return;}
             if(choice==TrialTarget){EnterTrial();return;}
             if(choice>=KeyBase){
                 int k=choice-KeyBase;

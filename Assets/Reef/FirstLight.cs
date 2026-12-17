@@ -60,7 +60,7 @@ namespace Luma
         public const float TutorialAt=10f;
         // At rest the centre is ~15 degrees below level. The caption is
         // angled toward the eyes and set slightly back, clear of the shell.
-        const float EggDrop=.156f, EggReach=.572f, HintDrop=.335f, HintReach=.61f;
+        const float EggDrop=.099f, EggReach=.368f, HintDrop=.213f, HintReach=.388f;
         float touched=-99;
         void Update()
         {
@@ -94,7 +94,7 @@ namespace Luma
             if(id==4){
                 words.localPosition=new V(0,eyeY-HintDrop,HintReach);
                 words.localRotation=Quaternion.Euler(Atan2(HintDrop,HintReach)*Rad2Deg,0,0);
-                words.localScale=V.one*.35f;
+                words.localScale=V.one*.224f;
             }else if(id>=0){
                 words.localPosition=new V(0,eyeY-.394f-.017f*(1-opacity),1.01f);
                 words.localRotation=Quaternion.Euler(21,0,0);
@@ -278,7 +278,7 @@ namespace Luma
             float z=1/Lerp(1/3.12f,1/EggReach,flight);
             seed.localPosition=new V(0,eyeY-Lerp(.76f,EggDrop,flight)+.006f*Sin(t*2),z-.029f*response);
             seed.localRotation=Quaternion.Euler(0,17*Sin(1.65f*t)+160*(1-flight),Sin(t)*6);
-            Scale(seed,hatch*(.55f+.033f*beat+.08f*response)*(1-E(t,answered+.18f,answered+.48f)*(answered<0?0:1)));
+            Scale(seed,hatch*(1-.35f*flight)*(.55f+.033f*beat+.08f*response)*(1-E(t,answered+.18f,answered+.48f)*(answered<0?0:1)));
         }
 
         void MoteTrail(float t,float response){

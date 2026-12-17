@@ -180,6 +180,17 @@ public static class SkyReview {
                     }
                     Shot("finger"+form);
                     for(int n=0;n<11;n++){Do("Lift",true,tip+V.up*.021f*n);Step();}
+                    Check(!(bool)Read("big"),"Raised hand revealed pet");
+                    var face=c.transform.InverseTransformPoint(target.position);
+                    void Probe(V sample,bool valid=true){Do("Lift",valid,sample);Step();}
+                    for(int n=0;n<14;n++)Probe(face+V.right*(n*.02f-.13f));
+                    for(int n=0;n<12;n++)Probe(face);
+                    Check(!(bool)Read("big"),"Wave or resting finger revealed pet");
+                    Probe(face-V.forward*.11f);Probe(face,false);Probe(face);
+                    Check(!(bool)Read("big"),"Reacquired finger revealed pet");
+                    face=c.transform.InverseTransformPoint(target.position);
+                    Probe(face,false);
+                    for(int n=0;n<8;n++)Probe(face-V.forward*(.121f-.015f*n));
                 }else Tap();
                 Check((bool)Read("big"),"Missed toss "+form);
                 Wait(12);Shot("spin"+form);Wait(15);Shot("burst"+form);Wait(21);Shot("reveal"+form);
@@ -190,7 +201,7 @@ public static class SkyReview {
                     Click(1);Check(!Active("Garden/Cub") && !Active("Wilds/Circus"),"Visible while paused");
                     Click(3);Wait(6);Check(Active("Wilds/Circus"),"Lost the show");
                 }
-                if(showcase){
+                if(showcase || form==0){
                     const string club="Wilds/Circus/Encore";
                     int family=(int)new LifePlan((Genome)Read("friend")).frame;
                     var fans=Find(club+"/Club"+family);
@@ -213,17 +224,15 @@ public static class SkyReview {
                     Finger(-.18f);Finger(.20f);Finger(.08f,false);Finger(-.18f);
                     Wait(4);Finger(.12f);
                     Check(Votes()==0,"Lost hand started party");
+                    for(int n=0;n<16;n++)Finger(n*.027f-.20f);
+                    for(int n=0;n<14;n++){Do("Lift",true,new V(0,head-.32f+n*.024f,.42f));Step();}
+                    Check(Votes()==0 && (bool)Read("big"),"Open hand or wave triggered encore");
                     int startFrame=counter;
                     for(int turn=0;turn<3;turn++){
-                        float dir=turn==1?-1:1;
-                        if(turn==1 || form%2==1 && turn==2){Click(38);Wait(10);}
-                        else{
-                            Finger(0,false);
-                            for(int j=0;j<10;j++)Finger(dir*(j*.027f-.13f));
-                        }
+                        Click(38);Wait(10);
                         Check(Votes()==turn+1,"Missed cue "+form+" / "+turn);
                         Check(Active(club+"/Bleachers")==(turn==2),"Wrong time for surround");
-                        Click(38);Check(Votes()==turn+1,"Tap and motion counted twice");
+                        Click(38);Check(Votes()==turn+1,"Double tap counted twice");
                         Wait(5);Project(family,turn);Shot("party"+form+"-"+turn);
                         Wait(9);
                     }
@@ -261,7 +270,7 @@ public static class SkyReview {
                 Check(genome==Signature() && Clock()==before,"Changed on return");
             }
             Check(clips==0,"Out of frame "+clips+" times. Review the projection CSV");
-            Debug.Log($"RangeTest Sky PASS casts={variant*11} egg+9+ash floorScale={lo:F2}..{hi:F2} upper={up:F2} hand={6*variant} gaze={5*variant} frames={counter}");
+            Debug.Log($"RangeTest Sky PASS casts={variant*11} egg+9+ash floorScale={lo:F2}..{hi:F2} upper={up:F2} directPoke={6*variant} gaze={5*variant} waveIgnored=true explicitCheers=true frames={counter}");
         }finally{
             cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);
             Object.DestroyImmediate(sky);Object.DestroyImmediate(tex);

@@ -329,9 +329,7 @@ namespace Luma
             Readout(fight);
             for(int i=0;i<buttons;i++){
                 int sign=i==2?0:i==0?-1:1;
-                options[i].localPosition=new V(sign*(WideRow?.213f:.135f),eyeY-.157f,WideRow?.618f:.576f);
-                options[i].localScale=V.one*(WideRow?.356f:.43f);
-                options[i].localRotation=Quaternion.Euler(12,sign*(WideRow?16:9),0);
+                PlaceCard(i,sign);
             }
             Scale(dais,fight?0:.81f);
             dais.localPosition=new V(0,eyeY-(fight?.72f:.47f),fight?3.12f:1.96f);

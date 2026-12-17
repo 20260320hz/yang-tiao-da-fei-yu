@@ -8,8 +8,25 @@ namespace Luma {
         // a finger rests on its face without triggering another poke.
         int pokePhase,pokeOwner;
         bool pokeSample,pokeArmed,pokeSound;
-        float deepestTip,pokeAt,lastJab,probeAt,tipAt,pokeSide,releaseGrip;
-        V probe,lastProbe,pokeHit,pokeTarget,pokeFollow;
+        float deepestTip,pokeAt,lastJab,tipAt,pokeSide,releaseGrip;
+        V lastProbe,pokeHit,pokeTarget,pokeFollow;
+        // Rolling 260 ms of one index tip. A fixed timeout can restart halfway
+        // through a second jab after the hand rests, discarding the approach.
+        readonly Vector4[] pokeTrail=new Vector4[48];
+        int trailNext,trailCount;
+        bool ForwardJab(V tip,float now,bool fresh){
+            if(fresh)trailCount=0;
+            pokeTrail[trailNext]=new Vector4(tip.x,tip.y,tip.z,now);
+            trailNext=(trailNext+1)%pokeTrail.Length;
+            trailCount=Min(trailCount+1,pokeTrail.Length);
+            if(!pokeArmed || now-lastJab<.36f)return false;
+            for(int i=2;i<=trailCount;i++){
+                var sample=pokeTrail[(trailNext+pokeTrail.Length-i)%pokeTrail.Length];
+                if(now-sample.w>.26f || Abs(tip.x-sample.x)>.045f || Abs(tip.y-sample.y)>.055f)break;
+                if(tip.z-sample.z>=.048f)return true;
+            }
+            return false;
+        }
         void ResetPoke(){
             pokePhase=pokeOwner=0;
             lastJab=tipAt=NoTouch;
@@ -31,7 +48,7 @@ namespace Luma {
             float now=wanderTime;
             if(!tracked){pokeSample=false;return pokePhase!=0;}
             // Use the resting face as the reference, not the moving brow.
-            V offset=tip-new V(0,eyeY-.086f,.646f);
+            V offset=tip-GreetingFace;
             bool jump=pokeSample && (tip-lastProbe).sqrMagnitude>.125f*.125f;
             bool fresh=!pokeSample || now-tipAt>.14f || jump;
             tipAt=now;lastProbe=tip;
@@ -47,16 +64,9 @@ namespace Luma {
             if(Abs(offset.x)>.119f || Abs(offset.y)>.104f || offset.z<-.32f || offset.z>.13f){
                 pokeSample=false;return pokePhase!=0;
             }
-            if(fresh){
-                pokeSample=true;pokeArmed=offset.z<-.098f;
-                probeAt=now;probe=tip;
-                return pokePhase!=0;
-            }
-            if(offset.z<-.111f)pokeArmed=true;
-            if(now-probeAt>.26f || tip.z<probe.z || Abs(tip.x-probe.x)>.045f || Abs(tip.y-probe.y)>.055f){
-                probe=tip;probeAt=now;
-            }
-            if(!pokeArmed || now-lastJab<.36f || offset.z<-.069f || tip.z-probe.z<.048f ||
+            pokeSample=true;
+            pokeArmed=offset.z<-.145f || (!fresh && pokeArmed);
+            if(!ForwardJab(tip,now,fresh) || offset.z<-.108f ||
                 Abs(offset.x)>.097f || Abs(offset.y)>.085f)return pokePhase!=0;
             pokePhase=now-lastJab<=3.6f?2:1;
             pokeSide=offset.x<0?-1:1;
@@ -75,7 +85,9 @@ namespace Luma {
             float t=wanderTime-pokeAt;
             bool first=pokePhase==1,closing=pokePhase==2;
             if(first && t>=1.72f || pokePhase==3 && t>=.56f){
-                pokePhase=0;pokeSample=false;return;
+                // Finishing the reply doesn't interrupt a second index stroke.
+                if(!first)pokeSample=false;
+                pokePhase=0;return;
             }
             float gain=1-Exp(-dt*24);
             pokeFollow=V.Lerp(pokeFollow,pokeTarget,gain);
@@ -91,10 +103,13 @@ namespace Luma {
             }
             var at=transform.InverseTransformPoint(cubSockets.display.FryFace);
             float weight=Max(jab,grip);
-            var rest=new V(0,eyeY-.086f,.646f);
-            var aim=pokeFollow+new V(0,.066f,.026f);
-            var delta=V.ClampMagnitude(aim-rest,.122f)*weight;
-            delta+=new V(-.025f*shake,.009f*look+.004f*Sin(8*t)*grip,.057f*recoil);
+            var rest=GreetingFace;
+            // Keep the hand-to-face offset proportional to the smaller fish.
+            // The reach itself stays in real metres. Do not chase a withdrawing hand into the visor.
+            var aim=pokeFollow+GreetingRatio*new V(0,.066f,.026f);
+            aim.z=Max(.30f,aim.z);
+            var delta=V.ClampMagnitude(aim-rest,.148f)*weight;
+            delta+=GreetingRatio*new V(-.025f*shake,.009f*look+.004f*Sin(8*t)*grip,.057f*recoil);
             cub.position+=transform.TransformVector(delta+(rest-at)*weight);
             cubSockets.display.AnswerPoke(shake,look,frown,jab,grip,transform.TransformPoint(pokeFollow),pokeSide);
         }

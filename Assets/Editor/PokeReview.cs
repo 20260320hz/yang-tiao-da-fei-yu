@@ -74,14 +74,14 @@ public static class PokeReview {
         void Finger(V sample,bool tracked=true){
             tip=sample;Act("PetByHand",tracked,tip);Tick();
         }
+        float Gap(Transform arm,float sign)=>1000*V.Distance(stage.TransformPoint(tip),
+            arm.TransformPoint(new V(sign*.281f,-.256f,-.003f)));
         void Snap(string name,bool visible=true){
             marker.gameObject.SetActive(visible);
             marker.position=stage.TransformPoint(tip);
             camera.Render();RenderTexture.active=rt;
             shot.ReadPixels(new Rect(0,0,W,H),0,0,false);
             File.WriteAllBytes(Folder+name+".jpg",shot.EncodeToJPG(95));
-            float Gap(Transform arm,float sign)=>1000*V.Distance(marker.position,
-                arm.TransformPoint(new V(sign*.281f,-.256f,-.003f)));
             Debug.Log($"PokeReview {name} frame={frame} phase={Phase()} palm-tip mm L={Gap(armL,-1):F1} R={Gap(armR,1):F1}");
         }
         void Visit(){
@@ -95,7 +95,7 @@ public static class PokeReview {
         }
         var eyes=new Pose(new V(.125f,1.5f,.22f),Quaternion.Euler(0,18,0));
         Act("PlaceStage",eyes);
-        camera.transform.SetPositionAndRotation(eyes.position,eyes.rotation*Quaternion.Euler(9,0,0));
+        camera.transform.SetPositionAndRotation(eyes.position,eyes.rotation*Quaternion.Euler(16,0,0));
         Act("BeginArrival");game.Seek(clock);game.Choose(0,clock);Tick(156);
         Check((bool)Read("orchard"),"starter missing");
         Act("Key",0,clock);Tick(12);
@@ -111,22 +111,24 @@ public static class PokeReview {
         Back();
         // Use one fixed stage-space point between samples. Following the
         // bobbing face while holding would fake extra movement of the hand.
-        void Sequence(bool capture){
+        void Sequence(float depth,float side,bool capture,bool loseTracking=false){
             Visit();
+            var atRest=Quaternion.Inverse(eyes.rotation)*(target.position-eyes.position);
+            Check(V.Distance(atRest,new V(0,-.12f,.42f))<.015f,"unexpected face position "+atRest);
             if(capture){
                 Snap("Idle",false);
                 if(movie){filming=true;Tick(38);marker.gameObject.SetActive(true);}
             }
             int Poke(int expected){
-                V aim=Face()+new V(.03f,-.01f,0);
-                V start=aim+V.back*.19f;
+                var aim=stage.InverseTransformPoint(eyes.position+eyes.rotation*new V(side*.03f,-.13f,depth));
+                var start=aim;start.z=.22f;
                 for(int i=0;i<3;i++)Finger(start);
                 int trigger=-1;
                 for(int i=1;i<=10;i++){
-                    Finger(start+V.forward*(.168f*i/10));
+                    Finger(V.Lerp(start,aim,i/10f));
                     if(Phase()==expected && trigger<0)trigger=frame;
                 }
-                Check(trigger>=0,"failed poke "+expected+" actual "+Phase());
+                Check(trigger>=0,$"failed poke {expected} actual {Phase()} depth={depth:F2} side={side} frame={frame}");
                 return trigger;
             }
             void Until(int at){while(frame<at)Finger(tip);}
@@ -141,13 +143,16 @@ public static class PokeReview {
             int second=Poke(2);
             Until(second+19);if(capture)Snap("Grab");
             Until(second+47);if(capture)Snap("Hug");
+            float left=Gap(armL,-1),right=Gap(armR,1);
+            Debug.Log($"PokeReview reach={depth*100:F0}cm palm-tip mm L={left:F1} R={right:F1}");
+            Check(left<20 && right<20,"palms missed at "+depth+"m");
             if(filming)Until(frame+55);
             Check(Phase()==2,"hug ended while finger held");
-            if(capture){
+            if(!loseTracking){
                 var held=tip;
-                for(int j=1;j<=5;j++)Finger(held-V.forward*(j*.026f));
+                for(int j=1;j<=5;j++)Finger(held-V.forward*(j*.018f));
                 Check(Phase()==3,"withdrawal did not release");
-                Until(frame+12);Snap("Release");
+                Until(frame+12);if(capture)Snap("Release");
                 if(filming){
                     marker.gameObject.SetActive(false);Tick(46);filming=false;
                     Debug.Log("Poke movie frames="+number);
@@ -158,7 +163,7 @@ public static class PokeReview {
             }
             Back();
         }
-        Sequence(true);Sequence(false);
-        Debug.Log("PokeReview PASS hover, horizontal stroke, dropout, jab, hug, withdraw, lost hand, back");
+        Sequence(.34f,1,true);Sequence(.32f,-1,false);Sequence(.36f,1,false);Sequence(.32f,1,false,true);
+        Debug.Log("PokeReview PASS reach 32/34/36cm, hover, horizontal stroke, dropout, jab, hug, withdraw, lost hand, back");
     }
 }

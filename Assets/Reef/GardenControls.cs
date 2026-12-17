@@ -5,6 +5,9 @@ namespace Luma {
     public sealed partial class FirstLight {
         // The first three indices are reserved for the legacy hand targets.
         const int KeyBase=10;
+        // Keep the art's angular layout while moving each touch surface into
+        // seated reach. Do not scale the root, eye height or the text panels.
+        const float DeskDepth=.36f;
         enum Desk { Play, Home, Pause, Quit, Abandon, Restart, Replay, Journal, Trade, Fitting }
         Desk menu;
         readonly Transform[] keys=new Transform[64];
@@ -16,7 +19,13 @@ namespace Luma {
         bool Frozen=>menu!=Desk.Play;
         void BindDesk(){
             var desk=deskRoot=F("TideDesk");
-            for(int i=0;i<keys.Length;i++)keys[i]=desk.Find("Key"+i);
+            for(int i=0;i<keys.Length;i++){
+                var key=keys[i]=desk.Find("Key"+i);
+                // Native gaze rays should still catch the edge of the lettering.
+                // At the densest scale the touch target is roughly 75 by 27 mm.
+                if(key && key.TryGetComponent<BoxCollider>(out var box))
+                    box.size=V.Max(box.size,new V(.157f,.057f,.036f));
+            }
             notes=desk.Find("Notes");
             BindGarden();BindRange();BindWarm();BindTrial();BindJournal(desk);BindBooth(desk);
         }
@@ -34,7 +43,6 @@ namespace Luma {
             if(juggling){Show(pocket,false);Show(streak,false);}
             if(train)Show(train,false);HideFinds();
             HideCoach();menu=next;ResetHold();aimArmed=false;tap=default;
-            if(Frozen && GroundPose(lastPose,out _))SeatDesk(lastPose);
             Layout(t);
         }
         bool HasReplay=>Step==Chapter.Result && bestFrameCount>1;
@@ -53,9 +61,11 @@ namespace Luma {
                 if(menu==Desk.Journal && y<0)y=-.166f;
                 if(Step==Chapter.Result && !Frozen && id!=0 && id!=1)y=id==13 && buttons!=3?-.157f:y+.018f;
                 scale*=dense?.85f:.91f;
-                var key=keys[id];key.localPosition=new V(x,eyeY+y,z);
-                key.localRotation=Quaternion.LookRotation(new V(x,y,z));
-                key.localScale=V.one*scale;
+                float ratio=DeskDepth/z;
+                var offset=new V(x*ratio,y*ratio,DeskDepth);
+                var key=keys[id];key.localPosition=V.up*eyeY+offset;
+                key.localRotation=Quaternion.LookRotation(offset);
+                key.localScale=V.one*(scale*ratio);
             }
             int message=-1;
             Show(journal,menu==Desk.Journal);
@@ -142,7 +152,7 @@ namespace Luma {
                         else Button(63,.277f,-.088f);
                     }
                     if(compactHub && !toolsOpen && !roaming){
-                        // Reach for the trial emblem, wave for food or touch the companion.
+                        // Reach for the trial emblem, touch food or touch the companion.
                         if(!trialStage)Button(KnowsRival?23:10,-.302f,-.202f,.56f,.92f);
                     }else{
                         if(CanTaste)Button(48,.302f,.178f,.56f,.92f);
@@ -175,16 +185,6 @@ namespace Luma {
             }
             for(int i=0;i<keys.Length;i++)Show(keys[i],(mask&(1UL<<i))!=0);
             TrialFrame(t);
-            if(TrialVisible){
-                var offset=new V(-.224f,(portal.localPosition.y-eyeY)*.55f,.548f);
-                portal.localPosition=offset+V.up*eyeY;
-                portal.localRotation=Quaternion.LookRotation(offset);
-                var caption=trialLines[trialLine];
-                offset=new V(-.292f,.024f,.72f);
-                caption.localPosition=offset+V.up*eyeY;
-                caption.localRotation=Quaternion.LookRotation(offset);
-                caption.localScale=V.one*.55f;
-            }
             if(!Frozen && compactHub && !toolsOpen && Step==Chapter.Hub && !roaming &&
                 !juggling && !showing && !help && visitorLine<0 && (greeting || TrialVisible))message=-1;
             Row(notes,message,ref note);
@@ -207,7 +207,10 @@ namespace Luma {
             for(int i=0;i<keys.Length;i++){
                 var k=keys[i];if(!k.gameObject.activeSelf)continue;
                 float scale=k.localScale.x;
-                if(!InPad(k,point,.075f*scale,.032f*scale,.052f,extra))continue;
+                // Allow the fingertip to stop just before the panel, retaining
+                // a physical minimum even on the smallest tools. Resolve any
+                // overlap by distance, never by button index.
+                if(!InPad(k,point,Max(.04f,.079f*scale),Max(.017f,.032f*scale),.047f,extra))continue;
                 float d=(point-k.position).sqrMagnitude;
                 if(d<best){best=d;found=KeyBase+i;}
             }
@@ -247,7 +250,7 @@ namespace Luma {
         void Key(int k,float t){
             if(k==0){Back(t);return;}
             switch(k){
-                case 1:if(rescue)AlignStage();SetMenu(Desk.Pause,t);return;
+                case 1:SetMenu(Desk.Pause,t);return;
                 case 2:start=Time.time-TutorialAt;source.Stop();positioned=true;AlignStage();Seek(TutorialAt);break;
                 case 3:SetMenu(Desk.Play,t);break;
                 case 4:if(Step==Chapter.Fight){SetMenu(Desk.Abandon,t);break;}

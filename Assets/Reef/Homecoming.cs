@@ -32,6 +32,9 @@ namespace Luma {
         }
         SaluteTrace leftSalute,rightSalute;
         bool BrushBrow(XRHand hand,ref SaluteTrace trace,float now){
+            if((hand.handedness==Handedness.Left?leftPalm:rightPalm).reserved || ReserveForSystem(hand,lastPose)){
+                trace=default;return false;
+            }
             if(hand.isTracked && hand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out var tip)){
                 V p=transform.InverseTransformPoint(tip.position);
                 bool pinch=hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out var thumb)
