@@ -214,6 +214,32 @@ def check_portal_collider(apk):
         raise ValueError('Wrong portal collider owner, enabled flag or radius')
 
 
+def check_horizon(scene, buf, root, child):
+    """Verify the panorama embedded by the spatial exporter, not the source painting."""
+    import io
+    from PIL import Image
+
+    sky = child(root, "Horizon")
+    prim = scene["meshes"][sky["mesh"]]["primitives"][0]
+    material = scene["materials"][prim["material"]]
+    texture = material["pbrMetallicRoughness"]["baseColorTexture"]["index"]
+    image = scene["images"][scene["textures"][texture]["source"]]
+    if material["name"] != "Solstice" or image.get("name") != "Solstice":
+        raise ValueError("Wrong sky texture")
+    view = scene["bufferViews"][image["bufferView"]]
+    start = view.get("byteOffset", 0)
+    with Image.open(io.BytesIO(buf[start:start+view["byteLength"]])) as sky:
+        width, height = sky.size
+        if width < 1024 or height * 2 != width:
+            raise ValueError("Wrong sky resolution")
+        error = sum(abs(a-b) for y in range(height)
+                    for a, b in zip(sky.getpixel((0, y))[:3], sky.getpixel((width-1, y))[:3]))
+        mean = error / (3 * height)
+        if mean > 4:
+            raise ValueError(f"Horizon wrap mismatch {mean:.2f}/255")
+        print(f"Horizon: {width} x {height}, edge difference {mean:.2f}/255.")
+
+
 def check_return_route(scene, root, child):
     """Check what the vendor spatial exporter actually wrote, not just Editor meshes."""
     nodes = scene['nodes']
@@ -275,6 +301,7 @@ def check_quest(scene, buf, apk, require_poke=False, require_reunion=False, requ
     if require_reunion:
         if require_school:
             check_return_route(scene, root, child)
+            check_horizon(scene, buf, root, child)
         def mesh_at(path, minimum=30):
             node = root
             for name in path.split('/'):
@@ -558,7 +585,7 @@ if __name__ == '__main__':
     parser.add_argument('--require-reunion', action='store_true',
                         help='Also verify physical quest gifts, shell pins and expressions')
     parser.add_argument('--require-school', action='store_true',
-                        help='Also require guiding fish, whale, result badges and retry prompts')
+                        help='Also require guiding fish, whale, result badges, retry prompts and joined sky')
     args = parser.parse_args()
     check(args.apk, args.require_range, args.require_showcase, args.require_arrival, args.require_fry,
           args.require_quest, args.require_poke, args.require_reunion, args.require_school)

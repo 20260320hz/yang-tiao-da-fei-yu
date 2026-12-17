@@ -73,6 +73,10 @@ public static class GuideSchoolReview {
             Look(179,0,167);Check(school.gameObject.activeSelf,"rear");
             Act("OnApplicationFocus",false);Check(!school.gameObject.activeSelf,"OS overlap");
             Act("OnApplicationFocus",true);Look(0,0,5);Snap("Found");
+            Look(-111.6f,0,1);Snap("Join");
+            Look(-111.6f,-39,1);Snap("Clouds");
+            Look(-111.6f,39,1);Snap("Below");
+            Look(0,0,1);
             Act("Key",1,t);
             key=pause.localToWorldMatrix;
             var resume=root.Find("TideDesk/Key3");var place=resume.localToWorldMatrix;
