@@ -47,7 +47,7 @@ public static class EraReview {
         void Advance(int n){for(int i=0;i<n;i++)Step();}
         // These are unmodified companions. Their first two visible ages use one
         // nursery model while the original expression remains in the snapshot.
-        string Form(FrameKind id)=>Pet().VisibleAge<=1 && !Pet().Ash?"Fry/Head/Eyes":"Body"+(int)id;
+        string Form(FrameKind id)=>Pet().VisibleAge<=1 && !Pet().Ash?"Fry/Head":"Body"+(int)id;
         void Inspect(string image){
             var g=Pet();var plan=new LifePlan(g);
             string dna=DNA();

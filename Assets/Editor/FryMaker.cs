@@ -38,6 +38,8 @@ namespace Luma {
                 twin.gameObject.SetActive(false);
                 return twin;
             }
+            var imported=AssetDatabase.LoadAssetAtPath<Material>(FishMat);
+            if(imported)return MeshyChild(parent,imported);
             var root=Node(parent,"Fry");
             var mat=FryPaint();
             cache??=new Dictionary<string,Mesh>();

@@ -24,6 +24,25 @@ namespace Luma {
                 var bounce=Sin(3.7f*t);
                 float swim=Sin(4.6f*t),step=Sin(12*t)*pace;
                 float blink=SmoothStep(0,1,Clamp01(Abs(Repeat(t+.43f,3.28f)-.1f)*13));
+                if(!eyes){
+                    // Meshy paints the eyes on the face. Keep the neck and shoulder cuts covered.
+                    head.localRotation=Quaternion.Euler(2*bounce+5*attack-6*recoil,4*swim,smile*7+2*Sin(2.41f*t));
+                    float flap=5*swim+10*smile;
+                    finL.localRotation=Quaternion.Euler(0,0,flap);
+                    finR.localRotation=Quaternion.Euler(0,0,-flap);
+                    hairL.localRotation=hairR.localRotation=Quaternion.Euler(5*swim,0,3*bounce);
+                    float lift=4*bounce+30*smile+21*attack;
+                    armL.localRotation=Quaternion.Euler(19*step+34*attack,0,-lift);
+                    armR.localRotation=Quaternion.Euler(-19*step+34*attack,0,lift);
+                    legL.localRotation=Quaternion.Euler(-25*step,0,0);
+                    legR.localRotation=Quaternion.Euler(25*step,0,0);
+                    tail.localRotation=Quaternion.Euler(3*bounce,10*swim,6*swim);
+                    int trait=meal>0?(meal-1)%3:-1;
+                    tail.localScale=V.one*(trait==2?1.34f:1);
+                    hairL.localScale=hairR.localScale=new V(1,trait==1?1.4f:1,1);
+                    finL.localScale=finR.localScale=new V(trait==0?1.39f:1,1,1);
+                    return;
+                }
                 eyes.localScale=new V(1,Lerp(.12f,1,blink*(1-smile*.53f)),1);
                 head.localRotation=Quaternion.Euler(4+2*bounce+11*attack-14*recoil,
                     swim*5,smile*12+3*Sin(2.41f*t));

@@ -17,8 +17,9 @@ def vector(record,key):
 def obj(record):
     return records[re.search(r'fileID: (\d+)',field(record,'m_GameObject'))[1]]
 root=next(r for r in records.values() if r.startswith('\nTransform:') and field(obj(r),'m_Name')=='Fry')
+prefix='MeshyFry' if (REEF/'Art/MeshyFryHead.asset').exists() else 'Fry'
 data=bytearray()
-g=dict(asset={'version':'2.0','generator':'LumaReef / procedural Fry'},scene=0,
+g=dict(asset={'version':'2.0','generator':'LumaReef / Unity Fry'},scene=0,
        scenes=[dict(nodes=[0])],nodes=[],meshes=[],bufferViews=[],accessors=[],
        extensionsUsed=['KHR_materials_unlit'],textures=[{'source':0}],
        materials=[dict(name='Lagoon',doubleSided=True,extensions={'KHR_materials_unlit':{}},
@@ -34,7 +35,7 @@ def buf(a,typ):
     g['accessors'].append(entry)
     return len(g['accessors'])-1
 def mesh(name):
-    src=(REEF/'Art'/('Fry'+name+'.asset')).read_text()
+    src=(REEF/'Art'/(prefix+name+'.asset')).read_text()
     def binary(key):
         return bytes.fromhex(re.search(r' '+key+r': ([a-fA-F0-9]+)',src)[1])
     vertices=np.frombuffer(binary('_typelessdata'),dtype='<f4').reshape((-1,8)).copy()
@@ -58,12 +59,12 @@ def visit(r):
     if kids:n['children']=kids
     return i
 visit(root)
-assert len(g['meshes'])==12
-g['images']=[dict(bufferView=view((REEF/'Fry.png').read_bytes()),mimeType='image/png')]
+assert len(g['meshes'])==(11 if prefix=='MeshyFry' else 12)
+g['images']=[dict(bufferView=view((REEF/(prefix+'.png')).read_bytes()),mimeType='image/png')]
 g['buffers']=[dict(byteLength=len(data))]
 meta=json.dumps(g,separators=(',',':')).encode()
 meta+=b' '*(-len(meta)%4)
-out=ROOT/'Builds/Models/ChubbyFish-local.glb'
+out=ROOT/'Builds/Models'/('ChubbyFish-parts.glb' if prefix=='MeshyFry' else 'ChubbyFish-local.glb')
 out.parent.mkdir(parents=True,exist_ok=True)
 out.write_bytes(struct.pack('<4sIIII',b'glTF',2,28+len(meta)+len(data),len(meta),0x4E4F534A)+meta+
                 struct.pack('<II',len(data),0x004E4942)+data)

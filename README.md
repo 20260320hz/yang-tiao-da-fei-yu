@@ -4,18 +4,22 @@
 
 Unity 6 全空间单机游戏，原名《孵了个离谱》，早期暂名《余光海》。包名仍为 `com.reefworkshop.lumareef`。练习包不读写正式局。开场 10 秒，凝视、掠顶、裂隙和落蛋均为全空间演出。
 
-1. 面朝想玩的方向启动，光卵落在手边后轻碰或捏合。新局会自动教学，左右挥手换食物，向前推、捏住松手或远程点按都能投喂。小动物来捣乱时，挥手或碰宠物帮它解围。工具栏能展开其余操作。转身找不到场景时，等半秒再点浮现的暂停键。
+1. 面朝想玩的方向启动，光卵落在手边后轻碰或捏合，蓝发短腿的大肥鱼会出现。新局会自动教学，左右挥手换食物，向前推、捏住松手或远程点按都能投喂。小动物来捣乱时，挥手或碰宠物帮它解围。工具栏能展开其余操作。转身找不到场景时，等半秒再点浮现的暂停键。
 2. 想直接试双拼，在第一次喂食前点返回 → 万物投喂 → 双拼孵化。点键盘再点香蕉，两件物品会打着转飞向蛋。点第一次选中的物件可以撤回，吃下前点返回可以取消。两种来源会一起参与长相和能力计算。
 3. 进物种档案，试「失控一次」。黑市里可以用两张新手票签约。想看连锁，试「牛顿下班」配「永动陀螺」。撕约不退票。完成一场战斗补一张。
 4. 选对手，挑一个想收集的部件。获胜后领取基因 → 融合战利品。回到栖息地，档案左侧的战利品试衣间能转身预览。收过两种再试下一件，确认后才改变主基因。落败也能查看战报和新称号。点改个结局看宠物捣乱，真实赛果不变。
 5. 想保留现在的外形就点「就养它」。点「看真身」，等宠物缩小，点它或用手指接住上抬，再点「冲出云层」。可以直接返回和暂停。
 
+### 大肥鱼模型
+
+普通新生体统一长相，第一口影响耳鳍、发梢或尾巴，后续照常分化。模型和 2K 贴图已进工程，运行游戏不用登录 Meshy。原始造型已经缩短小腿，保留鞋子大小，裙摆至地面约占全高一成。用 `Luma.ReefMaker.Portrait` 渲染完整贴图，不要用每个三角面只采一个颜色的检查图展示效果。`python -B Tools/ExportFry.py` 导出拆件版。建模和再导入见主文档 `docs/reference/companion-showcase.md`。
+
 ### 回归测试
 
 在此目录按下文的 Unity 批处理方式运行。编辑器脚本只用于自动化试玩。正式构建与设备安装分开进行。
 
-- `ArrivalReview.FishAndCheck` 烘焙本地鱼苗并跑六条手势路线。`ArrivalReview.Suite` 另跑旧版回归。`python Tools/FirstSteps.py` 和 `python Tools/Crest.py` 分别生成提示、新标题，提示内容变化后运行 `ArrivalReview.BakeAndCheck`。
-- `Tools/FryMeshy.py check --video <源视频>` 用 Python 启动，提取 13.5 秒正面帧并检查请求。检查不上传图。需在本机登录官方 CLI，计费生成必须先确认。原图、凭据、临时任务和下载文件都不提交。
+- `ArrivalReview.FishAndCheck` 烘焙已导入的 Meshy 鱼苗并跑六条手势路线。`ArrivalReview.Suite` 另跑旧版回归。`python Tools/FirstSteps.py` 和 `python Tools/Crest.py` 分别生成提示、新标题，提示内容变化后运行 `ArrivalReview.BakeAndCheck`。
+- `Tools/FryMeshy.py check --video <源视频>` 用 Python 启动，提取 13.5 秒正面帧并检查请求。检查不上传图。按主项目 AGENTS.md，开发所需的已有积分可直接使用，不含充值或购买。已提交时只运行 `python -B Tools/FryMeshy.py resume`。原图、凭据、临时任务和下载文件都不提交。
 - `JournalReview.Verify` 重新生成模型和交互，再测 30 种双拼顺序、取消、战斗、回放与快照。改字先运行 `python Tools/Bazaar.py`。
 - `SkyReview.Valley -encore -wildcasts` 重新烘焙山谷与浮岛。只验证时用 `SkyReview.Run -encore -wildcasts`。在 `Logs/Parade` 看 11 张 horizon 图。既测投影，也对比显示和隐藏角色时的像素。
 - `ShowcaseTour.Regression -routes 18 -encore` 跑核心流程，结果在 `Logs/Showcase`。附加 `-tradeCheck -blocks 1 -cohort 17` 做双方换边的合约与部件对照，结果在 `Logs/League/trades17.csv`。小样本只用于发现异常。

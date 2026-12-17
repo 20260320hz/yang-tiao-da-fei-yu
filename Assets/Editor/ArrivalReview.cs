@@ -85,11 +85,23 @@ public static class ArrivalReview {
             Frame(13.71f);Snap("Teach");
             Need(Active("FirstSteps/Glove"),"missing gesture");
             c.Choose(0,time);Tick(30);
-            Need(Active("Fry/Head/Eyes"),"baby missing");Snap("Baby");Tick(48);
-            Need(Active("Garden/Cub/Lineage/Fry/Head/Eyes"),"nursery fry");
+            Need(Active("Fry/Head"),"baby missing");Snap("Baby");
+            var baby=c.transform.Find("Fry");
+            var sculpt=baby.Find("Head").GetComponent<MeshFilter>().sharedMesh;
+            Need(sculpt.name=="MeshyFryHead" && sculpt.vertexCount>2000,"missing imported mesh");
+            if(i==0){
+                var rotation=baby.localRotation;
+                foreach(int angle in new[]{45,90,180}){
+                    baby.localRotation=Quaternion.Euler(0,angle,0);Snap("Baby"+angle);
+                }
+                baby.localRotation=rotation;
+            }
+            Tick(48);
+            Need(Active("Garden/Cub/Lineage/Fry/Head"),"nursery fry");
             Need(c.Step==FirstLight.Chapter.Hub && (bool)Get("orchard") && !Key(61) && Key(1),"starter route");
             Tick(90);Snap("Feed");
             var young=c.transform.Find("Garden/Cub/Lineage/Fry");
+            Need(young.Find("Head").GetComponent<MeshFilter>().sharedMesh==sculpt,"different baby");
             Need(V.Dot(young.forward,c.transform.forward)>.8f,"baby facing away");
             Need(Mathf.Abs(young.localScale.x-.7f)<.001f,"birth size");
             if(i==0){
@@ -142,7 +154,7 @@ public static class ArrivalReview {
             KeyPress(63);Need(!Key(11),"collapse");
             Need(Key(10),"sparring unavailable");KeyPress(10);
             Need(c.Step==FirstLight.Chapter.Fight,"match");Tick(36);
-            Need(Active("Voyage/Forum/Runner0/Lineage/Fry/Head/Eyes"),"battle fry");Snap("Duel");
+            Need(Active("Voyage/Forum/Runner0/Lineage/Fry/Head"),"battle fry");Snap("Duel");
             Debug.Log("ArrivalTest route="+i+" surprise="+Event("card")+" trial="+c.Trial);
         }finally{
             cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);

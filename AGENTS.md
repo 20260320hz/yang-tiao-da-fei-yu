@@ -13,3 +13,5 @@ Also read `./PICO-UNITY-AGENTIC-TOOLS.AGENTS.md` for PICO Unity plugin guidance.
 优先读主工作区 docs/step-7-mr-companion.md。示例和 MD 中的技术选型按实际 SDK 与验证结果调整，同步更新文档。
 
 2026-12-15 开发期约定：执行已授权的更新、重启和测试时可以结束本轮测试局，临时进度丢失无需另行确认。仍要核对目标设备并保留正式存档、最佳纪录和其他应用数据。详见主工作区 AGENTS.md 的「余光海开发期的临时进度」。
+
+2026-12-17 用户授权本项目开发所需的已有积分可直接使用，尤其是 Meshy 建模。避免重复提交，核对并反馈实际用量。购买、充值和订阅变更不在范围内。详见主工作区 AGENTS.md。
