@@ -87,9 +87,46 @@ def summary(log):
     return complete
 
 
+def compare_comfort(charged_log, direct_log):
+    """Compare only the first rematch, before either strategy can affect later rivals."""
+    def runs(log, encouraged):
+        raw = log.read_text(encoding="utf-8", errors="replace")
+        if ("-comfort" in raw.splitlines()) != encouraged:
+            raise ValueError("Expected a -comfort run followed by a direct-retry run")
+        if "-visitRetry" in raw.splitlines():
+            raise ValueError("A home visit changes the retry path")
+        path = re.search(r"^FryCampaign (Logs/FryCampaign/[0-9-]+/) hz=", raw, re.M)[1]
+        games = {}
+        with (ROOT / path / "matches.tsv").open(encoding="utf-8-sig") as f:
+            for row in csv.DictReader(f, delimiter="\t"):
+                key = row["seed"], row["gene"], row["snack"]
+                games.setdefault(key, []).append(row)
+        return games
+
+    charged = runs(charged_log, True)
+    direct = runs(direct_log, False)
+    if charged.keys() != direct.keys():
+        raise ValueError("Different starting fish or meals")
+    count = a = b = 0
+    for key, plain in direct.items():
+        tried = charged[key]
+        loss = next((i for i, row in enumerate(plain) if row["result"] != "win"), None)
+        if loss is None or plain[:loss+1] != tried[:loss+1]:
+            continue
+        count += 1
+        a += tried[loss+1]["result"] == "win"
+        b += plain[loss+1]["result"] == "win"
+    print(f"共 {len(charged)} 组 · 首次未胜前记录一致 {count} 组 · 下一战胜出 · 安慰 {a} · 直接重试 {b}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("logs", type=Path, nargs="+")
+    parser.add_argument("--compare-comfort", action="store_true", help="Supply -comfort log then direct-retry log")
     cli = parser.parse_args()
+    if cli.compare_comfort and len(cli.logs) != 2:
+        parser.error("--compare-comfort requires two logs")
     results = [summary(log) for log in cli.logs]
+    if cli.compare_comfort and all(results):
+        compare_comfort(*cli.logs)
     raise SystemExit(0 if all(results) else 1)
