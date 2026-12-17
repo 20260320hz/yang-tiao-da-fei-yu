@@ -272,8 +272,13 @@ def check_return_route(scene, root, child):
     for name in ('BlinkLids', 'SmileLids'):
         geometry(child(child(root, 'Fry'), 'Head'), name)
     geometry(child(child(root, 'QuestGifts'), 'Prize'), 'Coin')
+    # A caption is a quad (six indices), unlike the solid guides above.
+    # The trial atlas check validates all 16 cells, including these two.
     for index in (14, 15):
-        geometry(child(root, 'ReefTrial'), 'Line'+str(index))
+        card = child(child(root, 'ReefTrial'), 'Line'+str(index))
+        prim, = scene['meshes'][card['mesh']]['primitives']
+        if scene['accessors'][prim['indices']]['count'] != 6:
+            raise ValueError(f'Expected a two-triangle trial label: {index}')
     print('Return: animated guides, whale, intro lids, prize and encouragement prompts verified.')
 
 
