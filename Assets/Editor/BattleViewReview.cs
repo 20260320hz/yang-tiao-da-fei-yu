@@ -45,14 +45,32 @@ public static class BattleViewReview {
             File.WriteAllBytes(Folder+name+".jpg",image.EncodeToJPG(94));
             Debug.Log($"BattleViewReview {name} at {duel.Time:F3}s");
         }
-        bool block=false,impact=false,opening=false;
+        bool block=false,impact=false,opening=false,close=false;
+        const string Face="Voyage/Forum/Runner0/Lineage/Fry/Head/";
+        const string Inset="Voyage/Closeup0/Bust/Fry/Head/";
+        string[] parts={"BrowL","BrowR","BlinkLids","SmileLids"};
+        int expressions=0;
+        void CheckFace(){
+            if(!Find(Face+"BlinkLids").parent.gameObject.activeInHierarchy)return;
+            bool visible=Find(Inset+"BlinkLids").parent.gameObject.activeInHierarchy;
+            for(int n=0;n<parts.Length;n++){
+                bool active=On(Face+parts[n]);
+                if(visible)Need(active==On(Inset+parts[n]),"portrait out of sync "+parts[n]);
+                if(!active)continue;
+                if(!close && visible){Snapshot("Close");close=true;}
+                if((expressions&(1<<n))==0 && n!=1)Snapshot(parts[n]);
+                expressions|=1<<n;
+            }
+            Need(On(Face+"BrowL")==On(Face+"BrowR") &&
+                 !(On(Face+"BlinkLids") && On(Face+"SmileLids")),"layer conflict");
+        }
         try{
             camera.targetTexture=rt;
             camera.transform.SetPositionAndRotation(eyes.position,eyes.rotation);
             Act("PlaceStage",eyes);Act("BeginArrival");game.Seek(time);game.Choose(0,time);Tick(50);
             var slot=(int)type.GetProperty("OrchardSlot",Flags).GetValue(game);
             Act("ThrowSnack",1300+slot);Tick(270);
-            for(int pass=0;pass<8 && (!block || !impact);pass++){
+            for(int pass=0;pass<8 && (!block || !impact || expressions!=15 || !close);pass++){
                 Need((bool)Act("StartQuest",time),"trial unavailable");
                 duel=(TideDuel)Read("duel");
                 int seen=0;
@@ -90,11 +108,13 @@ public static class BattleViewReview {
                             impact=true;
                         }
                     }
-                    if(opening && block && impact && duel.Time>3.5f)break;
+                    if(!duel.Finished)CheckFace();
+                    if(opening && block && impact && expressions==15 && close && duel.Time>3.5f)break;
                 }
                 Act("GoHome",time);Tick(2);
             }
             Need(opening && block && impact,"missing event capture");
+            Need(expressions==15 && close,"expressions "+expressions+" inset "+close);
         }finally{
             duel?.Dispose();
             camera.targetTexture=previous;RenderTexture.active=active;RenderTexture.ReleaseTemporary(rt);
@@ -102,6 +122,6 @@ public static class BattleViewReview {
             EditorSceneManager.OpenScene(Scene);
         }
         Need(EditorSceneManager.previewSceneCount==previews,"physics scene leaked");
-        Debug.Log("BattleViewReview PASS fixed view, no stacked headings, shield ripple, directional contact");
+        Debug.Log("BattleViewReview PASS fixed view, no stacked headings, shield ripple, reactions and synchronised inset");
     }
 }

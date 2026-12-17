@@ -310,6 +310,11 @@ def check_quest(scene, buf, apk, require_poke=False, require_reunion=False, requ
             if not meshes or sum(scene['accessors'][m['indices']]['count'] for m in meshes) < minimum:
                 raise ValueError(f'Empty prop in exported scene: {path}')
 
+        if require_school:
+            for i in range(2):
+                for path in (f'Voyage/Forum/Runner{i}/Lineage', f'Voyage/Closeup{i}/Bust'):
+                    for part in ('SmileLids', 'BlinkLids', 'BrowL', 'BrowR'):
+                        mesh_at(path+'/Fry/Head/'+part)
         for state in ('SmileLids', 'BlinkLids'):
             mesh_at('Garden/Cub/Lineage/Fry/Head/' + state)
         for side in 'LR':

@@ -121,7 +121,11 @@ namespace Luma {
                     portraitActor=u;
                     var source=new List<Transform>();var target=new List<Transform>();
                     void Match(Transform piece,Transform copy,bool anchor){
-                        bool active=piece.gameObject.activeSelf || piece.name.StartsWith("Motion");
+                        // A portrait can first appear with open eyes. Include dormant
+                        // expression layers in the binding so later reactions also play.
+                        bool face=young && (piece.name=="BlinkLids" || piece.name=="SmileLids" ||
+                            piece.name=="BrowL" || piece.name=="BrowR");
+                        bool active=face || piece.gameObject.activeSelf || piece.name.StartsWith("Motion");
                         Show(copy,active);
                         if(!active)return;
                         if(young || anchor || piece.name.StartsWith("Eyes") || piece.name=="Accent" || piece.name.StartsWith("Motion")){

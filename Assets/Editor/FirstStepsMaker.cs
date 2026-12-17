@@ -33,6 +33,7 @@ namespace Luma {
             BakeLids(root.Find("Fry/Head"));
             BakeLids(root.Find("Garden/Cub/Lineage/Fry/Head"));
             BakeFryBrows(root.Find("Garden/Cub/Lineage/Fry/Head"));
+            BakeDuelExpressions(root);
             if(root.Find("FirstSteps"))Object.DestroyImmediate(root.Find("FirstSteps").gameObject);
             var coach=Node(root,"FirstSteps");
             var atlas=Mat("FirstSteps");Transparent(atlas);

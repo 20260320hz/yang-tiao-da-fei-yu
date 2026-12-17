@@ -7,7 +7,7 @@ namespace Luma {
         // A successful block cuts the guard timer short, but sets the same .32 s
         // impact timer as a clean hit. Follow the actual contact on both rigs.
         struct ClashRead {
-            public bool blocked;
+            public bool blocked,landed;
             public float brace,compression,parried;
             public ClashRead(float t,Signs incoming,Signs outgoing){
                 float age=t-incoming.at;
@@ -15,6 +15,8 @@ namespace Luma {
                 brace=blocked?1-E(age,.094f,.236f):0;
                 compression=blocked?Bell(age,-.012f,.145f):0;
                 float since=t-outgoing.at;
+                landed=outgoing.last.damage>0 && !outgoing.last.blocked &&
+                    (outgoing.last.charged || outgoing.last.ram) && since>=.105f && since<.41f;
                 parried=outgoing.last.blocked && since>=0 && since<.238f && TideArts.IsMelee(outgoing.last.skill)
                     ?E(since,.012f,.09f)*(1-E(since,.11f,.238f)):0;
             }
@@ -47,6 +49,13 @@ namespace Luma {
                 float loadUp=SmoothStep(0,1,load/.64f)*(1-release)*free;
                 float dodge=SmoothStep(0,1,u.dodge/.123f)*free;
                 float bounce=clash.parried*free*(1-dodge);
+                // Readable even in the inset. A hit takes precedence over
+                // celebrating a trade. Do not advance an independent animation clock.
+                bool flinch=hit>.58f || catchHit>.68f;
+                bool proud=clash.landed && hit<=0 && shield<.1f && u.hp>0 && u.wind<=0;
+                Expression(flinch,proud);
+                float focus=Max(shield, Max(loadUp,bounce));
+                PokeBrow(flinch || proud || focus<.13f?0:SmoothStep(.35f,1,focus));
                 float bank=Clamp(u.face.X*u.vel.Z-u.face.Z*u.vel.X,-1,1);
                 float slip=u.face.X*u.slip.Z-u.face.Z*u.slip.X;
                 float lean=dodge*(Abs(slip)>.12f?Sign(slip):bank);
