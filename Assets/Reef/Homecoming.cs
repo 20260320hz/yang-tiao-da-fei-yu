@@ -39,11 +39,11 @@ namespace Luma {
             float breathe=Sin(time*2.56f);
             float bounce=Toast?.021f*(1+breathe):.004f*breathe;
             float reach=Lerp(1.68f,.754f,closer);
-            float size=mannequin.plan.frame switch{
+            float size=IsFry(mannequin.gene)?.48f:mannequin.plan.frame switch{
                 FrameKind.Bud=>.718f,FrameKind.Ember=>.59f,FrameKind.Bell=>.537f,
                 FrameKind.Chorus=>.521f,FrameKind.Crescent=>.528f,FrameKind.Reef=>.51f,_=>.566f
             };
-            float intimacy=mannequin.plan.frame switch{
+            float intimacy=IsFry(mannequin.gene)?1.05f:mannequin.plan.frame switch{
                 FrameKind.Bud=>1.7f,FrameKind.Crescent=>1.31f,FrameKind.Chorus=>1.28f,
                 FrameKind.Reef=>1.33f,FrameKind.Ember=>1.4f,_=>1.46f
             };

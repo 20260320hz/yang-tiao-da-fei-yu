@@ -73,7 +73,7 @@ namespace Luma {
             if(Step!=Chapter.Hub || !nuzzle)return;
             Show(nuzzle,true);
             // The front third of the face is tappable. Keep nearby fruit in front.
-            nuzzle.position=cub.TransformPoint(new V(0,.49f,.055f));
+            nuzzle.position=cub.TransformPoint(cubSockets.display.young?new V(0,.74f,-.13f):new V(0,.49f,.055f));
             nuzzle.rotation=cub.rotation;
             nuzzle.localScale=V.one*cub.lossyScale.x/Max(.01f,wilds.lossyScale.x);
         }

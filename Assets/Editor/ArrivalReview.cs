@@ -11,6 +11,10 @@ public static class ArrivalReview {
     const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
     const string Dir="Logs/Arrival/";
     static void Need(bool ok,string why){if(!ok)throw new InvalidOperationException("ArrivalTest "+why);}
+    public static void FishSuite(){ReefMaker.AddFryStage();Suite();}
+    public static void FishAndCheck(){
+        ReefMaker.AddFryStage();Run();
+    }
     public static void BakeAndCheck(){ReefMaker.AddFirstSteps();Run();}
     public static void Suite(){
         Run();
@@ -80,9 +84,14 @@ public static class ArrivalReview {
             Act("FrameStage",p,11.2f,.03f);
             Frame(13.71f);Snap("Teach");
             Need(Active("FirstSteps/Glove"),"missing gesture");
-            c.Choose(0,time);Tick(60);
+            c.Choose(0,time);Tick(30);
+            Need(Active("Fry/Head/Eyes"),"baby missing");Snap("Baby");Tick(48);
+            Need(Active("Garden/Cub/Lineage/Fry/Head/Eyes"),"nursery fry");
             Need(c.Step==FirstLight.Chapter.Hub && (bool)Get("orchard") && !Key(61) && Key(1),"starter route");
             Tick(90);Snap("Feed");
+            var young=c.transform.Find("Garden/Cub/Lineage/Fry");
+            Need(V.Dot(young.forward,c.transform.forward)>.8f,"baby facing away");
+            Need(Mathf.Abs(young.localScale.x-.7f)<.001f,"birth size");
             if(i==0){
                 KeyPress(1);Need(!Active("FirstSteps"),"pause occlusion");KeyPress(3);
                 KeyPress(0);Need(!(bool)Get("shopping") && c.Trial==0,"cancel changed egg");
@@ -132,7 +141,8 @@ public static class ArrivalReview {
             KeyPress(63);Need(Key(11) && Key(63),"open tool");Snap("Tools");
             KeyPress(63);Need(!Key(11),"collapse");
             Need(Key(10),"sparring unavailable");KeyPress(10);
-            Need(c.Step==FirstLight.Chapter.Fight,"match");
+            Need(c.Step==FirstLight.Chapter.Fight,"match");Tick(36);
+            Need(Active("Voyage/Forum/Runner0/Lineage/Fry/Head/Eyes"),"battle fry");Snap("Duel");
             Debug.Log("ArrivalTest route="+i+" surprise="+Event("card")+" trial="+c.Trial);
         }finally{
             cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);

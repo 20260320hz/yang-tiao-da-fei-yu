@@ -69,6 +69,7 @@ namespace Luma
             rig.localScale=new V(1,fade,1);
             var coat=rig.GetChild(0);
             bool legacy=!u.plan.expressed;
+            bool juvenile=IsFry(g);
             Show(coat,legacy);
             coat.localPosition=p;coat.localRotation=rot;
             coat.localScale=new V(u.Width,1+g.shell*.0013f+.11f*u.Build,u.Length);
@@ -137,14 +138,14 @@ namespace Luma
             Show(dust,age>=0 && age<1);
             if(age>=0 && age<1)dust.localScale=new V(.76f+age,.3f+Sin(age*PI)*1.3f,.76f+age);
             for(int j=0;j<slots.belly.Length;j++){
-                Show(slots.belly[j],a.legs==0 && (legacy || u.plan.frame==FrameKind.Ray));
+                Show(slots.belly[j],!juvenile && a.legs==0 && (legacy || u.plan.frame==FrameKind.Ray));
                 if(a.legs!=0)continue;
                 slots.belly[j].localPosition=a.parts[j].position;
                 slots.belly[j].localRotation=rot;
             }
             for(int j=0;j<slots.legs.Length;j++){
                 Transform limb=slots.legs[j];var wheel=slots.wheels[j];
-                Show(limb,j<a.legs);Show(wheel,j<a.legs && a.parts[j].kind==Organ.Roller);
+                Show(limb,!juvenile && j<a.legs);Show(wheel,!juvenile && j<a.legs && a.parts[j].kind==Organ.Roller);
                 if(j>=a.legs)continue;
                 var part=a.parts[j];bool rolling=part.kind==Organ.Roller;
                 V hip=p+rot*new V(part.seat.x*.79f,-.006f,part.seat.z*.88f);
@@ -170,6 +171,10 @@ namespace Luma
             }
             slots.display.delight=nursery && greeting?Clamp01(happy/1.48f):0;
             slots.display.Pose(u,plume,p,rot,t,load,guard,push);
+            if(slots.display.young){
+                slots.display.PoseFry(u,t,load,guard,push,nursery,Clamp01(nursery?runSpeed*3:u.vel.Length()*.44f));
+                shade.localScale=new V(.32f,1,.24f);
+            }
             if(nursery){Show(slots.bar,false);Show(slots.bed,false);Show(dust,false);return;}
             // Thin gold gauge below HP. Coordinates are relative to the arena root.
             const float plane=1.12f,scale=plane/2.75f;

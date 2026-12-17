@@ -25,6 +25,7 @@ namespace Luma {
                 Grab(bodies,"Body");Grab(marks,"Mark");Grab(heads,"Head");Grab(feet,"Foot");
                 Grab(fins,"Fin");Grab(arms,"Arm");Grab(links,"Link");
                 brush=root.Find("Brush");BindGrafts();
+                if(root.Find("Fry"))fry=new FryView(root.Find("Fry"));
             }
             public void Dispose(){
                 foreach(var mat in materials.Values){
@@ -50,7 +51,15 @@ namespace Luma {
                 fitted=u;
                 var k=u.plan;
                 var a=u.anatomy;
+                young=fry!=null && IsFry(u.gene);
                 Show(root,k.expressed);
+                if(fry!=null){
+                    Show(fry.rig,young);
+                    if(young){
+                        foreach(Transform part in root)Show(part,part==fry.rig);
+                        return;
+                    }
+                }
                 if(!k.expressed)return;
                 DressGrafts(k);
                 for(int i=0;i<bodies.Length;i++)Show(bodies[i],(int)k.frame==i);
@@ -114,7 +123,7 @@ namespace Luma {
                         bool active=piece.gameObject.activeSelf || piece.name.StartsWith("Motion");
                         Show(copy,active);
                         if(!active)return;
-                        if(anchor || piece.name.StartsWith("Eyes") || piece.name=="Accent" || piece.name.StartsWith("Motion")){
+                        if(young || anchor || piece.name.StartsWith("Eyes") || piece.name=="Accent" || piece.name.StartsWith("Motion")){
                             source.Add(piece);target.Add(copy);
                         }
                         var renderer=piece.GetComponent<MeshRenderer>();
@@ -138,7 +147,7 @@ namespace Luma {
             Actor portraitActor;
             Transform[] subject,inset;
             public void Face(Actor u){
-                if(!u.plan.expressed || !root || !u.plan.HasFace)return;
+                if(young || !u.plan.expressed || !root || !u.plan.HasFace)return;
                 var k=u.plan;
                 for(int j=0;j<u.anatomy.heads;j++){
                     Transform from=bones.faces[j],head=heads[j];
@@ -159,7 +168,7 @@ namespace Luma {
             public void Pose(Actor u,Transform plume,V centre,Quaternion rot,float t,float charge,float guard,float recoil){
                 if(!root)return;
                 if(fitted!=u)Fit(u);
-                if(!u.plan.expressed)return;
+                if(!u.plan.expressed || young)return;
                 LifePlan k=u.plan;
                 var a=u.anatomy;
                 var body=bodies[(int)k.frame];

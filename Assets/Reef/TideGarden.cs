@@ -434,7 +434,7 @@ namespace Luma {
                     cubSockets.eyes[i].localRotation*=turn;
                 }
             }
-            float size=.318f+.058f*Clamp01(friend.Mass/180f);
+            float size=cubSockets.display.young?.362f:.318f+.058f*Clamp01(friend.Mass/180f);
             cub.localScale=new V(1,1+.024f*breathe,1)*size;
             GrowPose();
             ReactSurprise();

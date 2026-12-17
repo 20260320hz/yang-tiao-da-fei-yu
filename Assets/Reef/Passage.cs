@@ -28,6 +28,7 @@ namespace Luma
         const string Record="crest.record";
         void BindVoyage()
         {
+            if(F("Fry"))welcome=new FryView(F("Fry"));
             world=F("Voyage");BindResonance();BindForum();BindDispatch();BindCourse();options[2]=world.Find("Option2");profile=world.Find("Profile");gauges=world.Find("Traits");
             title=world.Find("Title");dais=world.Find("Dais");rival=world.Find("Rival");
             finA=rival.Find("WingL");finB=rival.Find("WingR");
@@ -294,6 +295,13 @@ namespace Luma
         void Voyage(float t){
             Show(world,true);
             float dt=t-entered;
+            if(welcome!=null && arrival && Step==Chapter.Hatch && dt<2.15f){
+                Show(world,false);Show(beast,false);Show(garden,false);
+                Show(keeper,false);Show(gate,false);Show(shield,false);
+                foreach(var star in stars)Show(star,false);
+                RevealFry(t);return;
+            }
+            if(welcome!=null)Show(welcome.rig,false);
             if(Step==Chapter.Hatch && dt>=1.5f){
                 if(!Isolated && PlayerPrefs.HasKey(Slot)){arrival=false;State(Chapter.Resume,t);}
                 else if(arrival)FirstMeal(t);
