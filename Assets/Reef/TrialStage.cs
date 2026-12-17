@@ -52,10 +52,13 @@ namespace Luma {
             if(banner && Step==Chapter.Result && resultShelf)
                 banner=GiftsLive && (!Toast || resultPrize.gameObject.activeInHierarchy);
             int line=mood?10+FryTemper.Kind(friend):invite || banner?cue:-1;
+            // On a repeat clear the final part may already be worn. Celebrate
+            // the win without offering another copy or directing a tap at air.
+            if(cue==5 && GiftsLive && friend.primary==OfferedPrize && trialLines[9])line=9;
             if(!Frozen && IsQuestFight && Step==Chapter.Result && !Toast && questSettled){
                 // Once comforted the next rematch starts charged, even if
                 // the player first goes home. Do not cover the close hug.
-                if(heartReady && t-greetedAt>=2.16f)line=15;
+                if(ChargedReply(t))line=15;
                 else if(GiftsLive && t-entered>=1.74f)line=14;
                 if(line>=14 && !trialLines[line])line=cue;
             }
@@ -80,7 +83,15 @@ namespace Luma {
                 portal.localPosition=V.up*eyeY+offset;
                 portal.localRotation=Quaternion.LookRotation(offset);
                 portal.localScale=V.one*TrialScale;
-                if(orbit)orbit.localRotation=Quaternion.Euler(0,0,t*32);
+                if(orbit){
+                    // Pulse inwards in two beats. Even the outer stars stay
+                    // inside the original hit area. Leave the disc untouched.
+                    float phase=Repeat(t-entered,1.43f);
+                    float beat=heartReady && questRetries>0
+                        ?Bell(phase,.08f,.31f)+.64f*Bell(phase,.34f,.59f):0;
+                    orbit.localScale=V.one*(1-.087f*beat);
+                    orbit.localRotation=Quaternion.Euler(0,0,t*32);
+                }
             }
             var label=trialLines[line];
             V at=invite?new V(-.292f,.024f,.72f):

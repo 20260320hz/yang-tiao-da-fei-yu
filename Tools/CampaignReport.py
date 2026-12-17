@@ -28,7 +28,7 @@ def summary(log):
         if not row.get("action"):
             problems.append("incomplete row")
             break
-        key = row["seed"], int(row["cycle"]), int(row["stage"])
+        key = (row["seed"], row.get("snack")), int(row["cycle"]), int(row["stage"])
         attempts = groups.setdefault(key, [])
         if (attempts and attempts[-1]["result"] == "win") or int(row["attempt"]) != len(attempts) + 1:
             problems.append(f"out of order attempts {key}")
@@ -40,6 +40,9 @@ def summary(log):
             progress.setdefault(key[:2], set()).add(key[2])
     if status:
         seeds = {k[0] for k in progress}
+        if "FryCampaign paired meals" in src and any(
+                (seed, str(meal)) not in seeds for seed, _ in seeds for meal in range(6)):
+            problems.append("incomplete paired meal coverage")
         expected = {(seed, turn) for seed in seeds for turn in range(1, int(status[2])+1)}
         if len(seeds) != int(status[1]) or set(progress) != expected or any(
                 stages != {1, 2, 3} for stages in progress.values()):

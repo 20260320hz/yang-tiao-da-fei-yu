@@ -37,24 +37,29 @@ public static class FryCampaignReview {
         log.WriteLine("seed\tgene\tcycle\tstage\tattempt\tseconds\tresult\tcasts0\tcasts1\tskills0\tskills1\tforms\tmeleeCasts\tmeleePct\tcontacts\tblocks\tprize\tbagExpected\tbagActual\tprimary\taction\tsnack");
         Debug.Log($"FryCampaign {path} hz={hz} realtime={pace}");
         int failed=0;
+        bool paired=Has("-pairMeals");
+        int samples=seeds.Length*(paired?6:1);
+        if(paired)Debug.Log("FryCampaign paired meals");
         EnhancedTouchSupport.Enable();
         try{
-            foreach(int seed in seeds){
+            foreach(int seed in seeds)
+            for(int meal=0;meal<(paired?6:1);meal++){
+                int food=paired?meal:Has("-allMeals")?(seed&int.MaxValue)%6:2;
                 int before=EditorSceneManager.previewSceneCount;
                 try{
-                    Play(seed,cycles,hz,pace,shots,path,log);
+                    Play(seed,cycles,hz,pace,shots,path,log,food,Has("-visitRetry"));
                     Need(before==EditorSceneManager.previewSceneCount,"physics preview scene leaked");
                 }catch(Exception e){
                     failed++;
-                    File.AppendAllText(path+"failures.txt",$"seed={seed} {e}\n");
-                    Debug.LogWarning($"FryCampaign seed={seed} {e.Message}");
+                    File.AppendAllText(path+"failures.txt",$"seed={seed} meal={food} {e}\n");
+                    Debug.LogWarning($"FryCampaign seed={seed} meal={food} {e.Message}");
                 }
             }
         }finally{EnhancedTouchSupport.Disable();EditorSceneManager.OpenScene(Scene);}
-        Need(failed==0,$"{failed}/{seeds.Length} seeds failed, see {path}failures.txt");
-        Debug.Log($"FryCampaign PASS seeds={seeds.Length} cycles={cycles} hz={hz} {path}");
+        Need(failed==0,$"{failed}/{samples} seeds failed, see {path}failures.txt");
+        Debug.Log($"FryCampaign PASS seeds={samples} cycles={cycles} hz={hz} {path}");
     }
-    static void Play(int seed,int cycles,int hz,bool pace,bool shots,string path,StreamWriter log){
+    static void Play(int seed,int cycles,int hz,bool pace,bool shots,string path,StreamWriter log,int food,bool visitRetry){
         EditorSceneManager.OpenScene(Scene);
         var c=Object.FindFirstObjectByType<FirstLight>();
         c.preview=true;c.Bind();c.SeedPreview(seed);
@@ -75,7 +80,7 @@ public static class FryCampaignReview {
         var observed=TideDuel.Habit.Unknown;
         bool boosted=false;
         long rate=System.Diagnostics.Stopwatch.Frequency;
-        string mark=seed+"_meal";
+        string prefix=seed+"_food"+food,mark=prefix+"_meal";
         float t=FirstLight.TutorialAt+.5f;
         var guide=(Action<float>)Delegate.CreateDelegate(typeof(Action<float>),c,type.GetMethod("GuideFrame",Flags));
         void Tick(){
@@ -118,7 +123,6 @@ public static class FryCampaignReview {
             for(int i=0;i<3*hz;i++)Tick();
             // Rotate actual first meals. Go through the physical recogniser
             // rather than assigning the recipe or changing the genome.
-            int food=Array.IndexOf(Environment.GetCommandLineArgs(),"-allMeals")>=0?(seed&int.MaxValue)%6:2;
             var tray=c.transform.Find("Wilds/Pantry");
             var finger=type.GetField("leftOrchard",Flags);
             int Current()=>(int)type.GetProperty("OrchardSlot",Flags).GetValue(c);
@@ -152,7 +156,7 @@ public static class FryCampaignReview {
             for(int cycle=1;cycle<=cycles;cycle++){
                 int attempt=0;
                 for(int stage=0;stage<3;){
-                    mark=$"{seed}_c{cycle}_s{stage+1}_a{++attempt}";
+                    mark=$"{prefix}_c{cycle}_s{stage+1}_a{++attempt}";
                     Need(attempt<=12,"retry limit");
                     if(c.Step==Step.Hub){
                         Wait(()=>On(Portal),22,"return portal");Tap(Portal,1188);
@@ -204,12 +208,38 @@ public static class FryCampaignReview {
                     if(!win && encourage){
                         Wait(()=>On("ReefTrial/Line14"),3,"comfort hint");
                         Tap("QuestGifts/Pet",1190);
+                        if(shots){
+                            float startHug=t;
+                            Wait(()=>t-startHug>=1,2,"cuddle");Snap("cuddle");
+                        }
                         Wait(()=>On("ReefTrial/Line15"),4,"charged hint");Snap("hug");
                         Need(Get<bool>("heartReady"),"missing comfort");
                         boosted=true;comforts++;
+                        Need((int)Do("VictoryNote",t)<0,"overlapping charged captions");
+                        if(visitRetry || shots){
+                            Wait(()=>t-Get<float>("greetedAt")>=3.32f,2,"comfort resting face");
+                            Snap("relief");Need(On("ReefTrial/Line15"),"lost charge cue");
+                        }
                         CheckBag();
                     }
                     Need(On(Prize)==newPart && pet.primary==prior,"lost or unexpected reward");
+                    if(win && stage==2 && prior==id){
+                        Need(On("ReefTrial/Line9") && !On("ReefTrial/Line5"),"missing repeat clear");
+                        if(visitRetry){
+                            Tap("QuestGifts/Pet",1190);Tick();
+                            Need(!On("ReefTrial/Line9"),"high five covered");
+                            Wait(()=>On("ReefTrial/Line9"),5,"repeat clear reply");
+                        }
+                    }
+                    if(!win && boosted && visitRetry && attempt==1){
+                        Tap("Voyage/Option0",0);Tick();Wait(()=>On(Portal),22,"retry at home");
+                        var door=c.transform.Find(Portal);
+                        var ring=door.Find("Orbit");
+                        var center=door.position;
+                        Wait(()=>ring.localScale.x<.97f,2,"charged orbit");
+                        Need(Vector3.Distance(door.position,center)<.007f && Get<bool>("heartReady"),"moved retry or lost charge");
+                        Snap("retry");CheckBag();
+                    }
                     if(newPart){
                         Need(On(Prize+"/Graft"+id+"L") && On(Prize+"/Graft"+id+"R") &&
                             (int)Do("Contact",c.transform.Find(Prize).position,0f)==1191,"wrong or untouchable reward");

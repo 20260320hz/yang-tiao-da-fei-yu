@@ -7,7 +7,8 @@ namespace Luma {
     public sealed partial class FirstLight {
         Transform warm,palmPrint;
         readonly Transform[] ribbons=new Transform[3],gifts=new Transform[6];
-        float greetedAt=-20;
+        const float ComfortTitleAt=2.16f;
+        float greetedAt=-20,comfortedAt;
         int afterMatchLine;
         // A deliberate sweep across the character's projected forehead lets a
         // seated player offer comfort without reaching all the way to the podium.
@@ -57,12 +58,16 @@ namespace Luma {
             leftSalute=rightSalute=default;
             if(warm)Show(warm,false);
         }
-        int VictoryNote(float time)=>time-greetedAt<3.03f?afterMatchLine:scoutingNote;
+        bool ChargedReply(float time)=>heartReady && IsQuestFight && questSettled && !Toast &&
+            trialLines[15] && time-greetedAt>=ComfortTitleAt;
+        int VictoryNote(float time)=>ChargedReply(time)?-1:time-greetedAt<3.03f?afterMatchLine:scoutingNote;
         void Acknowledge(float time){
             if(Frozen || Step!=Chapter.Result || duel==null || !duel.Finished ||
                time-stolen<=4.5f || time-greetedAt<3.06f)return;
             greetedAt=time;
-            if(IsQuestFight && questSettled && !Toast)heartReady=true;
+            if(IsQuestFight && questSettled && !Toast && !heartReady){
+                heartReady=true;comfortedAt=time;
+            }
             if(resultShelf)Show(resultShelf,false);
             int count=(int)(LifePlan.Fold(friend.seed+(uint)(duels+duel.events.Count))%3);
             afterMatchLine=duel.Draw?98:Toast?92+count:95+count;
@@ -83,7 +88,12 @@ namespace Luma {
             float closer=touching?E(beat,.07f,.81f)*(1-E(beat,2.13f,3.04f)):0;
             float joy=Bell(beat,.35f,1.73f);
             float bound=Bell(beat,0,.81f)+Bell(beat,2.13f,3.04f);
-            float happy=Toast?1:0;
+            // The first hug changes the resting pose. Another hug can replay
+            // the cuddle without dropping back to the initial dejected pose.
+            float since=time-comfortedAt;
+            float courage=heartReady && IsQuestFight && questSettled && !Toast
+                ?E(since,1.59f,2.78f)*(1-closer):0;
+            float happy=Toast?1:.74f*courage;
             float nod=touching?Sin((beat-.63f)*7)*joy:0;
             float breathe=Sin(time*2.56f);
             float bounce=Toast?.021f*(1+breathe):.004f*breathe;
@@ -105,6 +115,7 @@ namespace Luma {
             cub.localPosition=new V(-.071f*bound+.026f*closer,down+bounce*(1-closer)+.068f*bound+.015f*nod,reach)-garden.localPosition;
             cub.localRotation=Quaternion.Euler(mood+7*nod,3*Sin(time),playful+closer*(Toast?9:-14)+4*nod);
             float smile=E(beat,.64f,.93f)*(1-E(beat,1.57f,1.94f));
+            smile=Max(smile,courage*Bell(since,2.96f,3.67f));
             for(int j=0;j<mannequin.anatomy.heads;j++){
                 var tilt=Quaternion.Euler(-mood-6*nod,0,Sin(time*2+j)*5+closer*6);
                 var eye=cubSockets.eyes[j];
@@ -119,8 +130,8 @@ namespace Luma {
                 float cheer=Bell(beat,.07f,.85f)+Bell(beat,.85f,1.63f);
                 float hug=E(beat,.51f,1.03f)*(1-E(beat,1.69f,2.21f));
                 float bye=Bell(beat,2.05f,2.79f);
-                float lift=Toast?cheer:.63f*hug+.8f*bye;
-                float glance=Toast?4*cheer:-6*(1-closer)+6*hug;
+                float lift=Toast?cheer:Max(.63f*hug+.8f*bye,courage*(.37f+.07f*breathe));
+                float glance=Toast?4*cheer:-6*(1-closer)+6*hug+10*courage;
                 model.ReactFry(Toast?-6*cheer:7*hug,glance,lift);
                 cubSockets.display.Expression(time,smile>.64f);
                 if(touching){

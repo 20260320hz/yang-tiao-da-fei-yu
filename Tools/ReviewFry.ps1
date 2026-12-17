@@ -5,6 +5,8 @@ param(
     [switch]$Screens,
     [switch]$Comfort,
     [switch]$AllMeals,
+    [switch]$PairMeals,
+    [switch]$VisitRetry,
     [ValidateRange(1,100)]
     [int]$Cycles=2,
     [ValidatePattern('^\d+(,\d+)*$')]
@@ -22,7 +24,9 @@ if (Test-Path -LiteralPath "$root/Temp/UnityLockfile"){
 }
 if ($Check -eq 'Arrival' -and !$Bake){throw 'The arrival suite saves the scene. Use -Bake explicitly.'}
 if ($Bake -and $Check -notin 'Home','Arrival'){throw 'Use -Bake with Home or Arrival.'}
-if ($Check -in 'Home','Arrival' -and ($Screens -or $Comfort -or $AllMeals)){throw 'Screens, Comfort and AllMeals are campaign options.'}
+if ($Check -in 'Home','Arrival' -and ($Screens -or $Comfort -or $AllMeals -or $PairMeals -or $VisitRetry)){throw 'Use gameplay flags for Campaign or Endurance.'}
+if ($AllMeals -and $PairMeals){throw 'Use PairMeals for all six meals per seed or AllMeals for one per seed.'}
+if ($VisitRetry -and !$Comfort){throw 'VisitRetry requires Comfort.'}
 Push-Location -LiteralPath $root
 try {
     New-Item -ItemType Directory -Force -Path Logs | Out-Null
@@ -43,6 +47,8 @@ try {
             $flags+=@('FryCampaignReview.Run','-campaignSeeds',$Seeds,'-campaignCycles',$Cycles)
             if ($Comfort){$flags+='-comfort'}
             if ($AllMeals){$flags+='-allMeals'}
+            if ($PairMeals){$flags+='-pairMeals'}
+            if ($VisitRetry){$flags+='-visitRetry'}
             if ($Screens){$flags+='-campaignShots'}
             if ($Check -eq "Endurance"){$flags+='-campaignRealtime'}else{$flags+='-campaign72'}
             $ok='^FryCampaign PASS'
