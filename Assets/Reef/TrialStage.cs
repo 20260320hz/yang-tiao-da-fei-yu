@@ -39,6 +39,11 @@ namespace Luma {
             tap=default;ResetHold();ResetOrchardInput();aimArmed=false;
             lastKey=Time.unscaledTime;
         }
+        int RematchLine(){
+            if((learnedForms&(1<<(int)Form.Rush))!=0)return 7;
+            if((learnedForms&(1<<(int)Form.Fan))!=0)return 8;
+            return 6;
+        }
         void TrialFrame(float t){
             if(!trialStage)return;
             trialClock=t;
@@ -52,6 +57,10 @@ namespace Luma {
             if(banner && Step==Chapter.Result && resultShelf)
                 banner=GiftsLive && (!Toast || resultPrize.gameObject.activeInHierarchy);
             int line=mood?10+FryTemper.Kind(friend):invite || banner?cue:-1;
+            // The invitation at home keeps the opponent's name. In the ring
+            // let her call out the actual form she can catch on the rematch.
+            if(banner && (cue>=6 || Step==Chapter.Fight && learnedForms!=0))
+                line=RematchLine();
             // On a repeat clear the final part may already be worn. Celebrate
             // the win without offering another copy or directing a tap at air.
             if(cue==5 && GiftsLive && friend.primary==OfferedPrize && trialLines[9])line=9;

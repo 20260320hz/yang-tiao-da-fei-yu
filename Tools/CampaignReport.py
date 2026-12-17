@@ -70,7 +70,11 @@ def summary(log):
               f"两战内 {two}/{len(matches)} · 最多 {max(map(len,passed))} 战过 · "
               f"场均 {seconds:.1f} 秒 · 近战 {100*melee/max(1,casts):.1f}%")
     if data and "snack" in data[0]:
-        # Exploratory only. Distinct seeds can differ in more than their meal.
+        if "parries" in data[0] and not problems:
+            active = [row for row in data if int(row["parries"]) > 0]
+            total = sum(int(row["parries"]) for row in active)
+            print(f"同关拆招 · {len(active)} 场出现 · 共接住 {total} 次")
+        # Only -pairMeals holds the initial seed constant across the six snacks.
         for food in sorted({row.get("snack") or "?" for row in data}):
             bosses = [rows for key, rows in groups.items() if key[1:] == (1, 3) and rows[0].get("snack") == food]
             if not bosses:

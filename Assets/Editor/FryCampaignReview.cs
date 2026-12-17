@@ -34,7 +34,7 @@ public static class FryCampaignReview {
         string path="Logs/FryCampaign/"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")+"/";
         Directory.CreateDirectory(path);
         using var log=new StreamWriter(path+"matches.tsv"){AutoFlush=true};
-        log.WriteLine("seed\tgene\tcycle\tstage\tattempt\tseconds\tresult\tcasts0\tcasts1\tskills0\tskills1\tforms\tmeleeCasts\tmeleePct\tcontacts\tblocks\tprize\tbagExpected\tbagActual\tprimary\taction\tsnack");
+        log.WriteLine("seed\tgene\tcycle\tstage\tattempt\tseconds\tresult\tcasts0\tcasts1\tskills0\tskills1\tforms\tmeleeCasts\tmeleePct\tcontacts\tblocks\tprize\tbagExpected\tbagActual\tprimary\taction\tsnack\tlearned\tparries");
         Debug.Log($"FryCampaign {path} hz={hz} realtime={pace}");
         int failed=0;
         bool paired=Has("-pairMeals");
@@ -165,6 +165,7 @@ public static class FryCampaignReview {
                     CheckBag();
                     var d=Get<TideDuel>("duel");
                     Need(d.units[0].reading==observed && d.units[1].reading==TideDuel.Habit.Unknown,"carried over opponent reads");
+                    Need((attempt>2 || d.units[0].learnedForms==0) && d.units[1].learnedForms==0,"lesson leaked");
                     if(boosted)Need(d.units[0].Charged,"missing encouragement on retry");
                     Need(!Get<bool>("heartReady"),"credit not consumed");
                     boosted=false;
@@ -197,9 +198,10 @@ public static class FryCampaignReview {
                     string result=d.Draw?"draw":win?"win":"loss";
                     string action=!win?"retry":fuse?"fuse":newPart?"bank":"already-equipped";
                     int total=count[0]+count[1];
-                    log.WriteLine(FormattableString.Invariant($"{seed}\t{pet.seed}\t{cycle}\t{stage+1}\t{attempt}\t{d.EndTime:F3}\t{result}\t{count[0]}\t{count[1]}\t{skills[0].Count}\t{skills[1].Count}\t{forms.Count}\t{melee}\t{100d*melee/Math.Max(1,total):F1}\t{seen}\t{blocks}\t{id}\t{bag}\t{Get<int>("prizeBag")}\t{prior}\t{action}\t{food}"));
+                    log.WriteLine(FormattableString.Invariant($"{seed}\t{pet.seed}\t{cycle}\t{stage+1}\t{attempt}\t{d.EndTime:F3}\t{result}\t{count[0]}\t{count[1]}\t{skills[0].Count}\t{skills[1].Count}\t{forms.Count}\t{melee}\t{100d*melee/Math.Max(1,total):F1}\t{seen}\t{blocks}\t{id}\t{bag}\t{Get<int>("prizeBag")}\t{prior}\t{action}\t{food}\t{d.units[0].learnedForms}\t{d.units[0].parries}"));
                     CheckBag();
                     fights++;
+                    Need(d.units[0].parries<=(attempt<3?0:attempt==3?2:4) && d.units[1].parries==0,"unexpected parry");
                     Need(Cue()==stage+(win?3:6) && pet.life.played==fights && c.StageRank==rank,"settlement or ladder mismatch");
                     Wait(()=>On("QuestGifts/Pet"),6,"result gifts");
                     for(int i=0;i<hz;i++)Tick();

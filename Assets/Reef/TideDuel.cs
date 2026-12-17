@@ -82,6 +82,16 @@ namespace Luma
             public readonly int maximum;
             public int hp,shots,evades,blocks,misses,damage,ramCount,sweeps;
             public Habit reading;
+            // Story rematches only. Read an actual frontal impact and spend
+            // stamina. A stored counter still needs a fresh clean melee hit.
+            public int learnedForms,parriesLeft,parries;
+            internal bool CatchKnown(Form attack,V from){
+                if(parriesLeft==0 || (learnedForms&(1<<(int)attack))==0 ||
+                   V.Dot(face,from)<=.1f || !Spend(4))return false;
+                parriesLeft--;parries++;resonating=.52f;
+                if(spring==0){spring=7;storedHits++;}
+                return true;
+            }
             public bool Charged=>energy>=.999f || echo;
             public Swimmer(Genome g,int side,int seed=0){
                 brain=new Random(unchecked(seed*397 ^ (int)g.seed ^ (side==0?35171:801317)));
@@ -546,7 +556,10 @@ namespace Luma
         void Hit(int i,int id,bool charged,float impulse=0,V contact=default){
             var a=units[i];var b=units[1-i];
             Form form=TideArts.Shape(id);Tone tone=TideArts.Element(id);
-            bool block=b.guard>0 && V.Dot(b.face,Unit(a.pos-b.pos))>.1f,ram=form==Form.Rush;
+            var from=Unit(a.pos-b.pos);
+            bool block=b.guard>0 && V.Dot(b.face,from)>.1f,ram=form==Form.Rush;
+            bool learned=!block && b.CatchKnown(form,from);
+            block|=learned;
             int counter=TideArts.Counter(tone,b.State);
             int amount=ram?Math.Clamp((int)MathF.Round(impulse*4.2f),4,36):
                 TideArts.Damage[TideArts.Family(id)]+a.gene.pulse/17;
@@ -567,7 +580,7 @@ namespace Luma
                     b.guard=Min(b.guard,.125f);b.attack=Min(b.attack,.21f);
                     b.energy=Min(1,b.energy+.07f);
                 }
-                amount=Math.Max(2,amount*(tone==Tone.Stone || form==Form.Ray?87:charged?66:42)/100);
+                amount=Math.Max(2,amount*(learned?31:tone==Tone.Stone || form==Form.Ray?87:charged?66:42)/100);
                 if(b.gene.Has(6))b.echo=true;
                 b.energy=Min(1,b.energy+.17f);
             }

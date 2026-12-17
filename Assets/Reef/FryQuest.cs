@@ -7,12 +7,29 @@ namespace Luma {
         Genome questRival;
         bool questSettled,heartReady;
         TideDuel.Habit questRead;
+        int learnedForms;
+        // After two losses to the same character, remember the most costly
+        // attack family. Subsequent losses add an unfamiliar family, if any.
+        // This is discarded on victory, never written into the fish or ladder.
+        void StudyLoss(){
+            if(questRetries<2)return;
+            var harm=new int[8];
+            foreach(var hit in duel.events){
+                int form=(int)TideArts.Shape(hit.skill);
+                if(hit.side==1 && (learnedForms&(1<<form))==0)harm[form]+=hit.damage;
+            }
+            int best=0;
+            for(int i=1;i<harm.Length;i++)if(harm[i]>harm[best])best=i;
+            if(harm[best]>0)learnedForms|=1<<best;
+        }
 
         // No reroll or hidden stat grant. On a rematch the player remembers
         // what actually happened, never the opponent's next move.
         void RecallTrial(){
             if(questRetries>0){
                 duel.units[0].reading=questRead;
+                duel.units[0].learnedForms=learnedForms;
+                duel.units[0].parriesLeft=questRetries==2?2:questRetries>2?4:0;
                 if(heartReady)duel.units[0].energy=1;
             }
             heartReady=false;
@@ -41,7 +58,7 @@ namespace Luma {
         }
         void ResetQuest(){
             prizeBag=0;ClearDelivery();
-            heartReady=false;questRead=TideDuel.Habit.Unknown;
+            heartReady=false;questRead=TideDuel.Habit.Unknown;learnedForms=0;
             questRival=null;questStage=questRetries=questOpponent=0;questSettled=false;
         }
 
@@ -86,10 +103,10 @@ namespace Luma {
                 int id=Chronicle.Prize(enemy);
                 if(id>=1 && id<=9 && id!=friend.primary)prizeBag|=1<<id;
                 questStage++;questRetries=0;deliveryQueued=true;
-                questRead=TideDuel.Habit.Unknown;
+                questRead=TideDuel.Habit.Unknown;learnedForms=0;
             }else{
                 questRetries=Mathf.Min(3,questRetries+1);
-                questRead=TideDuel.Observed(duel.units[1]);
+                questRead=TideDuel.Observed(duel.units[1]);StudyLoss();
             }
         }
     }
