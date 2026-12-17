@@ -187,9 +187,12 @@ namespace Luma {
             var arch=venues[show-1];
             float wave=TideDuel.Pulse(clock);
             arch.GetChild(0).localPosition=V.up*(.028f+.036f*wave);
-            if(!duel.Finished && (clock<3.15f || wave>.36f)){
+            // Venue names yield to the opponent introduction and live calls.
+            // Wait for a quiet moment in the same central line of sight.
+            if(!duel.Finished && clock-duel.called>=CallDuration && clock>=CallDuration &&
+               (clock<3.4f || wave>.36f)){
                 ClearBooth();
-                Slip(47+show+(clock<3.15f?0:3),0,.448f,.92f);
+                Slip(47+show+(clock<3.4f?0:3),0,.171f,.69f);
             }
             for(int k=0;k<16;k++){
                 var prop=arch.GetChild(k+1);
@@ -200,8 +203,9 @@ namespace Luma {
                 prop.localPosition=new V(r*Cos(a),y,r*Sin(a));
                 prop.localRotation=Quaternion.Euler(k*11+phase*270,a*Rad2Deg,phase*160);
                 float fade=show==1?1:Sin(PI*phase);
-                if(prop.localPosition.z<-.4f)fade*=.27f;
-                prop.localScale=V.one*fade*(.83f+.24f*wave);
+                // Keep drifting scenery behind the fighters, not across their faces.
+                fade*=SmoothStep(0,1,InverseLerp(-.22f,1.45f,prop.localPosition.z));
+                prop.localScale=V.one*fade*(.57f+.16f*wave);
             }
         }
     }

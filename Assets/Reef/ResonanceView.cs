@@ -153,26 +153,69 @@ namespace Luma
             fringe.localScale=new V(dome,dome,bell*(1+g.tail/310f));
             fringe.localRotation=Quaternion.Euler(g.Bend*12,swim*13,t*32);
         }
+        // One impact language per confirmed strike. ShowIntent and Flair also
+        // position the stage-specific meshes, so apply these limits afterwards.
+        void ShapeImpact(int i,float clock){
+            var fx=signs[i];var fan=supporters[i];
+            var hit=fx.last;
+            float age=clock-fx.at;
+            var ring=effects[i,0];
+            Show(effects[i,1],false); // the old full spherical starburst
+            bool block=hit.blocked && age>=0 && age<.235f;
+            Show(ring,block);
+            if(block){
+                // An empty shield ripple keeps the defending face visible.
+                float pulse=Clamp01(age/.235f);
+                var face=ToScene(duel.units[1-i].face);
+                ring.localPosition=Place(hit.point);
+                ring.localRotation=Quaternion.LookRotation(face.sqrMagnitude>.001f?face:V.forward,V.up)
+                    *Quaternion.Euler(0,0,45*pulse);
+                ring.localScale=V.one*(.13f+.22f*pulse)*Min(1,6*(1-pulse));
+            }
+            if(age<0 || age>=.57f)return;
+            // A guarded charge used to produce the same fireworks as a knockout.
+            // Ordinary hits retain only the short coloured traces in Flair.
+            bool strong=!hit.blocked && (hit.ram || hit.charged);
+            if(!strong){Show(fx.shards,false);Show(fx.rill,false);}
+            else if(fx.shards.gameObject.activeSelf){
+                var away=ToScene(duel.units[1-i].pos-duel.units[i].pos);
+                away.y=0;
+                if(away.sqrMagnitude<.001f)away=ToScene(duel.units[i].face);
+                if(away.sqrMagnitude>.001f){
+                    away.Normalize();
+                    fx.shards.localRotation=Quaternion.LookRotation(away,V.up);
+                    fx.shards.localPosition+=away*(.39f*Clamp01(age/.24f));
+                }
+                fx.shards.localScale=V.Scale(fx.shards.localScale,new V(.34f,.37f,.62f));
+            }
+            if(!hit.blocked && age<.34f){
+                foreach(var echo in fan.ink)
+                    if(echo.gameObject.activeSelf)echo.localScale*=strong?.52f:.76f;
+            }
+            var crest=fan.emblems[fan.kind];
+            if(crest.gameObject.activeSelf){
+                if(hit.blocked)Show(crest,false);
+                else{
+                    // Keep the individual emblem as a floor decal below the duel.
+                    crest.localPosition=new V(fan.point.x,.033f,fan.point.z);
+                    crest.localRotation=Quaternion.Euler(90,age*87,0);
+                    crest.localScale*=.61f;
+                }
+            }
+        }
         void FightView(int i,TideDuel.Swimmer u,Vector3 pos,float t){
             float sign=i==0?-1:1;
             int selectedId=u.wind>0?u.choice:u.last;
-            Row(actions[i],selectedId<0?57:selectedId%48,ref actionId[i]);
             int response=u.advantage>0?48+u.impactSkill%6:u.resisted>0?58:u.guard>0?54:u.dodge>0?55:u.wind>0?56:-1;
+            // A single caption per fighter. A defence or confirmed counter
+            // replaces the move name instead of making players read both.
+            bool preparing=response==56 && selectedId>=0;
+            if(preparing)response=-1;
+            bool striking=preparing || u.dash>0 || u.beam>0 || u.explode>0;
+            Row(actions[i],response<0 && striking && selectedId>=0?selectedId%48:-1,ref actionId[i]);
             Row(answers[i],response,ref answerId[i]);
-            actions[i].localPosition=new V(sign*.357f,eyeY+.454f,1.12f);
-            actions[i].localScale=V.one*.82f;
-            answers[i].localPosition=new V(sign*.357f,eyeY+.32f,1.12f);
-            answers[i].localScale=V.one*.73f;
-            float age=1-Clamp01(u.explode/.52f);
-            var ring=effects[i,0];var flare=effects[i,1];
-            ring.localPosition=flare.localPosition=Place(u.point);
-            bool ram=u.impactSkill>=0 && TideArts.Shape(u.impactSkill)==Form.Rush;
-            float force=ram?1.32f:1;
-            float expansion=1-(1-age)*(1-age);
-            Scale(ring,u.explode>0?force*(.18f+.78f*expansion)*Min(1,u.explode*6):0);
-            ring.localRotation=Quaternion.Euler(25*Sin(6*t),35*sign,t*237);
-            Scale(flare,u.explode>0?force*(.51f+.42f*age)*Min(1,u.explode*4):0);
-            flare.localRotation=Quaternion.Euler(t*81,t*114,t*96);
+            actions[i].localPosition=answers[i].localPosition=new V(sign*.354f,eyeY+.307f,1.12f);
+            actions[i].localScale=answers[i].localScale=V.one*.746f;
             var line=effects[i,2];var surge=effects[i,3];var lure=effects[i,4];
             bool lockOn=u.wind>0 && u.kind==Form.Ray;
             bool fire=u.beam>0 && u.last>=0;

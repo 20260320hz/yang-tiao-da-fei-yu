@@ -44,8 +44,8 @@ namespace Luma {
             int cue=Frozen?-1:QuestCue;
             bool invite=quiet && challenge>0 && cue>=0 && !QuietLesson(t);
             bool mood=field && greeting && pokePhase==0 && approach>.86f && !depart && IsFry(friend);
-            bool duel=!Frozen && IsQuestFight && (Step==Chapter.Result || Step==Chapter.Fight && t-entered<2.4f);
-            int line=mood?10+FryTemper.Kind(friend):invite || duel?cue:-1;
+            bool banner=!Frozen && IsQuestFight && (Step==Chapter.Result || Step==Chapter.Fight && t-entered<1.64f);
+            int line=mood?10+FryTemper.Kind(friend):invite || banner?cue:-1;
             if(line!=trialLine){
                 if(trialLine>=0)Show(trialLines[trialLine],false);
                 trialLine=line;
@@ -71,7 +71,7 @@ namespace Luma {
             }
             var label=trialLines[line];
             V at=invite?new V(-.292f,.024f,.72f):
-                mood?new V(0,.135f,.812f):new V(0,Step==Chapter.Result?.33f:.385f,1.38f);
+                mood?new V(0,.135f,.812f):new V(0,Step==Chapter.Result?.33f:.246f,1.38f);
             label.localPosition=at+V.up*eyeY;
             label.localRotation=Quaternion.LookRotation(at);
             label.localScale=V.one*(invite?.55f:mood?.72f:1.12f);

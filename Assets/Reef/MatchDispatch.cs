@@ -77,10 +77,11 @@ namespace Luma
                 }
             }
         }
-        float occludedAt=-1,portraitStart=-5;
+        const float CallDuration=1.82f;
+        float occludedAt=-1,portraitStart=-5,portraitRail;
         int farSide=-1,occludedSide=-1;
         void ClearCutaway(){
-            occludedAt=-1;portraitStart=-5;farSide=occludedSide=-1;
+            occludedAt=-1;portraitStart=-5;farSide=occludedSide=-1;portraitRail=0;
         }
         // The same close-up meshes as commentary, activated by sustained
         // overlap from this player's eyes. Do not turn the player's camera.
@@ -132,39 +133,45 @@ namespace Luma
             float age=duel.Time-duel.called;
             bool final=duel.Finished;
             int id=duel.Headline;
-            Row(dispatch,final || age<1.82f?id:-1,ref dispatchId);
+            bool introduction=IsQuestFight && trialLine>=0 && trialStage && trialStage.gameObject.activeSelf;
+            Row(dispatch,final || !introduction && age<CallDuration &&
+                !(IsQuestFight && cue==TideDuel.Cue.Open)?id:-1,ref dispatchId);
             // Stable spectator plane. The player's head/camera is never repositioned.
-            float sign=side==0?-1:1;
-            bool intro=cue==TideDuel.Cue.Open;
-            dispatch.localPosition=new Vector3(final || intro?0:sign*.536f,eyeY+(final?.207f:intro?.216f:-.323f),1.22f);
-            dispatch.localRotation=Quaternion.Euler(0,final || intro?0:sign*23,0);
-            dispatch.localScale=Vector3.one*(final?1.19f:intro?1:.94f);
-            bool focus=!final && age<1.46f && (cue==TideDuel.Cue.Flight || cue==TideDuel.Cue.FlyBy ||
-                cue==TideDuel.Cue.Block || cue==TideDuel.Cue.Rush || cue==TideDuel.Cue.Lead ||
+            dispatch.localPosition=new Vector3(0,eyeY+.217f,1.22f);
+            dispatch.localRotation=Quaternion.identity;
+            dispatch.localScale=Vector3.one*(final?1.1f:.97f);
+            bool focus=!final && age<1.46f && (cue==TideDuel.Cue.FlyBy || cue==TideDuel.Cue.Lead ||
                 cue==TideDuel.Cue.Counter || cue==TideDuel.Cue.Heavy);
             if(!final)ObserveOverlap();
             float insetAge=duel.Time-portraitStart;
             if(!final && farSide>=0 && insetAge<1.14f && (!focus || occludedAt>=0)){
-                focus=true;side=farSide;sign=side==0?-1:1;
+                focus=true;side=farSide;
                 age=insetAge*(1.46f/1.14f);
             }
             for(int i=0;i<2;i++){
                 Show(medals[i],focus && side==i);Show(portraits[i],focus && side==i);
             }
-            if(!focus)return;
+            if(!focus){portraitRail=0;return;}
+            // Choose the free side once on entry. Keep it fixed even if the
+            // fighters cross or the user leans over to look at a close-up.
+            if(portraitRail==0){
+                var mid=duel.units[0].pos.X+duel.units[1].pos.X;
+                portraitRail=Mathf.Abs(mid)<.12f?(side==0?-1:1):mid<0?1:-1;
+            }
+            float sign=portraitRail;
             var panel=portraits[side];
             var centre=PortraitCentre(side);
             bool fish=fishBodies[side] && sockets[side].display.young;
             var facing=Quaternion.LookRotation(ToScene(duel.units[side].face),Vector3.up);
             var local=Quaternion.Inverse(facing);
-            var offset=new Vector3(sign*.605f,-.038f,1.25f);
+            var offset=new Vector3(sign*.684f,-.048f,1.25f);
             panel.localPosition=Vector3.up*eyeY+offset;
             var medal=medals[side];Vector3 away=offset.normalized;
             var screen=Quaternion.LookRotation(away,Vector3.up);
             medal.localPosition=panel.localPosition+away*(fish?.158f:.114f);
             medal.localRotation=screen*Quaternion.Euler(0,0,age*33);
             // A block has only 125 ms of follow-through. Bring the pose up while the arms are raised.
-            panel.localScale=Vector3.one*(.363f*Mathf.SmoothStep(0,1,Mathf.Min(age/.065f,(1.46f-age)/.19f)));
+            panel.localScale=Vector3.one*(.304f*Mathf.SmoothStep(0,1,Mathf.Min(age/.065f,(1.46f-age)/.19f)));
             medal.localScale=Vector3.one*panel.localScale.x*2.76f;
             var featured=duel.units[side];
             panel.localRotation=fish?screen*Quaternion.Euler(2,180+sign*(8+age*6),0):

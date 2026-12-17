@@ -105,7 +105,9 @@ namespace Luma
             F("Horizon").localScale=V.one*(next==Chapter.Hub?2.12f:1f);
             lastGarden=-1;
             Show(garden,false);
-            Show(title,true);
+            // Combat has a dedicated callout. The generic heading shared the
+            // weather banner's exact sightline and was unreadable in stereo.
+            Show(title,next!=Chapter.Fight);
             int header=-1;
             switch(next){
             case Chapter.Hatch:
@@ -256,9 +258,9 @@ namespace Luma
                 float dir=i==0?1:-1;
                 V pos=Place(u.pos),forward=ToScene(u.face),speed=ToScene(u.vel);
                 float fade=u.hp<=0?1-E(dt-duel.EndTime,.04f,.77f):1;
-                var rot=Quaternion.LookRotation(-forward,V.up);
                 FightView(i,u,pos,t);
                 PoseRunner(i,u,t,fade);ShowIntent(i,u,dt);Flair(i,u,dt);
+                ShapeImpact(i,dt);
                 float ratio=(float)u.hp/u.maximum;
                 // Keep both bars on the near side of the arena. Scale
                 // with depth to retain the same apparent width and anchor.
@@ -269,8 +271,8 @@ namespace Luma
                 var s=duel.sparks[i];
                 Scale(orbs[i],s.life>0 && !duel.Finished?(s.charged?1.79f:1.17f):0);
                 if(s.life>0){orbs[i].localPosition=Place(s.pos);if(s.vel.LengthSquared()>.001f)orbs[i].localRotation=Quaternion.LookRotation(ToScene(s.vel));}
-                Scale(guards[i],u.guard>0 && !duel.Finished?.92f+.11f*Cos(21*t):0);
-                guards[i].localPosition=nose;guards[i].localRotation=rot*Quaternion.Euler(0,0,87*t);
+                // ShowIntent already supplies a directional, open-faced shield.
+                Show(guards[i],false);
                 Scale(charges[i],u.wind>0 && !duel.Finished?(u.Charged?1.64f:.72f+.49f*(1-u.wind/u.prep))*(1+.1f*Cos(39*t)):0);
                 charges[i].localPosition=nose;charges[i].localRotation=Quaternion.Euler(0,0,240*t);
                 bool fast=(u.trail>0 || u.dodge>0) && !duel.Finished;
@@ -281,15 +283,8 @@ namespace Luma
                 }
             }
             Show(beam,false);Show(shield,false);
-            if(index>0){
-                var hit=duel.events[index-1];
-                float age=dt-hit.when;
-                float power=hit.blocked?.58f:hit.charged?1.5f:hit.ram?1.28f:1;
-                Scale(nova,.36f*power*Bell(age,0,.23f));
-                float burst=Clamp01(age/.37f);
-                Scale(shock,age>0 && age<.37f?power*(1-(1-burst)*(1-burst))*.96f:0);
-                shock.localPosition=nova.localPosition=Place(hit.point);
-            }
+            // Opening-film effects are never layered over real combat contacts.
+            Show(nova,false);Show(shock,false);
             Crowd(dt);TrackReplay(dt);ReadDispatch();
             if(duel.Finished && dt-duel.EndTime>(duel.Headline>=32?1.64f:1.05f))State(Chapter.Result,t);
         }
