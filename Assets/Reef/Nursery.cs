@@ -32,6 +32,7 @@ namespace Luma
             return g;
         }
         void NewEgg(float t){
+            ResetQuest();
             teachingMeal=false;HideCoach();
             ForgetSparring();
             teaching=trial=ladder=firstDuel=completed=false;
@@ -74,7 +75,7 @@ namespace Luma
                 quest=saved.quest;encounter=saved.encounter;firstDuel=saved.firstDuel;completed=saved.completed;
                 // Migrate the former lanes, quiz and crafting screens into one living room.
                 if(challenge>=HatchRounds)completed=true;
-                ResetGarden(saved.habitat);
+                ResetQuest();ResetGarden(saved.habitat);
                 State(Chapter.Hub,t);
             }catch(Exception e){Debug.LogWarning("Invalid checkpoint: "+e.Message);NewEgg(t);}
         }
@@ -286,6 +287,7 @@ namespace Luma
                     if(left)State(Chapter.Fight,t);else if(center)State(Chapter.League,t);else NextOpponent(t);
                     break;
                 case Chapter.Result:
+                    if(IsQuestFight && !left && !center){ChallengeNext(t);break;}
                     if(!left && !center){if(ladder && duel.Victory)EnterMode(true,t);else State(Chapter.Fight,t);}
                     else if(teaching)NewEgg(t);
                     else if(trial)GoHome(t);

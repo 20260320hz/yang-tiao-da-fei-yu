@@ -149,7 +149,12 @@ public static class LifeReview {
                 Step();
                 var u=(TideDuel.Swimmer)Read("pupil");
                 var p=u.plan;
-                Check((int)p.frame==n+1 && kit.Find("Body"+(n+1)).gameObject.activeInHierarchy,"Invisible "+n);
+                Check((int)p.frame==n+1 && kit.Find("Fry/Head").gameObject.activeInHierarchy,"Missing adult fish "+n);
+                Check(!kit.Find("Body"+(n+1)).gameObject.activeInHierarchy,"Duplicate adult "+n);
+                Check(kit.Find("Graft"+(n+1)+"L").gameObject.activeInHierarchy &&
+                    kit.Find("Graft"+(n+1)+"R").gameObject.activeInHierarchy,"Missing family "+n);
+                if(p.graft>0)Check(kit.Find("Graft"+p.graft+"L").gameObject.activeInHierarchy,"Lost second meal "+n);
+                Check(kit.Find("Fry").localScale.x>kit.Find("Fry").localScale.z,"No growth "+n);
                 Check(!cub.GetChild(0).gameObject.activeSelf,"Legacy body");
                 var visible=kit.GetComponentsInChildren<MeshRenderer>(false);
                 Check(visible.Length>=6,"Faint kit");

@@ -11,6 +11,13 @@ public static class ArrivalReview {
     const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
     const string Dir="Logs/Arrival/";
     static void Need(bool ok,string why){if(!ok)throw new InvalidOperationException("ArrivalTest "+why);}
+    public static void TrialSuite(){
+        ReefMaker.AddFirstSteps();
+        Run();
+        FryGripChecks.Run();
+        FryQuestReview.Run();
+        ShowcaseTour.Regression();
+    }
     public static void FishSuite(){ReefMaker.AddFryStage();Suite();}
     public static void FishAndCheck(){
         ReefMaker.AddFryStage();Run();
@@ -64,7 +71,9 @@ public static class ArrivalReview {
             Need(ready,"no tracking");Act("BeginArrival");
             cam.transform.SetPositionAndRotation(p.position,p.rotation);
             foreach(float t in new[]{1.63f,3.15f,4.02f,5.55f,6.28f}){
-                Frame(t);Snap("Shot"+Mathf.RoundToInt(100*t));
+                Frame(t);
+                Need(Active("Fry/Head") && !Active("Aster") && !Active("Keeper"),"wrong cinematic actor "+t);
+                Snap("Shot"+Mathf.RoundToInt(100*t));
             }
             p.rotation=Quaternion.Euler(7,59*i+10,0);
             Act("FrameStage",p,7.56f,.016f);
@@ -132,11 +141,28 @@ public static class ArrivalReview {
                 var origin=s.position;
                 Finger(origin,.07f);Finger(origin,.014f);
                 Need((int)Get("gripped")==i,"grip");
+                if(i==0){
+                    foreach(int way in new[]{1,-1,1}){
+                        for(int sample=0;sample<13;sample++){
+                            var at=tray.InverseTransformPoint(origin);
+                            at.x=Mathf.MoveTowards(at.x,way*.31f,.07f);
+                            origin=tray.TransformPoint(at);
+                            Finger(origin,.018f);Tick(1);
+                        }
+                    }
+                    Need((int)Get("baitTurns")>=2,"missed teasing");
+                }
                 Finger(origin+c.transform.forward*.09f,.018f);Finger(origin+c.transform.forward*.12f,.08f);
             }else if(i%3==1){
                 for(int j=0;j<4;j++)Finger(s.position+c.transform.forward*(-.14f+j*.045f));
             }else Act("ReleaseWorld",1300+i);
-            Tick(16);Snap("Throw");Tick(25);
+            Tick(12);
+            Need((bool)Get("pirouette")==(i==0),"unexpected spin");
+            Snap("Spin");Tick(4);Snap("Throw");
+            Tick(12);Snap("Catch");
+            Need(s.gameObject.activeInHierarchy && s.localScale.x>.01f,"vanished before bite");
+            Need(V.Distance(s.position,(V)Act("DinerMouth"))<.04f,"missed mouth");
+            Tick(13);
             Need(c.Trial==1,"meal did not hatch "+i);
             var pet=(Genome)Get("friend");
             Need((pet.seasons[0]&15)==new[]{8,4,3,5,1,7}[i],"wrong genes");
@@ -152,7 +178,10 @@ public static class ArrivalReview {
             Need(Key(63) && !Key(11),"toolbar closed");Snap("Compact");
             KeyPress(63);Need(Key(11) && Key(63),"open tool");Snap("Tools");
             KeyPress(63);Need(!Key(11),"collapse");
-            Need(Key(10),"sparring unavailable");KeyPress(10);
+            var portal=c.transform.Find("ReefTrial/Portal");
+            Need(Active("ReefTrial/Portal") && !Key(10) && !Key(41) && !Key(48),"compact trial entry");
+            Need((int)Act("Contact",portal.position,0f)==1188 && (int)Act("WorldTarget",portal)==1188,"portal hits");
+            Act("ReleaseWorld",1188);Tick(2);
             Need(c.Step==FirstLight.Chapter.Fight,"match");Tick(36);
             Need(Active("Voyage/Forum/Runner0/Lineage/Fry/Head"),"battle fry");Snap("Duel");
             Debug.Log("ArrivalTest route="+i+" surprise="+Event("card")+" trial="+c.Trial);

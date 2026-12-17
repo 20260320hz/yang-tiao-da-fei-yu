@@ -25,6 +25,7 @@ namespace Luma {
         }
         void CancelTaste(){
             if(tasting){petPos=homePose;yawPet=homeLook;runSpeed=homeSpeed;}
+            if(pickedSnack>=0)prank.pendingSpeed=-1;
             offered=wandering=-1;hatchAge=-1;ClearSnacks();
             HideFinds();
         }
@@ -39,6 +40,7 @@ namespace Luma {
             if(id<CharmTarget || id>=CharmTarget+9 || id-CharmTarget!=wandering ||
                  !CanTaste || !finds.gameObject.activeInHierarchy)return false;
             offered=wandering;approaching=0;
+            launchSize=finds.localScale.x;
             heldStart=finds.localPosition;homePose=petPos;homeLook=yawPet;homeSpeed=runSpeed;
             rest=0;interest=0;copying=false;leadStar=-1;
             Decorate(false);Show(nuzzle,false);Signal(14,.61f);
@@ -68,28 +70,54 @@ namespace Luma {
             finds.localScale=V.one*(.24f+grow*.86f);
             glint.localRotation=Quaternion.Euler(0,0,wanderTime*60);
         }
+        // Shrinking at a fixed time used to erase the food in mid-air. Keep
+        // both items visible until each reaches the actual moving mouth.
+        static float BiteScale(V centre,V mouth,float u){
+            float near=SmoothStep(0,1,InverseLerp(.115f,.012f,V.Distance(centre,mouth)));
+            return 1-near*SmoothStep(0,1,InverseLerp(.776f,.969f,u));
+        }
+        V DinerMouth(){
+            if(cubSockets.display.young)return cubSockets.display.FryMouth;
+            int heads=pupil.anatomy.heads;
+            if(heads>0 && pupil.plan.HasFace)
+                return cubSockets.faces[heads==3?1:0].TransformPoint(new V(0,-.045f,.15f));
+            return cub.TransformPoint(new V(0,.41f,-.15f));
+        }
         void TasteFrame(float dt){
             if(pupil==null || pupil.gene!=friend)pupil=new TideDuel.Swimmer(friend,0);
             approaching+=dt;
-            Show(nuzzle,false);Show(finds,true);
+            Show(nuzzle,false);Show(finds,pickedSnack<0);
             float u=Clamp01(approaching/1.08f);
-            var f=SmoothStep(0,1,u);
-            float excitement=Sin(PI*u);
-            float pursue=SmoothStep(0,1,Min(1,2*u));
-            V goal=new V(heldStart.x*.61f/FieldSize,0,0);
-            petPos=V.Lerp(homePose,goal,pursue)+V.up*(.145f*Sin(PI*Clamp01((u-.22f)/.78f)));
-            float yaw=180-47*Sign(heldStart.x)*excitement;
+            float fly=1-Pow(1-Clamp01(u/.835f),1.31f);
+            float excitement=Sin(PI*fly);
+            float pursue=SmoothStep(0,1,Clamp01(2*u));
+            float side=Clamp(heldStart.x*2.1f,-1,1);
+            V goal=new V(Clamp(heldStart.x*.65f,-.61f,.61f)/FieldSize,0,0);
+            float hop=Sin(PI*Clamp01((u-.42f)/.55f));
+            petPos=V.Lerp(homePose,goal,pursue)+new V(0,.125f,-.118f)*hop;
+            float yaw=180-25*side*excitement;
             yawPet=LerpAngle(homeLook,yaw,pursue);
             runSpeed=Clamp01(1-pursue)*.47f;
             PoseCub(pupil,wanderTime,dt);
-            var target=petPos*FieldSize+new V(0,.405f,FieldDistance-.175f);
-            var drift=new V(-heldStart.x*.46f,.355f,-.55f);
-            finds.localPosition=V.Lerp(heldStart,target,f)+drift*excitement;
-            finds.localRotation=Quaternion.Euler(0,f*360,11+22*Sin(5*PI*u));
-            finds.localScale=V.one*((1+excitement*.84f)*(1-SmoothStep(0,1,InverseLerp(.54f,.88f,u))));
-            glint.localRotation=Quaternion.Euler(0,0,u*560);
-            cub.localScale=V.Scale(cub.localScale,new V(1+.13f*excitement,1-.136f*excitement,1+.06f*excitement));
-            SnackMotion();
+            float chew=Sin(PI*InverseLerp(.835f,1,u));
+            float squash=.062f*excitement+.134f*chew;
+            cub.localScale=V.Scale(cub.localScale,new V(1+squash,1-squash,1+.5f*squash));
+            if(cubSockets.display.young){
+                float lift=Lerp(Clamp((heldStart.y-.76f)*2,-1,1),1,excitement)*(1-fly);
+                cubSockets.display.ReachFood(side*(1-fly),lift,Max(excitement,reachAmount*(1-fly)),chew);
+            }
+            // Sample after the jump, the head turn and the squash. The last
+            // part of the bite is parented mathematically to the animated jaw.
+            V target=DinerMouth();
+            if(pickedSnack>=0)SnackMotion(pantry.InverseTransformPoint(target),u,fly);
+            else{
+                V mouth=wilds.InverseTransformPoint(target);
+                var drift=new V(-heldStart.x*.32f,.31f,-.49f);
+                finds.localPosition=V.Lerp(heldStart,mouth,fly)+drift*excitement;
+                finds.localRotation=Quaternion.Euler(0,fly*360,11+22*Sin(5*PI*u));
+                finds.localScale=V.one*(Lerp(launchSize,1,fly)*BiteScale(finds.localPosition,mouth,u));
+                glint.localRotation=Quaternion.Euler(0,0,u*560);
+            }
             if(u<1)return;
             int first=ingredient,second=pickedSnack;
             if(pickedSnack>=0)RestoreTable();

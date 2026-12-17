@@ -240,9 +240,16 @@ public static class VerifyTouchPaths
                 var pet=((TideDuel)type.GetField("duel",flags).GetValue(c)).units[i];
                 var anatomy=pet.anatomy;
                 var sockets=runner.Find("Anatomy");
+                var fish=runner.Find("Lineage/Fry");
+                bool dressed=fish && fish.gameObject.activeInHierarchy;
+                if(dressed){
+                    Require(fish.Find("LegL").gameObject.activeInHierarchy && fish.Find("LegR").gameObject.activeInHierarchy,"Missing fry legs");
+                    Require(!runner.Find("Lineage/Body"+(int)pet.plan.frame).gameObject.activeInHierarchy,"Duplicate legs/body");
+                    Require(Mathf.Abs(fish.localPosition.y-pet.pos.Y)<.001f,"Foot root not tracking physics");
+                }
                 for(int j=0;j<Anatomy.MaxSupports;j++){
                     var leg=(j<4?runner:sockets).Find("Leg"+j);
-                    Require(leg.gameObject.activeSelf==(j<anatomy.legs),"Support count");
+                    Require(leg.gameObject.activeSelf==(!dressed && j<anatomy.legs),"Support count");
                     if(j>=anatomy.legs)continue;
                     var part=anatomy.parts[j];
                     float expected=Mathf.Max(0,part.position.y-part.radius);

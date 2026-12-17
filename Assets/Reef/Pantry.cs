@@ -12,6 +12,7 @@ namespace Luma {
         int ingredient=-1,dishLabel;
         float dishTime;
         V ingredientStart;
+        float lureSide,lureHeight,reachAmount,launchSize,ingredientSize;
         // An unordered pair has one nickname. Eating order still feeds two real growth records.
         static int DishLabel(int a,int b){
             int i=Min(a,b);
@@ -25,10 +26,10 @@ namespace Luma {
             gripId=gripped=-1;
             releaseSpeed=V.zero;
         }
-        void TrackFood(V p){
+        void TrackFood(V p,V travelled,float dt){
             var snack=snacks[gripped];
-            float dt=Max(.005f,Time.unscaledDeltaTime);
-            V speed=(p-snack.localPosition)/dt;
+            dt=Max(.005f,dt);
+            V speed=travelled/dt;
             releaseSpeed=V.Lerp(releaseSpeed,V.ClampMagnitude(speed,3.25f),1-Exp(-25*dt));
             releaseClock=Time.unscaledTime;
             snack.localPosition=p;
@@ -36,7 +37,8 @@ namespace Luma {
         }
         void Carry(int finger,int target,V point,bool begin,bool cancel,bool end){
             if(!shopping || Frozen || cancel){if(finger==gripId)DropFood();return;}
-            if(begin && !HoldingFood && target>=SnackBase && target<SnackBase+6 && point.sqrMagnitude>.0001f){
+            if(begin && !HoldingFood && target>=SnackBase && target<SnackBase+6 &&
+                (!orchard || target==SnackBase+OrchardSlot) && point.sqrMagnitude>.0001f){
                 gripId=finger;gripped=target-SnackBase;
                 releaseSpeed=V.zero;
                 pressSite=pantry.InverseTransformPoint(point);original=snacks[gripped].localPosition;
@@ -45,7 +47,7 @@ namespace Luma {
             if(point.sqrMagnitude>.0001f){
                 var p=original+V.ClampMagnitude(pantry.InverseTransformPoint(point)-pressSite,1.18f);
                 p.z=Clamp(p.z,orchard?.33f:.48f,2.25f);
-                TrackFood(p);
+                TrackFood(p,p-snacks[gripped].localPosition,Time.unscaledDeltaTime);
             }
             if(end)gripId=gripped=-1;
         }
@@ -58,17 +60,20 @@ namespace Luma {
         }
         void ClearSnacks(){
             if(orchard){Show(finds,false);wandering=-1;}
+            lureSide=lureHeight=reachAmount=0;
+            ResetOrchardInput();
             shopping=mixing=orchard=false;DropFood();pickedSnack=ingredient=-1;
             if(pantry)Show(pantry,false);
         }
         void Serve(){
             if(!CanTaste || shopping)return;
+            ResetOrchardInput();
             shopping=true;mixing=false;DropFood();ingredient=-1;rest=0;Show(finds,false);Show(nuzzle,false);
             Decorate(false);Show(pantry,true);Arrange();
         }
         bool BeginOrchard(){
             if(!CanTaste || shopping)return false;
-            orchard=true;OrchardSlot=2;
+            orchard=true;OrchardSlot=2;firstThrowAt=wanderTime;
             windAt=wanderTime-2;
             wandering=-1;
             foreach(var item in charms)Show(item,false);
@@ -78,11 +83,23 @@ namespace Luma {
         void Arrange(float dt=0){
             // Frame the diner between the columns, even if a chase ended at the edge.
             if(pupil==null || pupil.gene!=friend)pupil=new TideDuel.Swimmer(friend,0);
-            float stride=Min(1,petPos.magnitude*6);
-            petPos=V.MoveTowards(petPos,V.zero,1.23f*dt);
-            float follow=HoldingFood?snacks[gripped].localPosition.x:orchard?.14f:0;
-            yawPet=MoveTowardsAngle(yawPet,180+9*Sin(2*wanderTime)-35*follow,475*dt);
+            // The eyes turn first. Short legs take several more steps to catch
+            // up, so quickly swapping hands sends the fry skidding after lunch.
+            V bait=HoldingFood?snacks[gripped].localPosition:new V(orchard?.14f:0,.88f,0);
+            float baitDirectionX=Clamp(bait.x*2.35f,-1,1);
+            float high=Clamp((bait.y-.76f)*2,-1,1);
+            lureSide=Lerp(lureSide,baitDirectionX,1-Exp(-17*dt));
+            lureHeight=Lerp(lureHeight,high,1-Exp(-13*dt));
+            reachAmount=MoveTowards(reachAmount,HoldingFood?1:0,dt*5);
+            V goal=new V(.59f*lureSide,0,-.33f)*reachAmount/FieldSize;
+            float stride=Min(1,V.Distance(petPos,goal)*9);
+            petPos=V.MoveTowards(petPos,goal,dt*Lerp(1.23f,.61f,reachAmount));
+            yawPet=MoveTowardsAngle(yawPet,180+5*Sin(2*wanderTime)-24*lureSide,310*dt);
             runSpeed=stride;PoseCub(pupil,wanderTime,dt);Show(nuzzle,false);
+            if(cubSockets.display.young){
+                float beg=.72f+.28f*Sin(wanderTime*13);
+                cubSockets.display.ReachFood(lureSide,lureHeight,reachAmount*beg,0);
+            }
             Show(pantry,true);
             for(int j=0;j<6;j++){
                 var s=snacks[j];
@@ -121,47 +138,41 @@ namespace Luma {
         }
         void ThrowSnack(int id){
             int slot=id-SnackBase;
-            if(!shopping || !CanTaste || slot<0 || slot>=6 || (orchard && slot!=OrchardSlot))return;
+            if(!shopping || !CanTaste || slot<0 || slot>=6 ||
+                (orchard && (slot!=OrchardSlot || wanderTime<firstThrowAt)))return;
             if(mixing && challenge==0){
                 if(ingredient==slot){ingredient=-1;DropFood();Signal(8,.38f);return;}
                 if(ingredient<0){ingredient=slot;DropFood();Signal(13,.51f);return;}
                 ingredientStart=snacks[ingredient].localPosition;
+                ingredientSize=snacks[ingredient].localScale.x;
             }
             if(Time.unscaledTime-releaseClock>.13f)releaseSpeed=V.zero;
             RememberToss(Min(3.25f,releaseSpeed.magnitude),snacks[slot].localPosition.x);
             shopping=false;gripId=gripped=-1;pickedSnack=slot;
             offered=recipes[slot];approaching=0;
+            launchSize=snacks[slot].localScale.x;
             heldStart=snacks[slot].localPosition;homePose=petPos;homeLook=yawPet;homeSpeed=runSpeed;
             for(int j=0;j<6;j++)Show(snacks[j],j==slot || j==ingredient);
             rest=interest=0;copying=false;leadStar=-1;
             Signal(14,.61f);
         }
-        void SnackMotion(){
-            if(pickedSnack<0)return;
-            Show(finds,false);Show(pantry,true);
+        void SnackMotion(V mouth,float u,float fly){
+            Show(pantry,true);
             var s=snacks[pickedSnack];
-            s.localPosition=finds.localPosition;s.localRotation=finds.localRotation;
-            s.localScale=finds.localScale;
-            float u=Clamp01(approaching/1.08f);
-            if(orchard || releaseSpeed.sqrMagnitude>.0144f){
-                // Guided catch. The arm controls the arc and spin. Even a slow
-                // release clears the player and lands on the chasing creature.
-                V mouth=petPos*FieldSize+new V(0,.405f,FieldDistance-.175f);
-                float airtime=4*u*(1-u);
-                V arc=new V(.123f*releaseSpeed.x,Clamp(.48f+.13f*releaseSpeed.y,.13f,.86f),.13f*releaseSpeed.z);
-                s.localPosition=V.Lerp(heldStart,mouth,u)+arc*airtime;
-                s.localRotation=Quaternion.Euler(-180*u*releaseSpeed.z,270*u,12+u*(360+140*releaseSpeed.x));
-                s.localScale*=Lerp(orchard?.49f:.91f,1,SmoothStep(0,1,u*2));
-            }
+            float airtime=4*fly*(1-fly);
+            V arc=new V(.123f*releaseSpeed.x,Clamp(.44f+.13f*releaseSpeed.y,.13f,.83f),.11f*releaseSpeed.z);
+            V centre=V.Lerp(heldStart,mouth,fly)+arc*airtime;
+            s.localRotation=Quaternion.Euler(-180*fly*releaseSpeed.z,270*fly,12+fly*(360+140*releaseSpeed.x));
+            float phase=fly*PI*3,orbit=ingredient<0?0:.232f*airtime;
+            V curl=new V(orbit*Cos(phase),orbit*Sin(phase),0);
+            s.localPosition=centre+curl;
+            float size=ingredient<0?.72f:.54f;
+            s.localScale=V.one*(Lerp(launchSize,size,Clamp01(2*fly))*BiteScale(s.localPosition,mouth,u));
             if(ingredient<0)return;
             var second=snacks[ingredient];
-            float phase=u*PI*3,orbit=.265f*Sin(PI*u);
-            V curl=new V(orbit*Cos(phase),orbit*Sin(phase),0);
-            var centre=s.localPosition;
-            s.localPosition+=curl;
-            second.localPosition=centre-curl+(ingredientStart-heldStart)*(1-SmoothStep(0,1,u));
-            second.localRotation=Quaternion.Euler(0,-360*u,-25*Sin(phase));
-            second.localScale=s.localScale*=.75f;
+            second.localPosition=V.Lerp(ingredientStart,mouth,fly)+arc*airtime-curl;
+            second.localRotation=Quaternion.Euler(0,-360*fly,-25*Sin(phase));
+            second.localScale=V.one*(Lerp(ingredientSize,size,Clamp01(2*fly))*BiteScale(second.localPosition,mouth,u));
         }
         void RestoreTable(){
             ClearSnacks();Decorate(true);

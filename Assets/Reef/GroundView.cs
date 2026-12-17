@@ -69,7 +69,7 @@ namespace Luma
             rig.localScale=new V(1,fade,1);
             var coat=rig.GetChild(0);
             bool legacy=!u.plan.expressed;
-            bool juvenile=IsFry(g);
+            bool juvenile=IsFry(g) && !(nursery && showing && g.VisibleAge>=2);
             Show(coat,legacy);
             coat.localPosition=p;coat.localRotation=rot;
             coat.localScale=new V(u.Width,1+g.shell*.0013f+.11f*u.Build,u.Length);
@@ -170,9 +170,10 @@ namespace Luma
                 print.localScale=new V(.124f,1,.153f)*Clamp01(1-8*foot.y);print.localRotation=yaw;
             }
             slots.display.delight=nursery && greeting?Clamp01(happy/1.48f):0;
-            slots.display.Pose(u,plume,p,rot,t,load,guard,push);
+            slots.display.Pose(u,plume,p,rot,t,load,guard,push,juvenile);
             if(slots.display.young){
                 slots.display.PoseFry(u,t,load,guard,push,nursery,Clamp01(nursery?runSpeed*3:u.vel.Length()*.44f));
+                if(nursery)slots.display.Temper(g,t,Clamp01(runSpeed*3),Max(Clamp01(joy),slots.display.delight),tasting,HoldingFood,greeting);
                 shade.localScale=new V(.32f,1,.24f);
             }
             if(nursery){Show(slots.bar,false);Show(slots.bed,false);Show(dust,false);return;}

@@ -47,16 +47,17 @@ namespace Luma {
                 }
                 mat.SetColor(colorId,color);
             }
-            void Fit(Actor u){
+            void Fit(Actor u,bool fish){
                 fitted=u;
                 var k=u.plan;
                 var a=u.anatomy;
-                young=fry!=null && IsFry(u.gene);
+                young=fish;
                 Show(root,k.expressed);
                 if(fry!=null){
                     Show(fry.rig,young);
                     if(young){
                         foreach(Transform part in root)Show(part,part==fry.rig);
+                        DressFish(k);
                         return;
                     }
                 }
@@ -165,9 +166,9 @@ namespace Luma {
                 mark.localPosition=primary.localPosition;mark.localScale=primary.localScale;
                 mark.localRotation=primary.localRotation;
             }
-            public void Pose(Actor u,Transform plume,V centre,Quaternion rot,float t,float charge,float guard,float recoil){
+            public void Pose(Actor u,Transform plume,V centre,Quaternion rot,float t,float charge,float guard,float recoil,bool fish){
                 if(!root)return;
-                if(fitted!=u)Fit(u);
+                if(fitted!=u || young!=fish)Fit(u,fish);
                 if(!u.plan.expressed || young)return;
                 LifePlan k=u.plan;
                 var a=u.anatomy;

@@ -37,7 +37,7 @@ image.save(Path(__file__).resolve().parents[1]/"Assets/Reef/Calls.png")
 # Only the first clean rush per fighter. The final five require the actual
 # finishing conditions. Default calls stay available for both sides.
 quotes=[
-    "蛋壳还没开，先把对面撞开了",
+    "尾巴一甩，肥鱼出膛！",
     "花开了，带冲击波的那种",
     "猫猫过弯，拒绝刹车",
     "香蕉一个急停，对面替它刹车",

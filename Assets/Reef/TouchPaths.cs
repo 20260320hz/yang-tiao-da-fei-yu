@@ -70,6 +70,8 @@ namespace Luma
             }
             postureTime+=Mathf.Min(dt,.08f);
             if(postureTime<.45f)return;
+            // Keep the world floor fixed for floor tracking. With an eye-relative
+            // origin the stage itself carries the original height offset.
             eyeY=height;
             postureTime=0;
             wasReady=false;
@@ -107,6 +109,7 @@ namespace Luma
         // All distances here are metres in the same scene space as GetHMDPose.
         int Contact(V tip,float extra){
             int key=KeyAt(tip,extra);
+            if(key<0 && TrialVisible && (portal.position-tip).sqrMagnitude<(.078f+extra)*(.078f+extra))return TrialTarget;
             if(key>=0 || !CanInteract())return key;
             if(Step==Chapter.Shell){
                 float r=.25f*seed.lossyScale.x+.022f+extra;
@@ -123,6 +126,7 @@ namespace Luma
         }
         int Aim(Pose head,bool pinch){
             int key=pinch?KeyAim(head):-1;
+            if(key<0 && pinch && TrialVisible && V.Angle(head.rotation*V.forward,portal.position-head.position)<7.4f)return TrialTarget;
             if(key>=0 || !CanInteract())return key;
             V direction=head.rotation*V.forward;
             if(Step==Chapter.Shell){
@@ -249,6 +253,7 @@ namespace Luma
         const int PetTarget=1024,BallTarget=1100,HandledWorld=-2;
         int WorldTarget(Transform hit){
             if(!hit || Frozen || Step!=Chapter.Hub || !hit.gameObject.activeInHierarchy)return -1;
+            if(IsPortal(hit))return TrialTarget;
             if(shopping)return FoodId(hit);
             if(hit==pocket && juggling)return BallTarget;
             int treasure=FindAt(hit);if(treasure>=0)return treasure;
@@ -258,7 +263,8 @@ namespace Luma
         }
         int ReleaseWorld(int selection){
             if(selection<PetTarget)return selection;
-            if(selection>=SnackBase)ThrowSnack(selection);
+            if(selection==TrialTarget)EnterTrial();
+            else if(selection>=SnackBase)ThrowSnack(selection);
             else if(selection>=CharmTarget)Offer(selection);
             else if(selection==BallTarget)Redirect(pocket);
             else if(selection==PetTarget)Greet(nuzzle);
@@ -361,6 +367,7 @@ namespace Luma
             if(Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame &&
                 Physics.Raycast(Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue()),out var hit))
             {
+                if(IsPortal(hit.transform))return TrialTarget;
                 int food=FoodId(hit.transform);
                 if(food>=0){ThrowSnack(food);return HandledWorld;}
                 if(Offer(FindAt(hit.transform)) || Redirect(hit.transform) || Greet(hit.transform) || CallStar(hit.transform)>=0)return -1;
@@ -390,6 +397,7 @@ namespace Luma
             int dwell=Frozen || Step==Chapter.Sculpt || Step==Chapter.Tune || Step==Chapter.Confirm ?-1:Hold(aim,Time.unscaledDeltaTime);
             int choice=native>=0?native:direct>=0?direct:press>=0?press:dwell;
             if(choice<0 || Time.unscaledTime-lastKey<.44f)return;
+            if(choice==TrialTarget){EnterTrial();return;}
             if(choice>=KeyBase){
                 int k=choice-KeyBase;
                 if(!keys[k].gameObject.activeSelf && k!=0)return;

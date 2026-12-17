@@ -58,9 +58,42 @@ namespace Luma {
             !shopping && !juggling && !roaming && !greeting && !help &&
             habitat.visitor==0 && visitorLine<0 && !completed;
 
+        // Deliberate left-right-left teasing while holding the same snack.
+        // Ignore centre jitter, menu time, cancelled grips and one-handed pushes.
+        int baitDirection,baitTurns,baitSlot=-1;
+        float baitTime;
+        bool pirouette;
+        void TrackTease(float dt){
+            if(HoldingFood){
+                if(gripped!=baitSlot || baitTime<=0){
+                    baitSlot=gripped;baitTurns=baitDirection=0;
+                    baitTime=2.4f;
+                }
+                baitTime-=dt;
+                int side=lureSide<-.39f?-1:lureSide>.39f?1:0;
+                if(side!=0 && side!=baitDirection){
+                    if(baitDirection!=0 && ++baitTurns==2)Signal(15,.48f);
+                    baitDirection=side;
+                }
+                pirouette=false;
+            }else{
+                if(baitSlot>=0)pirouette=tasting && pickedSnack==baitSlot && baitTurns>=2 && baitTime>0;
+                if(!tasting)pirouette=false;
+                baitSlot=-1;
+            }
+        }
+        void SpinCatch(){
+            if(!pirouette || !tasting || !cubSockets.display.young)return;
+            float phase=SmoothStep(0,1,InverseLerp(.04f,.765f,approaching));
+            float hop=Sin(PI*phase);
+            cub.localRotation*=Quaternion.Euler(0,360*phase*baitDirection,hop*12*baitDirection);
+            cub.localPosition+=V.up*(.075f*hop);
+            cubSockets.display.ReactFry(0,-4*hop,hop);
+        }
         void DirectSurprise(float dt){
             if(Step!=Chapter.Hub || Frozen || friend==null)return;
             MeetHousehold();
+            TrackTease(dt);
             var s=prank;
             if(s.stage!=challenge){
                 s.stage=challenge;s.learned=0;

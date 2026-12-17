@@ -198,6 +198,10 @@ public static class CarnivalLeague {
             battle=(TideDuel)Read("duel");
             if(carnival)Check(battle.climate==(1+id)%4,"venue");
             var actors=(Transform[])Read("runners");var sides=(Transform[])Read("portraits");
+            var fishHeads=new[]{actors[0].Find("Lineage/Fry/Head"),actors[1].Find("Lineage/Fry/Head")};
+            // Measure the visible fish's head pivot, not the old hidden collision coat.
+            V ActorCentre(int side)=>fishHeads[side].gameObject.activeInHierarchy?
+                fishHeads[side].position:actors[side].GetChild(0).position;
             float age=0,depth=0,stalemate=0,both=0,miss=0,window=0,worst=0,show=0,occluded=0;
             var watch=Watch.StartNew();double last=0;
             int frames=0,events=0,peak=0;
@@ -219,8 +223,10 @@ public static class CarnivalLeague {
                     Check(line>=0 && line<64 && ticker.Find("Tag"+line).gameObject.activeInHierarchy,"Commentary "+line);
                     if(line>=32){
                         int voice=(line-32)/16,kind=line%16;
+                        bool fish=fishHeads[voice].gameObject.activeInHierarchy;
+                        bool matches=fish?kind==0:kind!=0 && kind==(int)battle.units[voice].plan.frame;
                         Check(battle.speaker==voice && (kind>=11?battle.cue==TideDuel.Cue.Win:
-                            battle.cue==TideDuel.Cue.Rush && kind==(int)battle.units[voice].plan.frame),"Wrong call");
+                            battle.cue==TideDuel.Cue.Rush && matches),"Wrong call");
                         if(kind<11){
                             Check((slogans&(1<<voice))==0,"Repeating catchphrase");
                             slogans|=1<<voice;
@@ -237,8 +243,8 @@ public static class CarnivalLeague {
                 }
                 if(frames==13)Snap(prefix+"-open");
                 if(sides[0].gameObject.activeInHierarchy || sides[1].gameObject.activeInHierarchy)show+=dt;
-                var m=actors[0].GetChild(0).position-eyes;
-                var n=actors[1].GetChild(0).position-eyes;
+                var m=ActorCentre(0)-eyes;
+                var n=ActorCentre(1)-eyes;
                 int far=m.magnitude>n.magnitude?0:1;
                 float cone=V.Angle(m,n);
                 bool hide=cone<5.4f && Math.Abs(m.magnitude-n.magnitude)>.38f;

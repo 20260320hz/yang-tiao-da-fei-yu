@@ -21,7 +21,9 @@ namespace Luma
             int offset=32+16*side;
             if(moment==Cue.Rush && star.plan.expressed && (quoted & (1<<side))==0){
                 quoted|=1<<side;
-                return offset+(int)star.plan.frame;
+                // Rows 32/48 describe the visible fish, regardless of its latent body plan.
+                if(FirstLight.IsFry(star.gene))return offset;
+                return star.plan.frame==FrameKind.Bud?regular:offset+(int)star.plan.frame;
             }
             if(moment!=Cue.Win)return regular;
             if(star.hp==star.maximum)return offset+11;
@@ -60,7 +62,7 @@ namespace Luma
     {
         Transform dispatch;
         int dispatchId=-2;
-        readonly Transform[] portraits=new Transform[2],medals=new Transform[2];
+        readonly Transform[] portraits=new Transform[2],medals=new Transform[2],fishBodies=new Transform[2];
         readonly Transform[][] features=new Transform[2][];
         void BindDispatch(){
             dispatch=world.Find("Dispatch");
@@ -68,6 +70,7 @@ namespace Luma
                 medals[i]=world.Find("Medal"+i);
                 var panel=portraits[i]=world.Find("Closeup"+i);
                 var source=runners[i];var parts=features[i]=new Transform[panel.childCount-1];
+                fishBodies[i]=source.Find("Lineage/Fry");
                 for(int j=0;j<parts.Length;j++){
                     var name=panel.GetChild(j).name;
                     parts[j]=source.Find(name)??source.Find("Anatomy/"+name);
@@ -83,6 +86,7 @@ namespace Luma
         // overlap from this player's eyes. Do not turn the player's camera.
         static float Silhouette(TideDuel.Swimmer u){
             if(!u.plan.expressed)return .30f;
+            if(IsFry(u.gene))return u.gene.VisibleAge==0?.30f:.335f;
             float radius=u.plan.frame switch{
                 FrameKind.Bud=>.23f, FrameKind.Ember=>.25f, FrameKind.Bloom=>.451f,
                 FrameKind.Bell=>.421f, FrameKind.Chorus=>.465f, FrameKind.Reef=>.427f,
@@ -100,9 +104,17 @@ namespace Luma
             float arc=Mathf.Clamp(aperture,.103f,.33f);
             return Vector3.Dot(a,b)>first*second*Mathf.Cos(arc)?back:-1;
         }
+        // The old coat pivot follows the invisible collision skeleton. The imported
+        // fish instead stands at its feet and measures 1.62 local units in height.
+        Vector3 PortraitCentre(int side){
+            var body=fishBodies[side];
+            if(!body || !sockets[side].display.young)return features[side][0].localPosition;
+            return body.localPosition+body.localRotation*(Vector3.up*(.81f*body.localScale.y));
+        }
         void ObserveOverlap(){
             var eye=Head().position;
-            Vector3 one=features[0][0].position-eye,two=features[1][0].position-eye;
+            Vector3 one=runners[0].TransformPoint(PortraitCentre(0))-eye;
+            Vector3 two=runners[1].TransformPoint(PortraitCentre(1))-eye;
             int back=HiddenActor(one,two,Silhouette(duel.units[0]),Silhouette(duel.units[1]));
             if(back<0){occludedAt=-1;return;}
             if(occludedAt<0 || back!=occludedSide){occludedSide=back;occludedAt=duel.Time;}
@@ -128,7 +140,8 @@ namespace Luma
             dispatch.localRotation=Quaternion.Euler(0,final || intro?0:sign*23,0);
             dispatch.localScale=Vector3.one*(final?1.19f:intro?1:.94f);
             bool focus=!final && age<1.46f && (cue==TideDuel.Cue.Flight || cue==TideDuel.Cue.FlyBy ||
-                cue==TideDuel.Cue.Block || cue==TideDuel.Cue.Rush || cue==TideDuel.Cue.Lead);
+                cue==TideDuel.Cue.Block || cue==TideDuel.Cue.Rush || cue==TideDuel.Cue.Lead ||
+                cue==TideDuel.Cue.Counter || cue==TideDuel.Cue.Heavy);
             if(!final)ObserveOverlap();
             float insetAge=duel.Time-portraitStart;
             if(!final && farSide>=0 && insetAge<1.14f && (!focus || occludedAt>=0)){
@@ -139,30 +152,37 @@ namespace Luma
                 Show(medals[i],focus && side==i);Show(portraits[i],focus && side==i);
             }
             if(!focus)return;
-            var panel=portraits[side];var coat=features[side][0];
+            var panel=portraits[side];
+            var centre=PortraitCentre(side);
+            bool fish=fishBodies[side] && sockets[side].display.young;
             var facing=Quaternion.LookRotation(ToScene(duel.units[side].face),Vector3.up);
             var local=Quaternion.Inverse(facing);
-            panel.localPosition=new Vector3(sign*.632f,eyeY-.068f,1.25f);
-            var medal=medals[side];Vector3 away=new Vector3(sign*.632f,-.068f,1.25f).normalized;
-            medal.localPosition=panel.localPosition+away*.114f;
-            medal.localRotation=Quaternion.LookRotation(away,Vector3.up)*Quaternion.Euler(0,0,age*33);
-            panel.localScale=Vector3.one*(.363f*Mathf.SmoothStep(0,1,Mathf.Min(age/.14f,(1.46f-age)/.16f)));
+            var offset=new Vector3(sign*.605f,-.038f,1.25f);
+            panel.localPosition=Vector3.up*eyeY+offset;
+            var medal=medals[side];Vector3 away=offset.normalized;
+            var screen=Quaternion.LookRotation(away,Vector3.up);
+            medal.localPosition=panel.localPosition+away*(fish?.158f:.114f);
+            medal.localRotation=screen*Quaternion.Euler(0,0,age*33);
+            // A block has only 125 ms of follow-through. Bring the pose up while the arms are raised.
+            panel.localScale=Vector3.one*(.363f*Mathf.SmoothStep(0,1,Mathf.Min(age/.065f,(1.46f-age)/.19f)));
             medal.localScale=Vector3.one*panel.localScale.x*2.76f;
             var featured=duel.units[side];
-            panel.localRotation=Quaternion.Euler(6,180+sign*(featured.plan.expressed?15+age*8:50+age*9),0);
+            panel.localRotation=fish?screen*Quaternion.Euler(2,180+sign*(8+age*6),0):
+                Quaternion.Euler(6,180+sign*(featured.plan.expressed?15+age*8:50+age*9),0);
             var bust=panel.GetChild(features[side].Length);
-            sockets[side].display.Portrait(bust,featured,local,coat.localPosition);
+            sockets[side].display.Portrait(bust,featured,local,centre);
             if(featured.plan.expressed){
-                float size=IsFry(featured.gene)?.72f:featured.anatomy.heads==3?.65f:featured.plan.frame==FrameKind.Bloom?.58f:
+                // Uniform per age, leaving the actual squash and stretch visible on impact.
+                float size=fish?(featured.gene.VisibleAge==0?.895f:.82f):featured.anatomy.heads==3?.65f:featured.plan.frame==FrameKind.Bloom?.58f:
                     featured.plan.frame==FrameKind.Crescent || featured.plan.frame==FrameKind.Reef?.63f:.83f;
                 bust.localScale=Vector3.one*size;
-                bust.localPosition=Vector3.down*(IsFry(featured.gene)?.118f:featured.plan.frame==FrameKind.Bloom?.107f:featured.plan.frame==FrameKind.Crescent?.198f:.055f);
+                bust.localPosition=Vector3.down*(fish?0:featured.plan.frame==FrameKind.Bloom?.107f:featured.plan.frame==FrameKind.Crescent?.198f:.055f);
             }
             for(int j=0;j<features[side].Length;j++){
                 var source=features[side][j];var target=panel.GetChild(j);
                 Show(target,source.gameObject.activeSelf);
                 if(!source.gameObject.activeSelf)continue;
-                target.localPosition=local*(source.localPosition-coat.localPosition);
+                target.localPosition=local*(source.localPosition-centre);
                 target.localRotation=local*source.localRotation;
                 target.localScale=source.localScale;
             }

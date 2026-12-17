@@ -21,7 +21,9 @@ namespace Luma {
         void PlaceStage(Pose p){
             if(!GroundPose(p,out var flat))return;
             if(p.position.y>.45f && p.position.y<2.45f)eyeY=p.position.y;
-            transform.SetPositionAndRotation(new V(p.position.x,0,p.position.z),Quaternion.LookRotation(flat));
+            // Floor-relative and eye-relative tracking origins must put controls at the same eye offset.
+            transform.SetPositionAndRotation(new V(p.position.x,p.position.y-eyeY,p.position.z),Quaternion.LookRotation(flat));
+            postureTime=0;ResetOrchardInput();
             rescue=false;awayFor=0;tap=default;wasReady=false;ResetHold();
         }
         bool OpeningReady(Pose p,float dt){
@@ -46,17 +48,21 @@ namespace Luma {
                 resumeStage=false;positioned=t>=7.55f;
                 PlaceStage(p);
             }
-            if(!Frozen && positioned && Step==Chapter.Shell)CheckPosture(p.position.y,dt);
+            bool idleHub=Step==Chapter.Hub && !tasting && !greeting && !showing && !juggling && !roaming;
+            if(!Frozen && positioned && (Step==Chapter.Shell || idleHub) && !HoldingFood && !tap.active)
+                CheckPosture(p.position.y-transform.position.y,dt);
             // Only the small pause control follows when the action is out of view.
             // Pressing it brings the pause menu and playfield back in front.
             if(Frozen){awayFor=0;rescue=false;return;}
             var centre=transform.TransformPoint(new V(0,eyeY,.65f))-p.position;
             centre.y=0;
             float off=V.Angle(f,centre);
-            if(off<32){awayFor=0;rescue=false;}
-            else if(off>54 && !tap.active)awayFor+=Min(dt,.1f);
+            V localHead=transform.InverseTransformPoint(p.position);
+            bool displaced=localHead.x*localHead.x+localHead.z*localHead.z>.34f;
+            if(off<32 && !displaced){awayFor=0;rescue=false;}
+            else if((off>54 || displaced) && !tap.active && !HoldingFood)awayFor+=Min(dt,.1f);
             else if(!rescue)awayFor=0;
-            if(awayFor>.58f && (!rescue || V.Angle(f,V.ProjectOnPlane(rescuePose.rotation*V.forward,V.up))>49)){
+            if(awayFor>.58f && (!rescue || (p.position-rescuePose.position).sqrMagnitude>.12f || V.Angle(f,V.ProjectOnPlane(rescuePose.rotation*V.forward,V.up))>49)){
                 rescuePose=p;rescue=true;
             }
             lastPose=p;
@@ -87,8 +93,8 @@ namespace Luma {
             teachingMeal=BeginOrchard();
             Layout(t);
         }
-        bool QuietLesson(float t)=>teachingMeal && !greeting && !juggling && !showing &&
-            !roaming && !completed && visitorLine<0 && challenge==1 && (firstBite<0 || t-firstBite<11);
+        bool QuietLesson(float t)=>teachingMeal && !toolsOpen && !greeting && !juggling && !showing &&
+            !roaming && !completed && visitorLine<0 && challenge==1 && (firstBite<0 || t-firstBite<7.5f);
         void HideCoach(){
             if(coach)Show(coach,false);
         }
@@ -114,7 +120,7 @@ namespace Luma {
             RescueButton();
             if(!coach || Frozen || rescue){HideCoach();return;}
             bool shell=Step==Chapter.Shell && t>=TutorialAt;
-            if(!shell && !(teachingMeal && Step==Chapter.Hub)){
+            if(!shell && !orchard && !(teachingMeal && Step==Chapter.Hub)){
                 if(Step!=Chapter.Hub)teachingMeal=false;
                 HideCoach();return;
             }
@@ -143,7 +149,7 @@ namespace Luma {
                 Tip(HoldingFood?2:age<2.5f?1:age<7?9:age<10?3:4);
                 if(age>1.8f && !HoldingFood && !tap.active)
                     GloveAt(transform.InverseTransformPoint(snacks[OrchardSlot].position)+new V(.008f,0,-.046f),age-1.8f,.84f);
-            }else if(tasting){Tip(5);}
+            }else if(tasting){Tip(approaching<.91f?2:5);}
             else if(QuietLesson(t)){
                 if(firstBite<0)firstBite=t;
                 float age=t-firstBite;

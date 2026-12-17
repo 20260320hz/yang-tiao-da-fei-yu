@@ -438,6 +438,7 @@ namespace Luma {
             cub.localScale=new V(1,1+.024f*breathe,1)*size;
             GrowPose();
             ReactSurprise();
+            SpinCatch();
             if(!greeting && !showing && !juggling && !tasting)FollowCub();
 
             for(int j=0;j<a.heads;j++){

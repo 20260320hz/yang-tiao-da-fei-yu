@@ -14,7 +14,7 @@ namespace Luma {
         OrchardTrace leftOrchard,rightOrchard;
         const int LeftGrip=-10,RightGrip=-11;
         bool FingerHolding=>HoldingFood && (gripId==LeftGrip || gripId==RightGrip);
-        float windAt=-10,windSide;
+        float windAt=-10,windSide,firstThrowAt;
         float FoodWind{
             get{
                 float u=Clamp01((wanderTime-windAt)/.68f);
@@ -26,13 +26,24 @@ namespace Luma {
             if(HoldingFood)DropFood();
         }
         void WaveFood(float direction){
-            if(wanderTime-windAt<.85f || HoldingFood || tap.active)return;
+            if(Step!=Chapter.Hub || Frozen || juggling || greeting || showing || tasting ||
+               roaming || wanderTime-windAt<.85f || HoldingFood || tap.active)return;
             windSide=Sign(direction);windAt=wanderTime;
+            // A rescue always wins. Never bring the snack across a pet or
+            // a lure that the player has already asked the fry to chase.
+            bool summon=!shopping && CanTaste && !prank.live && leadStar<0 && !wantsGreeting;
             if(orchard && shopping){
                 OrchardSlot=(OrchardSlot+snacks.Length+(int)windSide)%snacks.Length;
                 Arrange();
             }
             RememberToss(3.5f,windSide);
+            if(summon && BeginOrchard()){
+                // The same hand can still be moving through the spawn point.
+                // Require the next deliberate gesture to feed or change items.
+                windAt=wanderTime;windSide=0;
+                firstThrowAt=wanderTime+.35f;
+                mealAt=lastGarden;
+            }
             Signal(11,.28f);
         }
         int ReachFood(V world,bool allowRemote){
@@ -59,7 +70,9 @@ namespace Luma {
         }
         void OrchardInput(ref OrchardTrace trace,int side,bool tracked,V world,float gap,int aim,float now){
             bool owner=HoldingFood && gripId==side;
-            if(!tracked || Frozen || Step!=Chapter.Hub || juggling || greeting || showing || tasting ||
+            if(!tracked || !(gap>=0) || !float.IsFinite(world.sqrMagnitude) ||
+                Frozen || Step!=Chapter.Hub || juggling || greeting || showing || tasting || roaming ||
+                (orchard && wanderTime<firstThrowAt) ||
                 (!owner && (HoldingFood || tap.active || UnityEngine.InputSystem.EnhancedTouch.Touch.activeTouches.Count>0))){
                 trace=default;
                 if(owner)DropFood();
@@ -77,11 +90,12 @@ namespace Luma {
             bool pinch=closed && !trace.pinched;
             trace.previous=p;trace.at=now;trace.pinched=closed;
             if(owner){
-                if(gap<0){DropFood();return;}
                 var item=snacks[gripped];
                 V dest=p+new V(0,.032f,.035f);
                 dest.z=Max(.33f,dest.z);
-                TrackFood(V.Lerp(item.localPosition,dest,1-Exp(-23*dt)));
+                // Magnetic pickup can move the prop a metre on its own. Only
+                // hand travel should decide throw energy and the learned habit.
+                TrackFood(V.Lerp(item.localPosition,dest,1-Exp(-23*dt)),p-previous,dt);
                 item.localScale=V.Lerp(item.localScale,V.one*.49f,1-Exp(-23*dt));
                 if(!closed){
                     int id=gripped;

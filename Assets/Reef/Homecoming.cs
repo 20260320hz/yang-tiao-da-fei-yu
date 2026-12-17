@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.XR.Hands;
 using static UnityEngine.Mathf;
 using V=UnityEngine.Vector3;
 
@@ -8,6 +9,40 @@ namespace Luma {
         readonly Transform[] ribbons=new Transform[3],gifts=new Transform[6];
         float greetedAt=-20;
         int afterMatchLine;
+        // A deliberate sweep across the character's projected forehead lets a
+        // seated player offer comfort without reaching all the way to the podium.
+        struct SaluteTrace {
+            int samples;
+            float startTime,lastTime;
+            V origin,last;
+            public bool Stroke(V point,float now){
+                // Reject discontinuous tracking, pointing forward at a control
+                // and a hand that simply drops through the interaction volume.
+                if(samples==0 || now-startTime>.72f || now-lastTime>.115f ||
+                   now<lastTime || (point-last).sqrMagnitude>.065f*.065f){
+                    samples=1;origin=last=point;startTime=lastTime=now;return false;
+                }
+                last=point;lastTime=now;samples++;
+                var path=point-origin;
+                if(Abs(path.y)>.046f || Abs(path.z)>.065f){samples=0;return false;}
+                if(samples<4 || now-startTime<.085f || Abs(path.x)<.078f)return false;
+                samples=0;
+                return true;
+            }
+        }
+        SaluteTrace leftSalute,rightSalute;
+        bool BrushBrow(XRHand hand,ref SaluteTrace trace,float now){
+            if(hand.isTracked && hand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out var tip)){
+                V p=transform.InverseTransformPoint(tip.position);
+                bool pinch=hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out var thumb)
+                    && (tip.position-thumb.position).sqrMagnitude<.04f*.04f;
+                if(Abs(p.x)<.15f && p.y>eyeY-.045f && p.y<eyeY+.142f &&
+                   p.z>.29f && p.z<.84f && !pinch && Contact(tip.position,.018f)<0)
+                    return trace.Stroke(p,now);
+            }
+            trace=default;
+            return false;
+        }
         bool Toast=>duel.Victory && !duel.Draw;
         void BindWarm(){
             warm=F("Garden").Find("Homecoming");palmPrint=warm.Find("Bump");
@@ -16,11 +51,13 @@ namespace Luma {
         }
         void ResetWarm(){
             greetedAt=stolen=-20;afterMatchLine=-1;
+            leftSalute=rightSalute=default;
             if(warm)Show(warm,false);
         }
         int VictoryNote(float time)=>time-greetedAt<3.03f?afterMatchLine:scoutingNote;
         void Acknowledge(float time){
-            if(Frozen || Step!=Chapter.Result || duel==null || !duel.Finished || time-greetedAt<3.06f)return;
+            if(Frozen || Step!=Chapter.Result || duel==null || !duel.Finished ||
+               time-stolen<=4.5f || time-greetedAt<3.06f)return;
             greetedAt=time;
             int count=(int)(LifePlan.Fold(friend.seed+(uint)(duels+duel.events.Count))%3);
             afterMatchLine=duel.Draw?98:Toast?92+count:95+count;
@@ -29,6 +66,13 @@ namespace Luma {
         // Come together without moving the spectator. The character bows after
         // a loss. A near touch or a distant eye-hand press lets them lean in.
         void Homecoming(float time){
+            var model=cubSockets.display;
+            if(model.young && !preview && !Frozen && wasReady && time-entered>.35f && time-stolen>4.5f &&
+               UnityEngine.InputSystem.EnhancedTouch.Touch.activeTouches.Count==0 &&
+               time-greetedAt>3.06f && !tap.active && handSystem!=null && handSystem.running){
+                if(BrushBrow(handSystem.leftHand,ref leftSalute,time) ||
+                   BrushBrow(handSystem.rightHand,ref rightSalute,time))Acknowledge(time);
+            }else leftSalute=rightSalute=default;
             float beat=time-greetedAt;
             bool touching=beat>=0 && beat<3.06f;
             float closer=touching?E(beat,.07f,.81f)*(1-E(beat,2.13f,3.04f)):0;
@@ -39,11 +83,11 @@ namespace Luma {
             float breathe=Sin(time*2.56f);
             float bounce=Toast?.021f*(1+breathe):.004f*breathe;
             float reach=Lerp(1.68f,.754f,closer);
-            float size=IsFry(mannequin.gene)?.48f:mannequin.plan.frame switch{
+            float size=model.young?.48f:mannequin.plan.frame switch{
                 FrameKind.Bud=>.718f,FrameKind.Ember=>.59f,FrameKind.Bell=>.537f,
                 FrameKind.Chorus=>.521f,FrameKind.Crescent=>.528f,FrameKind.Reef=>.51f,_=>.566f
             };
-            float intimacy=IsFry(mannequin.gene)?1.05f:mannequin.plan.frame switch{
+            float intimacy=model.young?1.05f:mannequin.plan.frame switch{
                 FrameKind.Bud=>1.7f,FrameKind.Crescent=>1.31f,FrameKind.Chorus=>1.28f,
                 FrameKind.Reef=>1.33f,FrameKind.Ember=>1.4f,_=>1.46f
             };
@@ -64,6 +108,21 @@ namespace Luma {
                 var gaze=eye.localScale;gaze.y*=Lerp(1,.19f,smile);eye.localScale=gaze;
             }
             cubSockets.display.Face(mannequin);
+            if(model.young){
+                // A win gets an eager double high-five. After a loss the little
+                // fish lifts her head, nestles in, then waves before going back.
+                float cheer=Bell(beat,.07f,.85f)+Bell(beat,.85f,1.63f);
+                float hug=E(beat,.51f,1.03f)*(1-E(beat,1.69f,2.21f));
+                float bye=Bell(beat,2.05f,2.79f);
+                float lift=Toast?cheer:.63f*hug+.8f*bye;
+                float glance=Toast?4*cheer:-6*(1-closer)+6*hug;
+                model.ReactFry(Toast?-6*cheer:7*hug,glance,lift);
+                if(touching){
+                    V face=transform.InverseTransformPoint(model.FryFace);
+                    var target=new V(-.032f*lift,eyeY-.055f+.021f*nod,.637f-.021f*hug);
+                    cub.position+=transform.TransformVector((target-face)*closer);
+                }
+            }
             Show(warm,touching);
             if(!touching)return;
             warm.localPosition=new V(0,eyeY,0)-garden.localPosition;

@@ -162,6 +162,11 @@ public static class SkyReview {
                 string genome=Signature();before=Clock();
                 record=form==3 || form==8 || form==9 || form==10;
                 Click(35);Wait(27);Shot("tiny"+form);
+                var genomeView=(Genome)Read("friend");
+                if(genomeView.VisibleAge>=2){
+                    int body=(int)new LifePlan(genomeView).frame;
+                    Check(Active("Garden/Cub/Lineage/Body"+body) && !Active("Garden/Cub/Lineage/Fry"),"True form missing "+form);
+                }
                 Check(pet.lossyScale.x<.17f && pet.lossyScale.x>.1f && !Active("TideDesk/Key10"),"Too large");
                 if(form%2==0){
                     float head=(float)Read("eyeY");

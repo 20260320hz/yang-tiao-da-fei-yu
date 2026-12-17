@@ -8,6 +8,9 @@ namespace Luma {
         readonly Transform[] chirps=new Transform[3];
         bool greeting,depart,wantsGreeting;
         float approach,linger,happy,strokeAt,beat,answer,again,lean,oldLean;
+        float firstSide,lastSide,strokeOrigin,lastTipX,petEcho;
+        bool strokePending,handPaused;
+        float handLostAt=NoTouch;
         int visits,caresses;
         const float NoTouch=-20;
         V backTo;
@@ -18,14 +21,15 @@ namespace Luma {
         }
         void ClearGreeting(){
             if(greeting){petPos=backTo;yawPet=oldYaw;runSpeed=oldPace;}
-            greeting=depart=wantsGreeting=handIn=false;
+            greeting=depart=wantsGreeting=handIn=strokePending=handPaused=false;
+            handLostAt=NoTouch;
             if(nuzzle)Show(nuzzle,false);
             foreach(var heart in chirps)if(heart)Show(heart,false);
         }
         int CloseMessage(){
             if(approach<.93f)return 58;
             if(again>0 || answer>0)return 56;
-            if(happy>0)return caresses%2==1?55:59;
+            if(happy>0)return strokePending?55:59;
             return 54;
         }
         bool Greet(Transform hit){
@@ -35,7 +39,10 @@ namespace Luma {
                 if(!calling)ReturnPet();
                 wantsGreeting=true;onReturn=-1;return true;
             }
-            if(greeting){Stroke(caresses%2==0?1:-1);return true;}
+            if(greeting){
+                if(depart)return false;
+                Stroke(caresses%2==0?1:-1);return true;
+            }
             if(prank.live && prank.rescue<0 && prank.elapsed>=.25f && prank.elapsed<=3.13f){
                 RememberToss(3.5f,petPos.x>=0?1:-1);return true;
             }
@@ -46,34 +53,66 @@ namespace Luma {
             if(greeting || Frozen || Step!=Chapter.Hub)return;
             backTo=petPos;oldYaw=yawPet;oldPace=runSpeed;
             greeting=true;depart=false;visits++;
-            approach=caresses=0;happy=answer=again=lean=oldLean=0;
+            approach=caresses=0;happy=answer=again=lean=oldLean=petEcho=0;
+            strokePending=handIn=handPaused=false;handLostAt=NoTouch;
             linger=6.2f;strokeAt=NoTouch;rest=0;
             Decorate(false);Signal(14,.55f);
         }
         void Stroke(float side){
-            if(!greeting || depart || approach<.87f || Frozen || again>0)return;
+            if(!greeting || depart || approach<.87f || Frozen)return;
             float gap=wanderTime-strokeAt;
-            if(gap<.20f || answer>0)return;
-            // A second deliberate touch teaches the interval. The pet answers
-            // twice at that same tempo and will not start an infinite loop.
-            if(gap<=1.65f && caresses%2==1){beat=gap;answer=.63f;}
+            if(gap<.20f)return;
+            // Wait for the player's hand to rest. A long stroke sequence teaches
+            // the final two beats, instead of ignoring every stroke after two.
+            if(answer>0)firstSide=lastSide;
+            if(gap<=1.65f && (strokePending || answer>0)){
+                beat=gap;answer=.53f;lastSide=side;strokePending=false;
+            }else{
+                firstSide=side;strokePending=true;again=answer=0;
+            }
             friend.life.pats++;caresses++;strokeAt=wanderTime;linger=5.5f;happy=1.48f;
-            lean=side;Signal(15,.71f);
+            lean=side;petEcho=0;Signal(15,.71f);
         }
         bool handIn;
         void PetByHand(bool tracked,V tip){
-            if(!greeting || !tracked || approach<.87f){handIn=false;return;}
+            if(!greeting || approach<.87f || depart){handIn=false;return;}
+            // One physical tap can reach us from both spatial input and joints.
+            // The spatial release owns the tap. Re-arm a still finger silently.
+            if(Frozen || tap.active || (!preview && UnityEngine.InputSystem.EnhancedTouch.Touch.activeTouches.Count>0)){
+                handPaused=true;handIn=false;return;
+            }
+            if(!tracked){
+                if(handLostAt==NoTouch)handLostAt=wanderTime;
+                if(wanderTime-handLostAt>.17f)handIn=handPaused=false;
+                return;
+            }
+            if(handLostAt!=NoTouch && wanderTime-handLostAt>.17f)handIn=handPaused=false;
+            handLostAt=NoTouch;
             var d=tip-transform.InverseTransformPoint(nuzzle.position);
-            bool close=Abs(d.x)<.175f && Abs(d.y-.043f)<.161f && d.z>-.34f && d.z<.09f;
-            if(close && !handIn)Stroke(d.x>=0?1:-1);
-            handIn=close;
-            if(close)lean=Clamp(d.x*8,-1,1);
+            float margin=handIn?.027f:0;
+            if(Abs(d.x)>.151f+margin || Abs(d.y-.05f)>.135f+margin ||
+               d.z<-.275f-margin || d.z>.095f+margin){handIn=handPaused=false;return;}
+            // Measure the player's travel in stage space, not in the bobbing head's
+            // space. A held hand cannot teach the fish its own movement.
+            if(!handIn){
+                strokeOrigin=tip.x;
+                if(!handPaused)Stroke(d.x>=0?1:-1);
+                handPaused=false;
+            }else if(Abs(tip.x-lastTipX)>.126f){
+                strokeOrigin=tip.x; // switched hands or reacquired tracking
+            }else if(Abs(tip.x-strokeOrigin)>.079f && wanderTime-strokeAt>=.2f){
+                Stroke(Sign(tip.x-strokeOrigin));
+                strokeOrigin=tip.x;
+            }
+            handIn=true;lastTipX=tip.x;
+            if(answer<=0 && again<=0 && petEcho<=0)lean=Clamp(d.x*10,-1,1);
         }
         void FollowCub(){
             if(Step!=Chapter.Hub || !nuzzle)return;
-            Show(nuzzle,true);
+            Show(nuzzle,!greeting || !depart);
             // The front third of the face is tappable. Keep nearby fruit in front.
-            nuzzle.position=cub.TransformPoint(cubSockets.display.young?new V(0,.74f,-.13f):new V(0,.49f,.055f));
+            nuzzle.position=cubSockets.display.young?cubSockets.display.FryFace:
+                cub.TransformPoint(new V(0,.49f,.055f));
             nuzzle.rotation=cub.rotation;
             nuzzle.localScale=V.one*cub.lossyScale.x/Max(.01f,wilds.lossyScale.x);
         }
@@ -84,17 +123,17 @@ namespace Luma {
             float u=SmoothStep(0,1,approach);
             if(approach>=1)linger-=dt;
             if(linger<=0)depart=true;
-            happy-=dt;
-            if(depart){answer=again=0;}
+            happy-=dt;petEcho-=dt;
+            if(depart){answer=again=petEcho=0;}
             if(again>0){
                 again-=dt;
-                if(again<=0){Signal(16,.49f);happy=1.48f;lean=-lean;}
+                if(again<=0){Signal(16,.49f);happy=1.48f;lean=lastSide;petEcho=.58f;}
             }
             if(answer>0){
                 answer-=dt;
-                if(answer<=0){Signal(14,.51f);again=beat;happy=1.48f;lean=-lean;}
+                if(answer<=0){Signal(14,.51f);again=beat;happy=1.48f;lean=firstSide;petEcho=.58f;}
             }
-            oldLean=Lerp(oldLean,lean,1-Exp(-dt*8));
+            oldLean=Lerp(oldLean,lean,1-Exp(-dt*14));
             float p=Clamp01(happy/1.48f),snuggle=Sin(PI*p);
             float nod=Sin(2*PI*p)*snuggle;
             float bound=Sin(PI*u);
@@ -116,13 +155,27 @@ namespace Luma {
                 V size=eye.localScale;size.y*=Lerp(1,.15f,SmoothStep(0,1,2*snuggle));eye.localScale=size;
             }
             cubSockets.display.Face(pupil);
+            if(cubSockets.display.young){
+                // Keep the brows reachable when a new meal changes the body size.
+                // Positive screen X means lean right, i.e. negative local roll.
+                float reply=Bell(petEcho,0,.58f);
+                float affection=Max(snuggle,reply);
+                float motion=Max(affection,handIn?.64f:0);
+                cub.localRotation=Quaternion.Euler((4+4*nod)*u,0,
+                    u*(1.6f*Sin(wanderTime*2)-4*oldLean*motion));
+                cubSockets.display.ReactFry(-10*oldLean*motion*u,(6*nod+4*reply)*u,
+                    u*Clamp01(.38f*snuggle+.62f*reply));
+                V face=transform.InverseTransformPoint(cubSockets.display.FryFace);
+                var wish=new V(.044f*oldLean*motion,eyeY-.086f+.016f*nod,.646f-.025f*affection);
+                cub.position+=transform.TransformVector((wish-face)*E(u,.61f,1));
+            }
             FollowCub();
             for(int j=0;j<chirps.Length;j++){
                 var heart=chirps[j];
                 float life=Clamp01((1-p)*1.32f-j*.16f);
                 bool visible=happy>0 && life>0 && life<1 && !depart;
                 Show(heart,visible);if(!visible)continue;
-                float sign=j==1?-1:1;
+                float sign=(j==1?-1:1)*((strokePending || again>0?firstSide:lastSide)<0?-1:1);
                 heart.localPosition=new V(sign*(.13f+.09f*life+j*.022f),
                     GroundDrop-.06f+life*.191f-j*.025f,.716f);
                 heart.localRotation=Quaternion.Euler(0,-27*sign,sign*(22-36*life));

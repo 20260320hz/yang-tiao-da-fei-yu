@@ -1,0 +1,66 @@
+using UnityEngine;
+
+namespace Luma {
+    public sealed partial class FirstLight {
+        // Session-only. Reference identity keeps ordinary rematches separate.
+        int questStage,questRetries,questOpponent;
+        Genome questRival;
+        bool questSettled;
+        bool IsQuestFight=>questRival!=null && enemy==questRival && trial && !ladder &&
+            (Step==Chapter.Fight || Step==Chapter.Result);
+        int QuestCue {
+            get {
+                if(IsQuestFight){
+                    if(Step==Chapter.Result && questSettled)return questOpponent+(Toast?3:6);
+                    return questOpponent;
+                }
+                if(Step!=Chapter.Hub || challenge<1 || !OwnPet)return -1;
+                return questStage==3?9:questStage;
+            }
+        }
+        void ResetQuest(){
+            questRival=null;questStage=questRetries=questOpponent=0;questSettled=false;
+        }
+
+        // Six feeding memories express three distinct NPC silhouettes. V3 permits
+        // an adult without an egg origin, unlike a player-owned fish.
+        static Genome QuestChallenger(int index,int retries){
+            var rival=index switch {
+                0=>new Genome{seed=0x474c51,width=186,length=107,shell=28,lift=5,pulse=7,fin=56},
+                1=>new Genome{seed=0x4f4149,width=105,fin=254,lift=52,shell=9,pulse=17,tail=182},
+                2=>new Genome{seed=0x434c45,width=161,fin=69,lift=18,shell=31,pulse=58,tail=224},
+                _=>throw new System.ArgumentOutOfRangeException(nameof(index))
+            };
+            var form=index==0?FrameKind.Forge:index==1?FrameKind.Sunbird:FrameKind.Chorus;
+            int memory=(int)form-1;
+            for(int n=0;n<HatchRounds;n++)rival.Remember(memory/3,memory%3,2);
+            // Each unsuccessful attempt tires this opponent, capped at three.
+            // Never grant victory, write a bonus into the player or alter the ladder.
+            int percent=100-21*Mathf.Clamp(retries,0,3);
+            rival.lift=rival.lift*percent/100;
+            rival.shell=rival.shell*percent/100;
+            rival.pulse=rival.pulse*percent/100;
+            rival.Express();
+            return rival;
+        }
+        bool StartQuest(float t){
+            if(Frozen || Step!=Chapter.Hub || challenge<1 || !OwnPet ||
+               shopping || tasting || greeting || juggling || showing || roaming)return false;
+            ChallengeNext(t);
+            return true;
+        }
+        void ChallengeNext(float t){
+            if(questStage==3)ResetQuest();
+            questOpponent=questStage;questSettled=false;
+            trial=true;teaching=ladder=false;
+            enemy=questRival=QuestChallenger(questOpponent,questRetries);
+            State(Chapter.Fight,t);
+        }
+        void ResolveQuest(){
+            if(!IsQuestFight || Step!=Chapter.Result || questSettled || duel==null || !duel.Finished)return;
+            questSettled=true;
+            if(Toast){questStage++;questRetries=0;}
+            else questRetries=Mathf.Min(3,questRetries+1);
+        }
+    }
+}

@@ -13,6 +13,7 @@ namespace Luma {
             if(!EditorSceneManager.SaveScene(scene))throw new System.Exception("Could not save coaching rig");
         }
         static void BakeCoach(Transform root){
+            BakeTrial(root);
             if(root.Find("FirstSteps"))Object.DestroyImmediate(root.Find("FirstSteps").gameObject);
             var coach=Node(root,"FirstSteps");
             var atlas=Mat("FirstSteps");Transparent(atlas);

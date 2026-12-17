@@ -18,7 +18,7 @@ namespace Luma {
             var desk=F("TideDesk");
             for(int i=0;i<keys.Length;i++)keys[i]=desk.Find("Key"+i);
             notes=desk.Find("Notes");
-            BindGarden();BindRange();BindWarm();BindJournal(desk);BindBooth(desk);
+            BindGarden();BindRange();BindWarm();BindTrial();BindJournal(desk);BindBooth(desk);
         }
         void SetMenu(Desk next,float t){
             if(!Frozen && next!=Desk.Play){
@@ -112,10 +112,8 @@ namespace Luma {
                     if(!depart)Button(29,.302f,-.13f,.56f,.89f);
                     if(!depart && approach>.91f)Button(37,-.302f,-.13f,.56f,.89f);
                 }else if(Step==Chapter.Hub && QuietLesson(t)){
-                    if(challenge>0 && t-firstBite>3f){
-                        Button(10,-.296f,-.198f,.56f,.93f);
-                        Button(41,.296f,-.198f,.56f,.93f);
-                    }
+                    // Keep the pet in focus during the first rescue.
+                    if(t-firstBite>3f)Button(63,0,-.258f);
                 }else if(Step==Chapter.Hub){
                     message=roaming?52:GardenMessage();
                     if(dishTime>0 && !roaming && visitorLine<0 && !help){
@@ -123,10 +121,8 @@ namespace Luma {
                     }
                     if(compactHub && !roaming)Button(63,0,-.258f);
                     if(compactHub && !toolsOpen && !roaming){
-                        if(CanTaste)Button(48,.302f,-.11f,.56f,.92f);
-                        if(OwnPet && visitorLine<0)Button(41,.302f,-.202f,.56f,.92f);
-                        Button(KnowsRival?23:10,-.302f,-.202f,.56f,.92f);
-                        if(completed)Button(12,-.302f,-.11f,.56f,.92f);
+                        // Reach for the trial emblem, wave for food or touch the companion.
+                        if(!trialStage)Button(KnowsRival?23:10,-.302f,-.202f,.56f,.92f);
                     }else{
                         if(CanTaste)Button(48,.302f,.178f,.56f,.92f);
                         if(!roaming && OwnPet && visitorLine<0)
@@ -157,6 +153,9 @@ namespace Luma {
                 }
             }
             for(int i=0;i<keys.Length;i++)Show(keys[i],(mask&(1UL<<i))!=0);
+            TrialFrame(t);
+            if(!Frozen && compactHub && !toolsOpen && Step==Chapter.Hub && !roaming &&
+                !juggling && !showing && !help && visitorLine<0 && (greeting || TrialVisible))message=-1;
             Row(notes,message,ref note);
             notes.localPosition=new V(0,eyeY+(menu==Desk.Play?.176f:menu==Desk.Replay?.31f:.064f),menu==Desk.Play?1.23f:.92f);
             if(menu==Desk.Play && Step==Chapter.Result)notes.localPosition=new V(0,eyeY+.585f,1.23f);
