@@ -14,8 +14,80 @@ def read_scene(apk):
     return json.loads(data[20:20+n]), memoryview(data)[28+n:]
 
 
-def check(apk, require_range=False):
+def check_showcase(scene, buf):
+    """Fail closed on a stripped scene or an older build missing the new gameplay."""
+    nodes = scene['nodes']
+
+    def one(name, parent=None):
+        pool = nodes if parent is None else (nodes[i] for i in parent.get('children', []))
+        matches = [n for n in pool if n.get('name') == name]
+        if len(matches) != 1:
+            raise ValueError(f'Expected one {name}, found {len(matches)}')
+        return matches[0]
+
+    def geometry(parent, name):
+        node = one(name, parent)
+        primitive = scene['meshes'][node['mesh']]['primitives'][0]
+        if scene['accessors'][primitive['attributes']['POSITION']]['count'] < 3:
+            raise ValueError(f'Empty geometry for {name}')
+        return primitive
+
+    def card(parent, name, atlas, index, height, left=2, right=510):
+        prim = geometry(parent, name)
+        if scene['materials'][prim['material']]['name'] != atlas:
+            raise ValueError(f'Wrong atlas for {name}')
+        a = scene['accessors'][prim['attributes']['TEXCOORD_0']]
+        if a['componentType'] != 5126 or a['count'] != 4 or a['type'] != 'VEC2':
+            raise ValueError(f'Unexpected texture coordinates on {name}')
+        view = scene['bufferViews'][a['bufferView']]
+        offset = view.get('byteOffset', 0) + a.get('byteOffset', 0)
+        uv = [struct.unpack_from('<ff', buf, offset+i*view.get('byteStride', 8)) for i in range(4)]
+        actual = {(round(u*2048)-index%4*512, round(v*2048)-index//4*height) for u, v in uv}
+        if actual != {(x, y) for x in (left, right) for y in (2, height-2)}:
+            raise ValueError(f'Wrong atlas cell for {name}: {actual}')
+
+    desk = one('TideDesk')
+    for i in range(63):
+        geometry(desk, f'Key{i}')
+    book = one('Journal', desk)
+    text = one('Words', book)
+    for i in range(8, 72):
+        card(text, f'Word{i}', 'Journal', i, 88)
+    for column in range(9):
+        for digit in range(10):
+            card(book, f'Digit{column}_{digit}', 'Journal', 72+digit, 88, 224, 288)
+    booth = one('Booth', desk)
+    for i in range(8, 90):
+        if i not in (55, 56, 57, 58, 71, 72):
+            card(booth, f'Slip{i}', 'Bazaar', i, 84)
+
+    pantry = one('Pantry', one('Wilds'))
+    for i in range(6):
+        geometry(pantry, f'Snack{i}')
+    weather = one('Weather', one('Forum', one('Voyage')))
+    for i in range(1, 4):
+        arena = one(f'Set{i}', weather)
+        expected = ['Boundary'] + [f'Visitor{j}' for j in range(16)]
+        # Stadium animates these by sibling index. Names alone are insufficient.
+        if [nodes[j]['name'] for j in arena['children']] != expected:
+            raise ValueError(f'Wrong prop order in arena {i}')
+        for name in expected:
+            geometry(arena, name)
+    for actor in (one('Cub', one('Garden')), one('Runner0', one('Forum')), one('Runner1', one('Forum'))):
+        kit = one('Lineage', actor)
+        for i in range(1, 6):
+            geometry(kit, f'Orbiter{i}')
+        for i in range(1, 10):
+            for side in 'LR':
+                geometry(kit, f'Graft{i}{side}')
+    print('Showcase: 230 additional atlas cells, 6 snacks, 3 arenas, 3 mutation and graft rigs checked.')
+
+
+def check(apk, require_range=False, require_showcase=False):
     scene, buf = read_scene(apk)
+    if require_showcase:
+        check_showcase(scene, buf)
+        require_range = True
     nodes = scene['nodes']
     if require_range:
         def require(parent, label):
@@ -185,5 +257,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('apk')
     parser.add_argument('--require-range',action='store_true')
+    parser.add_argument('--require-showcase', action='store_true',
+                        help='Require the competition build content and all range checks')
     args = parser.parse_args()
-    check(args.apk, args.require_range)
+    check(args.apk, args.require_range, args.require_showcase)

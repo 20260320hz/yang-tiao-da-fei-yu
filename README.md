@@ -129,7 +129,7 @@ pwsh -NoProfile -File Tools/Prelude.ps1 Emulator -Device emulator-5554 -Apk 'Bui
 
 应用名 LumaReef，包名 `com.reefworkshop.lumareef`。头显安装将更新同包名应用并切换到独占空间，先确认设备和时机。进入系统菜单后若画面停住，回到应用再试。开发包的性能不代表发布版。
 
-用 `python Tools/CheckSpatialLabels.py Builds/Android/Practice-实际时间戳.apk --require-range` 检查 界面图集与生成的身体部件。再用模拟器检查按键、回放和暂停的实际位置。
+用 `python Tools/CheckSpatialLabels.py Builds/Android/Practice-实际时间戳.apk --require-showcase` 检查比赛版。它包含 `--require-range` 的基础检查，另查配方、计分数字、档案、物件、特效与战利品。旧版可单独用 `--require-range`。再用模拟器检查按键、回放和暂停的实际位置。
 
 ## 游戏源码和复现
 
