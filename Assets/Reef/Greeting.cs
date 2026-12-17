@@ -20,6 +20,7 @@ namespace Luma {
             for(int i=0;i<chirps.Length;i++)chirps[i]=wilds.Find("Chirp"+i);
         }
         void ClearGreeting(){
+            ResetPoke();
             if(greeting){petPos=backTo;yawPet=oldYaw;runSpeed=oldPace;}
             greeting=depart=wantsGreeting=handIn=strokePending=handPaused=false;
             handLostAt=NoTouch;
@@ -41,6 +42,7 @@ namespace Luma {
             }
             if(greeting){
                 if(depart)return false;
+                if(pokePhase!=0)return true;
                 Stroke(caresses%2==0?1:-1);return true;
             }
             if(prank.live && prank.rescue<0 && prank.elapsed>=.25f && prank.elapsed<=3.13f){
@@ -51,6 +53,7 @@ namespace Luma {
         }
         void BeginGreeting(){
             if(greeting || Frozen || Step!=Chapter.Hub)return;
+            ResetPoke();
             backTo=petPos;oldYaw=yawPet;oldPace=runSpeed;
             greeting=true;depart=false;visits++;
             approach=caresses=0;happy=answer=again=lean=oldLean=petEcho=0;
@@ -79,8 +82,9 @@ namespace Luma {
             // One physical tap can reach us from both spatial input and joints.
             // The spatial release owns the tap. Re-arm a still finger silently.
             if(Frozen || tap.active || (!preview && UnityEngine.InputSystem.EnhancedTouch.Touch.activeTouches.Count>0)){
-                handPaused=true;handIn=false;return;
+                pokeSample=false;handPaused=true;handIn=false;return;
             }
+            if(ProbeCheek(tracked,tip))return;
             if(!tracked){
                 if(handLostAt==NoTouch)handLostAt=wanderTime;
                 if(wanderTime-handLostAt>.17f)handIn=handPaused=false;
@@ -169,6 +173,7 @@ namespace Luma {
                 var wish=new V(.044f*oldLean*motion,eyeY-.086f+.016f*nod,.646f-.025f*affection);
                 cub.position+=transform.TransformVector((wish-face)*E(u,.61f,1));
             }
+            PokeFrame(dt);
             FollowCub();
             for(int j=0;j<chirps.Length;j++){
                 var heart=chirps[j];

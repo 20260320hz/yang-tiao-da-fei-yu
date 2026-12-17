@@ -18,7 +18,18 @@ namespace Luma {
                 return questStage==3?9:questStage;
             }
         }
+        // Unclaimed scales are session-only. Do not mutate the battle genome
+        // before replay or force a visual change without the player's consent.
+        int prizeBag;
+        int StoredPrize{
+            get{
+                for(int id=1;id<=9;id++)
+                    if((prizeBag & (1<<id))!=0 && friend.primary!=id)return id;
+                return 0;
+            }
+        }
         void ResetQuest(){
+            prizeBag=0;
             questRival=null;questStage=questRetries=questOpponent=0;questSettled=false;
         }
 
@@ -50,7 +61,7 @@ namespace Luma {
             return true;
         }
         void ChallengeNext(float t){
-            if(questStage==3)ResetQuest();
+            if(questStage==3)questStage=questRetries=0;
             questOpponent=questStage;questSettled=false;
             trial=true;teaching=ladder=false;
             enemy=questRival=QuestChallenger(questOpponent,questRetries);
@@ -59,7 +70,11 @@ namespace Luma {
         void ResolveQuest(){
             if(!IsQuestFight || Step!=Chapter.Result || questSettled || duel==null || !duel.Finished)return;
             questSettled=true;
-            if(Toast){questStage++;questRetries=0;}
+            if(Toast){
+                int id=Chronicle.Prize(enemy);
+                if(id>=1 && id<=9 && id!=friend.primary)prizeBag|=1<<id;
+                questStage++;questRetries=0;
+            }
             else questRetries=Mathf.Min(3,questRetries+1);
         }
     }

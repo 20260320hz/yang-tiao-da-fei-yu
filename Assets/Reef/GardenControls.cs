@@ -8,19 +8,20 @@ namespace Luma {
         enum Desk { Play, Home, Pause, Quit, Abandon, Restart, Replay, Journal, Trade, Fitting }
         Desk menu;
         readonly Transform[] keys=new Transform[64];
-        Transform notes;
+        Transform notes,deskRoot;
         int note=-2;
         float pausedAt,lastKey=-10;
         bool help;
         Genome waiting;
         bool Frozen=>menu!=Desk.Play;
         void BindDesk(){
-            var desk=F("TideDesk");
+            var desk=deskRoot=F("TideDesk");
             for(int i=0;i<keys.Length;i++)keys[i]=desk.Find("Key"+i);
             notes=desk.Find("Notes");
             BindGarden();BindRange();BindWarm();BindTrial();BindJournal(desk);BindBooth(desk);
         }
         void SetMenu(Desk next,float t){
+            if(next!=Desk.Play)ResetPoke();
             if(!Frozen && next!=Desk.Play){
                 pausedAt=t;
                 if(!preview)source.Pause();
@@ -33,6 +34,7 @@ namespace Luma {
             if(juggling){Show(pocket,false);Show(streak,false);}
             if(train)Show(train,false);HideFinds();
             HideCoach();menu=next;ResetHold();aimArmed=false;tap=default;
+            if(Frozen && GroundPose(lastPose,out _))SeatDesk(lastPose);
             Layout(t);
         }
         bool HasReplay=>Step==Chapter.Result && bestFrameCount>1;
@@ -41,12 +43,23 @@ namespace Luma {
             ulong mask=0;
             void Button(int id,float x,float y,float z=.565f,float scale=1){
                 mask|=1UL<<id;
+                // Keep the outer columns within 24 degrees. Shrink dense rows together
+                // with their colliders, but leave room for the result cards.
+                bool dense=!Frozen && Step==Chapter.Hub && (toolsOpen || !compactHub || roaming);
+                x=Clamp(x*.81f,-.244f,.244f);
+                if(greeting && !Frozen)x=Clamp(x,-.212f,.212f);
+                if(dense && id==11 && x<0)x=0;
+                y=Clamp(y*(dense?.68f:.76f),-.166f,.134f);
+                if(menu==Desk.Journal && y<0)y=-.166f;
+                if(Step==Chapter.Result && !Frozen && id!=0 && id!=1)y=id==13 && buttons!=3?-.157f:y+.018f;
+                scale*=dense?.85f:.91f;
                 var key=keys[id];key.localPosition=new V(x,eyeY+y,z);
                 key.localRotation=Quaternion.LookRotation(new V(x,y,z));
                 key.localScale=V.one*scale;
             }
             int message=-1;
             Show(journal,menu==Desk.Journal);
+            if(menu==Desk.Journal)journal.localScale=V.one*.76f;
             Show(booth,menu==Desk.Trade);
             if(menu==Desk.Fitting){
                 Button(45,-.182f,-.217f);
@@ -80,13 +93,13 @@ namespace Luma {
                 message=menu==Desk.Quit?(Isolated?1:2):menu==Desk.Restart?18:3;
                 Button(7,-.117f,-.13f);Button(menu==Desk.Quit?8:menu==Desk.Restart?18:9,.117f,-.13f);
             }else{
-                float top=Step==Chapter.Fight?.114f:showing?.198f:.094f;
+                float top=Step==Chapter.Fight?.114f:showing || shopping?.198f:.094f;
                 bool inFilm=Step==Chapter.Shell && t<TutorialAt;
                 if(inFilm){
                     // Keep the two cuts clear of floating controls and their hit targets.
                     if((t<3.44f || t>4.54f) && (t<7.25f || t>7.92f)){
-                        Button(1,.343f,-.227f,.56f,.8f);
-                        Button(2,-.343f,-.227f,.56f,.8f);
+                        Button(1,.29f,-.143f,.56f,.87f);
+                        Button(2,-.29f,-.143f,.56f,.87f);
                     }
                 }else Button(1,.302f,top,.56f,.87f);
                 if(!inFilm && Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Guide && Step!=Chapter.Resume)
@@ -112,17 +125,22 @@ namespace Luma {
                     if(!big && reveal>.92f)Button(pocketSize?54:56,-.278f,-.169f,.56f,.93f);
                 }else if(Step==Chapter.Hub && greeting){
                     message=depart?-1:CloseMessage();
-                    if(!depart)Button(29,.302f,-.13f,.56f,.89f);
-                    if(!depart && approach>.91f)Button(37,-.302f,-.13f,.56f,.89f);
+                    if(!depart && (!compactHub || toolsOpen) && pokePhase==0){
+                        Button(29,.302f,-.13f,.56f,.89f);
+                        if(approach>.91f)Button(37,-.302f,-.13f,.56f,.89f);
+                    }
                 }else if(Step==Chapter.Hub && QuietLesson(t)){
                     // Keep the pet in focus during the first rescue.
-                    if(t-firstBite>3f)Button(63,0,-.258f);
+                    if(t-firstBite>3f)Button(63,.277f,-.088f);
                 }else if(Step==Chapter.Hub){
                     message=roaming?52:GardenMessage();
                     if(dishTime>0 && !roaming && visitorLine<0 && !help){
                         message=-1;ClearBooth();Slip(dishLabel,0,.26f,.93f);
                     }
-                    if(compactHub && !roaming)Button(63,0,-.258f);
+                    if(compactHub && !roaming){
+                        if(toolsOpen)Button(63,0,-.243f);
+                        else Button(63,.277f,-.088f);
+                    }
                     if(compactHub && !toolsOpen && !roaming){
                         // Reach for the trial emblem, wave for food or touch the companion.
                         if(!trialStage)Button(KnowsRival?23:10,-.302f,-.202f,.56f,.92f);
@@ -157,6 +175,16 @@ namespace Luma {
             }
             for(int i=0;i<keys.Length;i++)Show(keys[i],(mask&(1UL<<i))!=0);
             TrialFrame(t);
+            if(TrialVisible){
+                var offset=new V(-.224f,(portal.localPosition.y-eyeY)*.55f,.548f);
+                portal.localPosition=offset+V.up*eyeY;
+                portal.localRotation=Quaternion.LookRotation(offset);
+                var caption=trialLines[trialLine];
+                offset=new V(-.292f,.024f,.72f);
+                caption.localPosition=offset+V.up*eyeY;
+                caption.localRotation=Quaternion.LookRotation(offset);
+                caption.localScale=V.one*.55f;
+            }
             if(!Frozen && compactHub && !toolsOpen && Step==Chapter.Hub && !roaming &&
                 !juggling && !showing && !help && visitorLine<0 && (greeting || TrialVisible))message=-1;
             Row(notes,message,ref note);
@@ -175,12 +203,15 @@ namespace Luma {
             }else if(answered>=0 && t-answered>=.48f)Show(world,true);
         }
         int KeyAt(V point,float extra){
+            float best=float.PositiveInfinity;int found=-1;
             for(int i=0;i<keys.Length;i++){
                 var k=keys[i];if(!k.gameObject.activeSelf)continue;
                 float scale=k.localScale.x;
-                if(InPad(k,point,.075f*scale,.032f*scale,.052f,extra))return KeyBase+i;
+                if(!InPad(k,point,.075f*scale,.032f*scale,.052f,extra))continue;
+                float d=(point-k.position).sqrMagnitude;
+                if(d<best){best=d;found=KeyBase+i;}
             }
-            return -1;
+            return found;
         }
         int KeyAim(Pose head){
             float best=6.6f;int id=-1;

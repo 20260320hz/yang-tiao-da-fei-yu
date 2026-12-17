@@ -94,6 +94,12 @@ public static class FryQuestReview {
                 c.Choose(stage==3?0:1,t);Tick(2);
             }
             Need(c.Step==FirstLight.Chapter.Hub && Cue()==9,"campaign not cleared");
+            Need(Prop<bool>("CanFuse") && (int)Get("prizeBag")==((1<<7)|(1<<8)|(1<<9)),"missing saved scales");
+            foreach(int id in new[]{7,8,9}){
+                Do("OpenBook",t);Do("ApplyDiscovery",true,t);Tick(2);
+                Need(pet.primary==id && Cue()==9,"cannot fuse stored scale");
+            }
+            Need(!Prop<bool>("CanFuse") && (int)Get("prizeBag")==0,"scale duplicated");
             Do("NewEgg",t);Tick(2);
             Need(Cue()==-1 && (int)Get("questStage")==0,"new pet inherited progress");
             Debug.Log($"[FryQuest] PASS temperaments=4 wins=3 fights={attempts} replay, abort, reset");

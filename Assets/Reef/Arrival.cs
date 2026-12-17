@@ -5,8 +5,8 @@ using V=UnityEngine.Vector3;
 
 namespace Luma {
     public sealed partial class FirstLight {
-        // Never parent the scene to the viewer. Acquire one horizontal anchor,
-        // then refine only in the dark cut before the title, or at explicit recall.
+        // The habitat keeps a horizontal world anchor. Only the desk can ease back
+        // into reach, independently of the floor, pet, camera and battle.
         bool sampled,resumeStage,rescue,arrival;
         Pose lastPose,rescuePose;
         bool compactHub,toolsOpen;
@@ -20,9 +20,12 @@ namespace Luma {
         }
         void PlaceStage(Pose p){
             if(!GroundPose(p,out var flat))return;
-            if(p.position.y>.45f && p.position.y<2.45f)eyeY=p.position.y;
+            // Frozen pages keep their original local heights until closed.
+            if(!Frozen && p.position.y>.45f && p.position.y<2.45f)eyeY=p.position.y;
             // Floor-relative and eye-relative tracking origins must put controls at the same eye offset.
             transform.SetPositionAndRotation(new V(p.position.x,p.position.y-eyeY,p.position.z),Quaternion.LookRotation(flat));
+            lastPose=p;originTime=0;
+            SeatDesk(p);
             postureTime=0;ResetOrchardInput();
             rescue=false;awayFor=0;tap=default;wasReady=false;ResetHold();
         }
@@ -42,15 +45,80 @@ namespace Luma {
             PlaceStage(p);
             return true;
         }
+        Pose deskPose,deskGoal;
+        float driftTime,originTime;
+        bool deskMoving;
+        static Quaternion DeskFacing(Pose p){
+            var f=p.rotation*V.forward;
+            float pitch=Clamp(-Asin(Clamp(f.y,-1,1))*Rad2Deg,-17,15);
+            return Quaternion.LookRotation(new V(f.x,0,f.z))*Quaternion.Euler(pitch*.85f,0,0);
+        }
+        void SeatDesk(Pose p){
+            deskPose=deskGoal=new Pose(p.position,DeskFacing(p));
+            deskMoving=false;driftTime=0;
+            ApplyDesk();
+        }
+        void ApplyDesk(){
+            if(!deskRoot)return;
+            var basePoint=deskPose.position-deskPose.rotation*(V.up*eyeY);
+            deskRoot.SetPositionAndRotation(basePoint,deskPose.rotation);
+            if(trialStage)trialStage.SetPositionAndRotation(basePoint,deskPose.rotation);
+        }
+        void TrackDesk(Pose p,float dt,bool busy){
+            if(!deskRoot)return;
+            if(!GroundPose(deskPose,out _)){SeatDesk(p);return;}
+            var facing=DeskFacing(p);
+            float drift=V.Distance(p.position,deskPose.position);
+            float turn=Quaternion.Angle(facing,deskPose.rotation);
+            // Don't let a control run away when the user is looking directly
+            // at it to pinch. Complete a single correction to a sampled pose.
+            if(busy || (drift<.078f && turn>7 && (KeyAim(p)>=0 ||
+                TrialVisible && V.Angle(p.rotation*V.forward,portal.position-p.position)<8))){
+                driftTime=0;deskMoving=false;return;
+            }
+            if(!deskMoving){
+                if(drift<.065f && turn<9){driftTime=0;return;}
+                driftTime+=dt;
+                if(driftTime<.32f)return;
+                driftTime=0;
+                // On a full turn use the dedicated rescue button instead of
+                // orbiting a whole panel through the scene.
+                if(!Frozen && turn>50)return;
+                deskGoal=new Pose(p.position,facing);
+                deskMoving=true;
+            }
+            float gain=1-Exp(-dt*9);
+            deskPose.position=V.Lerp(deskPose.position,deskGoal.position,gain);
+            deskPose.rotation=Quaternion.Slerp(deskPose.rotation,deskGoal.rotation,gain);
+            if(V.Distance(deskPose.position,deskGoal.position)<.002f &&
+               Quaternion.Angle(deskPose.rotation,deskGoal.rotation)<.4f){
+                deskPose=deskGoal;deskMoving=false;
+            }
+            ApplyDesk();
+        }
         void FrameStage(Pose p,float t,float dt){
             if(!GroundPose(p,out var f))return;
-            if(resumeStage || (!positioned && t>=7.55f && !Frozen)){
+            dt=Clamp(dt,0,.08f);
+            bool busy=tap.active || HoldingFood || held>0 || pokePhase!=0 || sliderId>=0;
+            // A runtime may start at eye origin and acquire the floor later.
+            // CheckPosture ignores those large jumps. Require stable tracking
+            // before accepting a change of origin, including a seated start.
+            float height=p.position.y-transform.position.y;
+            if(!busy && (height<.45f || height>2.45f) && Abs(p.position.y-lastPose.position.y)<.035f)
+                originTime+=dt;
+            else originTime=0;
+            if(resumeStage || originTime>.38f || (!positioned && t>=7.55f && !Frozen)){
                 resumeStage=false;positioned=t>=7.55f;
                 PlaceStage(p);
             }
             bool idleHub=Step==Chapter.Hub && !tasting && !greeting && !showing && !juggling && !roaming;
-            if(!Frozen && positioned && (Step==Chapter.Shell || idleHub) && !HoldingFood && !tap.active)
+            if(!Frozen && positioned && (Step==Chapter.Shell || idleHub) && !busy){
+                float previous=eyeY;
                 CheckPosture(p.position.y-transform.position.y,dt);
+                if(previous!=eyeY)ApplyDesk();
+            }
+            lastPose=p;
+            TrackDesk(p,dt,busy);
             // Only the small pause control follows when the action is out of view.
             // Pressing it brings the pause menu and playfield back in front.
             if(Frozen){awayFor=0;rescue=false;return;}
@@ -60,17 +128,16 @@ namespace Luma {
             V localHead=transform.InverseTransformPoint(p.position);
             bool displaced=localHead.x*localHead.x+localHead.z*localHead.z>.34f;
             if(off<32 && !displaced){awayFor=0;rescue=false;}
-            else if((off>54 || displaced) && !tap.active && !HoldingFood)awayFor+=Min(dt,.1f);
+            else if((off>48 || displaced) && !busy)awayFor+=dt;
             else if(!rescue)awayFor=0;
             if(awayFor>.58f && (!rescue || (p.position-rescuePose.position).sqrMagnitude>.12f || V.Angle(f,V.ProjectOnPlane(rescuePose.rotation*V.forward,V.up))>49)){
                 rescuePose=p;rescue=true;
             }
-            lastPose=p;
         }
         void RescueButton(){
             if(!rescue || Frozen || !keys[1].gameObject.activeSelf)return;
-            var face=Quaternion.LookRotation(V.ProjectOnPlane(rescuePose.rotation*V.forward,V.up));
-            var at=rescuePose.position+face*new V(.196f,-.115f,.57f);
+            var face=DeskFacing(rescuePose);
+            var at=rescuePose.position+face*new V(.166f,-.065f,.57f);
             keys[1].SetPositionAndRotation(at,Quaternion.LookRotation(at-rescuePose.position));
         }
 
@@ -117,6 +184,17 @@ namespace Luma {
             cue.localRotation=Quaternion.Euler(-Atan2(height,depth)*Rad2Deg,0,0);
         }
         void GuideFrame(float t){
+            // Voyage lays out its cards in stage space on every play frame.
+            // Apply the same desk pose after layout, before any input queries.
+            if(!Frozen && deskRoot && buttons>0 && world.gameObject.activeSelf){
+                for(int i=0;i<buttons;i++){
+                    var card=options[i];
+                    int sign=i==2?0:i==0?-1:1;
+                    var offset=new V(sign*(WideRow?.213f:.135f),HasReplay?-.157f:-.107f,WideRow?.618f:.576f);
+                    card.SetPositionAndRotation(deskRoot.TransformPoint(V.up*eyeY+offset),
+                        deskRoot.rotation*Quaternion.LookRotation(offset));
+                }
+            }
             RescueButton();
             if(!coach || Frozen || rescue){HideCoach();return;}
             bool shell=Step==Chapter.Shell && t>=TutorialAt;

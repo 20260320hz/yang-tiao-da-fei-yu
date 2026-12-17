@@ -52,6 +52,8 @@ namespace Luma {
                 tail.localScale=V.Scale(tail.localScale,new V(growth.z,fanWidth*(1+.35f*(growth.z-1)),1));
             }
             public void Animate(float t,float pace,float smile,float attack,float recoil,int meal){
+                armL.localScale=armR.localScale=V.one;
+                PokeBrow(0);
                 var bounce=Sin(3.7f*t);
                 float swim=Sin(4.6f*t),step=Sin(12*t)*pace;
                 float blink=SmoothStep(0,1,Clamp01(Abs(Repeat(t+.43f,3.28f)-.1f)*13));

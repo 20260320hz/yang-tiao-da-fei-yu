@@ -245,7 +245,18 @@ public static class VerifyTouchPaths
                 if(dressed){
                     Require(fish.Find("LegL").gameObject.activeInHierarchy && fish.Find("LegR").gameObject.activeInHierarchy,"Missing fry legs");
                     Require(!runner.Find("Lineage/Body"+(int)pet.plan.frame).gameObject.activeInHierarchy,"Duplicate legs/body");
-                    Require(Mathf.Abs(fish.localPosition.y-pet.pos.Y)<.001f,"Foot root not tracking physics");
+                    // The visual rig now compensates for leaning and ankle rotation.
+                    // Check the actual lowest shoe vertex in the physics frame.
+                    if(pet.grounded){
+                        float low=float.PositiveInfinity;
+                        foreach(var name in new[]{"LegL","LegR"}){
+                            var foot=fish.Find(name);
+                            var toFrame=fish.parent.worldToLocalMatrix*foot.localToWorldMatrix;
+                            foreach(var vertex in foot.GetComponent<MeshFilter>().sharedMesh.vertices)
+                                low=Mathf.Min(low,toFrame.MultiplyPoint3x4(vertex).y);
+                        }
+                        Require(Mathf.Abs(low-pet.pos.Y)<.012f,"Sole not tracking physics "+(low-pet.pos.Y));
+                    }else Require(Mathf.Abs(fish.localPosition.y-pet.pos.Y)<.001f,"Flying fish displaced");
                 }
                 for(int j=0;j<Anatomy.MaxSupports;j++){
                     var leg=(j<4?runner:sockets).Find("Leg"+j);

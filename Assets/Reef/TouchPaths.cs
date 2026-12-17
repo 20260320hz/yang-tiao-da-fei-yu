@@ -223,7 +223,7 @@ namespace Luma
                 lastConductor=owner;
                 Lift(owner!=0,owner==1?lp:rp);
             }
-            if(greeting)PetByHand(owner!=0,owner==1?lp:rp);
+            if(greeting){ChangePokeOwner(owner);PetByHand(owner!=0,owner==1?lp:rp);}
             if(owner!=0 && l<0 && r<0 && Touch.activeTouches.Count==0){
                 V p=owner==1?lp:rp;
                 if(menu==Desk.Replay)Scrub(p);
@@ -394,7 +394,7 @@ namespace Luma
             int native=Spatial(pointer);
             int press=Desktop();
             if(tap.active || native==HandledWorld){ResetHold();return;}
-            int dwell=Frozen || Step==Chapter.Sculpt || Step==Chapter.Tune || Step==Chapter.Confirm ?-1:Hold(aim,Time.unscaledDeltaTime);
+            int dwell=Frozen || (Step==Chapter.Result && IsQuestFight) || Step==Chapter.Sculpt || Step==Chapter.Tune || Step==Chapter.Confirm ?-1:Hold(aim,Time.unscaledDeltaTime);
             int choice=native>=0?native:direct>=0?direct:press>=0?press:dwell;
             if(choice<0 || Time.unscaledTime-lastKey<.44f)return;
             if(choice==TrialTarget){EnterTrial();return;}

@@ -15,6 +15,9 @@ public static class ArrivalReview {
         ReefMaker.AddFirstSteps();
         Run();
         FryGripChecks.Run();
+        PokeReview.Run();
+        DeskPoseReview.Run();
+        CombatPoseReview.Run();
         FryQuestReview.Run();
         ShowcaseTour.Regression();
     }

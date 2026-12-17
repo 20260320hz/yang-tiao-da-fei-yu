@@ -116,7 +116,7 @@ namespace Luma
                 return Menu(rivalIndex==8?5:rivalIndex==9?26:56+rivalIndex,52,53,54);
             case Chapter.Result:
                 if(teaching)return Menu(67,35,127);
-                if(trial)return Menu(duel.Draw?31:duel.Victory?17:18,114,127);
+                if(trial)return Menu(duel.Draw?31:duel.Victory?17:18,114,IsQuestFight && Toast?159:127);
                 return Menu(duel.Draw?31:duel.Victory?(ladder?(summit?154:115):17):18,114,ladder && duel.Victory?167:127,54);
             }
             return -1;

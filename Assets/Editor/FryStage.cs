@@ -14,6 +14,7 @@ namespace Luma {
                 BakeFry(root.Find("Voyage/Closeup"+i+"/Bust"));
             }
             BakeIntro(root);
+            BakeFryBrows(root.Find("Garden/Cub/Lineage/Fry/Head"));
             AssetDatabase.SaveAssets();
             if(!EditorSceneManager.SaveScene(scene))throw new System.Exception("Cannot save Fry");
         }

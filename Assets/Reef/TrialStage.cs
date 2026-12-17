@@ -33,7 +33,7 @@ namespace Luma {
                 !shopping && !greeting && !help && !prank.live && visitorLine<0 && habitat.visitor==0;
             int cue=Frozen?-1:QuestCue;
             bool invite=quiet && challenge>0 && cue>=0 && !QuietLesson(t);
-            bool mood=field && greeting && approach>.86f && !depart && IsFry(friend);
+            bool mood=field && greeting && pokePhase==0 && approach>.86f && !depart && IsFry(friend);
             bool duel=!Frozen && IsQuestFight && (Step==Chapter.Result || Step==Chapter.Fight && t-entered<2.4f);
             int line=mood?10+FryTemper.Kind(friend):invite || duel?cue:-1;
             if(line!=trialLine){

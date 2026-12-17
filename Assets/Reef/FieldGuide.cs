@@ -8,8 +8,9 @@ namespace Luma {
         readonly Transform[] wordsInBook=new Transform[85];
         readonly Transform[,] counters=new Transform[9,10];
         bool OwnPet=>friend!=null && friend.origin!=0 && !teaching && waiting==null;
-        bool CanFuse=>Step==Chapter.Result && OwnPet && duel!=null && duel.Finished &&
-            Toast && enemy!=null && friend.primary!=Chronicle.Prize(enemy);
+        int OfferedPrize=>Step==Chapter.Hub?StoredPrize:
+            Step==Chapter.Result && duel!=null && duel.Finished && Toast && enemy!=null?Chronicle.Prize(enemy):0;
+        bool CanFuse=>OwnPet && OfferedPrize>0 && friend.primary!=OfferedPrize;
         void BindJournal(Transform desk){
             journal=desk.Find("Journal");inscriptions=journal.Find("Words");
             for(int j=8;j<85;j++)wordsInBook[j]=inscriptions.Find("Word"+j);
@@ -31,7 +32,7 @@ namespace Luma {
             Line(36+FryTemper.Kind(friend),.076f);
             Line(42+friend.anomaly,-.004f);
             Line(58+friend.primary,-.084f);
-            Line(CanFuse?48+Chronicle.Prize(enemy):Step==Chapter.Result && Toast?70:
+            Line(CanFuse?48+OfferedPrize:Step==Chapter.Result && Toast?70:
                 life.fuel==0 && friend.anomaly==0?69:friend.primary==0?48:71,-.164f);
             Line(68,-.245f);
             void Tally(int column,int value){
@@ -52,7 +53,10 @@ namespace Luma {
         void ApplyDiscovery(bool fuse,float t){
             if(menu!=Desk.Journal || !OwnPet)return;
             if(fuse){
-                if(!CanFuse || !Chronicle.Fuse(friend,Chronicle.Prize(enemy)))return;
+                if(!CanFuse)return;
+                int id=OfferedPrize;
+                if(!Chronicle.Fuse(friend,id))return;
+                prizeBag&=~(1<<id);
             }else if(!friend.life.Roll(friend))return;
             SetMenu(Desk.Play,t);
             if(Step==Chapter.Result)GoHome(t);

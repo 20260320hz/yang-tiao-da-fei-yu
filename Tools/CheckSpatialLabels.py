@@ -112,6 +112,10 @@ def check_fry(scene, buf):
         while children:
             node=scene['nodes'][children.pop()]
             children.extend(node.get('children',[]))
+            if node['name'] in ('BrowL','BrowR'):
+                if 'mesh' not in node:
+                    raise ValueError('Missing brow geometry')
+                continue
             prim=scene['meshes'][node['mesh']]['primitives'][0]
             paint=scene['materials'][prim['material']]
             if paint.get('name')!='MeshyFry' or 'TEXCOORD_0' not in prim['attributes']:
@@ -198,7 +202,7 @@ def check_portal_collider(apk):
         raise ValueError('Wrong portal collider owner, enabled flag or radius')
 
 
-def check_quest(scene, buf, apk):
+def check_quest(scene, buf, apk, require_poke=False):
     """Check the baked trial, label pixels and UVs, and opening set."""
     nodes = scene['nodes']
 
@@ -219,6 +223,17 @@ def check_quest(scene, buf, apk):
 
     roots = scene['scenes'][scene['scene']]['nodes']
     root = child({'children': roots}, 'FirstLight')
+    if require_poke:
+        head = root
+        for name in ('Garden', 'Cub', 'Lineage', 'Fry', 'Head'):
+            head = child(head, name)
+        for side in 'LR':
+            brow = child(head, 'Brow'+side)
+            prim, = scene['meshes'][brow['mesh']]['primitives']
+            if (scene['accessors'][prim['indices']]['count'] < 120
+                    or 'POSITION' not in prim['attributes']):
+                raise ValueError('Missing cheek reaction expression')
+        print('Poke: both eyebrow meshes verified on nursery head.')
     quest = child(root, 'ReefTrial')
     portal = child(quest, 'Portal')
     model(portal, 1280)
@@ -276,10 +291,10 @@ def check_quest(scene, buf, apk):
 
 
 def check(apk, require_range=False, require_showcase=False, require_arrival=False, require_fry=False,
-          require_quest=False):
+          require_quest=False, require_poke=False):
     scene, buf = read_scene(apk)
-    if require_quest:
-        check_quest(scene, buf, apk)
+    if require_quest or require_poke:
+        check_quest(scene, buf, apk, require_poke)
         require_fry = True
     if require_fry:
         check_fry(scene, buf)
@@ -463,6 +478,8 @@ if __name__ == '__main__':
     parser.add_argument('--require-fry', action='store_true', help='Require Meshy characters and arrival checks')
     parser.add_argument('--require-quest', action='store_true',
                         help='Require trial entrance, collider, intro and all fry checks (Pillow)')
+    parser.add_argument('--require-poke', action='store_true',
+                        help='Require nursery brow meshes plus all quest and fry checks')
     args = parser.parse_args()
     check(args.apk, args.require_range, args.require_showcase, args.require_arrival, args.require_fry,
-          args.require_quest)
+          args.require_quest, args.require_poke)

@@ -65,7 +65,7 @@ namespace Luma {
             float angle=2*PI*u;
             float side=(tick+challenge)%2==0?1:-1;
             Show(finds,true);
-            finds.localPosition=new V(side*(.69f+.259f*Cos(angle)),1.327f+.058f*Sin(3*angle),2.65f+.13f*Cos(2*angle));
+            finds.localPosition=new V(side*(.548f+.134f*Cos(angle)),1.327f+.058f*Sin(3*angle),2.65f+.13f*Cos(2*angle));
             finds.localRotation=Quaternion.Euler(6*Sin(angle),side*12+18*Sin(2*angle),8*Sin(angle*4));
             finds.localScale=V.one*(.24f+grow*.86f);
             glint.localRotation=Quaternion.Euler(0,0,wanderTime*60);
