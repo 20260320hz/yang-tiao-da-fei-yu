@@ -99,13 +99,43 @@ public static class ArrivalReview {
                 if(t==3.68f)Need(Active("FirstSplash/Whack"),"no tail slap");
                 Snap("Shot"+Mathf.RoundToInt(100*t));
             }
+            var egg=c.transform.Find("Seed");
+            var fluke=egg.Find("PeekTail");
+            Need(fluke && !fluke.GetComponent<Collider>(),"tail must not intercept touch");
+            var shape=fluke.GetComponent<MeshFilter>().sharedMesh;
+            Need(shape==c.transform.Find("Fry/Tail").GetComponent<MeshFilter>().sharedMesh,"different tail");
+            V TailAt(float t){
+                Frame(t);
+                Need(fluke.gameObject.activeInHierarchy,"tail hidden "+t);
+                float inner=10,outer=0;
+                foreach(var v in shape.vertices){
+                    float radius=egg.InverseTransformPoint(fluke.TransformPoint(v)).magnitude;
+                    inner=Mathf.Min(inner,radius);outer=Mathf.Max(outer,radius);
+                }
+                // The pearl spans .181 to .202 in egg space. Require real
+                // vertices on both sides of the shell, not just a pivot inside.
+                Need(inner<.17f && outer>.25f,"floating or buried fluke "+t);
+                return egg.localRotation*fluke.localRotation*V.right;
+            }
+            var flick=TailAt(6.90f);Snap("TailDive");
+            Frame(7.55f);Need(!fluke.gameObject.activeInHierarchy,"tail on dark cut");
             p.rotation=Quaternion.Euler(7,59*i+10,0);
             Act("FrameStage",p,7.56f,.016f);
             cam.transform.rotation=p.rotation;
             Frame(8.6f);Need(!Active("FirstSplash") && !Active("Fry"),"intro leaked");
             Snap("Title");Need(Active("Dialogue/Line0"),"logo");
-            Frame(10.15f);Snap("Egg");
-            var egg=c.transform.Find("Seed");
+            Need(V.Angle(flick,TailAt(9.70f))<.1f,"tail rhythm changed");Snap("TailReturn");
+            if(i==5){
+                Act("Key",2,time);
+                Need(fluke.gameObject.activeInHierarchy && !Active("FirstSplash"),"skip lost egg");
+            }
+            var settled=TailAt(10.15f);Snap("Egg");
+            if(i==0){
+                Act("Key",1,time);Frame(time);
+                Need(!fluke.gameObject.activeInHierarchy,"tail leaked into pause");
+                Act("Key",3,time);
+                Need(V.Angle(settled,TailAt(time))<.1f,"tail drift on resume");
+            }
             var view=cam.WorldToViewportPoint(egg.position);
             Need(view.z>0 && Mathf.Abs(view.x-.5f)<.01f && view.y>.25f && view.y<.55f,"egg offset "+view);
             var forward=c.transform.forward;
@@ -119,7 +149,13 @@ public static class ArrivalReview {
             Act("FrameStage",p,11.2f,.03f);
             Frame(13.71f);Snap("Teach");
             Need(Active("FirstSteps/Glove"),"missing gesture");
-            c.Choose(0,time);Tick(30);
+            float press=time;
+            c.Choose(0,press);Frame(press+.09f);
+            Need(!fluke.gameObject.activeInHierarchy,"tail did not duck");Snap("TailDuck");
+            TailAt(press+.24f);Snap("TailHello");
+            Frame(press+.50f);
+            Need(!fluke.gameObject.activeInHierarchy,"double tail at hatch");
+            Tick(15);
             Need(Active("Fry/Head"),"baby missing");Snap("Baby");
             var baby=c.transform.Find("Fry");
             var sculpt=baby.Find("Head").GetComponent<MeshFilter>().sharedMesh;

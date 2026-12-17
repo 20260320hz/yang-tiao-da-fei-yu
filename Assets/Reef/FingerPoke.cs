@@ -7,6 +7,10 @@ namespace Luma {
         // Only deliberate forward travel counts. The fish can bob or turn while
         // a finger rests on its face without triggering another poke.
         int pokePhase,pokeOwner;
+        const int AirJab=4,HeartGift=5;
+        bool PhysicalReply=>pokePhase>=1 && pokePhase<=3;
+        float teaseAt=NoTouch;
+        bool giftQueued;
         bool pokeSample,pokeArmed,pokeSound;
         float deepestTip,pokeAt,lastJab,tipAt,pokeSide,releaseGrip;
         V lastProbe,pokeHit,pokeTarget,pokeFollow;
@@ -28,6 +32,8 @@ namespace Luma {
             return false;
         }
         void ResetPoke(){
+            if(pokePhase==HeartGift)foreach(var heart in chirps)if(heart)Show(heart,false);
+            teaseAt=NoTouch;giftQueued=false;
             pokePhase=pokeOwner=0;
             lastJab=tipAt=NoTouch;
             pokeSample=pokeArmed=false;
@@ -45,6 +51,7 @@ namespace Luma {
         }
         bool ProbeCheek(bool tracked,V tip){
             if(!cubSockets.display.young)return false;
+            if(pokePhase==AirJab || pokePhase==HeartGift){pokeSample=false;return true;}
             float now=wanderTime;
             if(!tracked){pokeSample=false;return pokePhase!=0;}
             // Use the resting face as the reference, not the moving brow.
@@ -69,6 +76,7 @@ namespace Luma {
             if(!ForwardJab(tip,now,fresh) || offset.z<-.108f ||
                 Abs(offset.x)>.097f || Abs(offset.y)>.085f)return pokePhase!=0;
             pokePhase=now-lastJab<=3.6f?2:1;
+            teaseAt=NoTouch;
             pokeSide=offset.x<0?-1:1;
             deepestTip=tip.z;pokeAt=lastJab=now;pokeHit=pokeFollow=pokeTarget=tip;
             pokeSound=pokeArmed=false;
@@ -81,6 +89,7 @@ namespace Luma {
         void PokeFrame(float dt){
             if(depart || !cubSockets.display.young){ResetPoke();return;}
             if(pokePhase==0)return;
+            if(pokePhase==AirJab || pokePhase==HeartGift){DistantReply();return;}
             if(pokePhase==2 && (wanderTime-tipAt>.14f || wanderTime-pokeAt>2.25f))ReleaseFinger();
             float t=wanderTime-pokeAt;
             bool first=pokePhase==1,closing=pokePhase==2;
@@ -112,6 +121,71 @@ namespace Luma {
             delta+=GreetingRatio*new V(-.025f*shake,.009f*look+.004f*Sin(8*t)*grip,.057f*recoil);
             cub.position+=transform.TransformVector(delta+(rest-at)*weight);
             cubSockets.display.AnswerPoke(shake,look,frown,jab,grip,transform.TransformPoint(pokeFollow),pokeSide);
+        }
+
+        // A native pinch does not supply a physical fingertip. The fry jabs
+        // towards the viewer, then cups a real heart between its own fins.
+        void TeaseFromAfar(){
+            float gap=wanderTime-teaseAt;
+            if(gap<.23f || giftQueued || pokePhase==HeartGift)return;
+            happy=answer=again=lean=oldLean=petEcho=0;
+            strokePending=handIn=pokeSample=pokeArmed=false;
+            handPaused=true;handLostAt=NoTouch;lastJab=NoTouch;linger=6.2f;
+            if(gap<=3.6f){
+                giftQueued=true;
+                if(pokePhase==0)StartGift();
+                return;
+            }
+            pokePhase=AirJab;pokeAt=teaseAt=wanderTime;pokeSound=false;
+            pokeSide=visits%2==0?-1:1;
+            if(approach>=.93f)Signal(14,.5f);
+        }
+        void StartGift(){
+            pokePhase=HeartGift;pokeAt=wanderTime;teaseAt=NoTouch;
+            giftQueued=pokeSound=false;Signal(15,.53f);
+        }
+        void DistantReply(){
+            if(approach<.93f){pokeAt=wanderTime;return;}
+            float t=wanderTime-pokeAt;
+            if(pokePhase==AirJab){
+                // Always finish the jab, including if the player double-taps
+                // during the approach. Don't let a queued heart cut it short.
+                if(giftQueued && t>=1.18f){StartGift();t=0;}
+                else{
+                    if(t>=1.38f){pokePhase=0;return;}
+                    float shake=pokeSide*Sin(22*t)*Exp(-5*t);
+                    float stare=E(t,.12f,.38f)*(1-E(t,.86f,1.36f));
+                    float jab=E(t,.51f,.72f)*(1-E(t,.85f,1.15f));
+                    var shift=new V(-.017f*shake+.012f*pokeSide*jab,.012f*stare,
+                        .035f*Bell(t,0,.37f)-.038f*jab);
+                    cub.position+=transform.TransformVector(shift);
+                    var goal=cubSockets.display.FryFace+transform.TransformVector(new V(.025f*pokeSide,-.038f,-.028f));
+                    cubSockets.display.AnswerPoke(shake,stare,.9f*stare,jab,0,goal,pokeSide);
+                    if(!pokeSound && t>.67f){pokeSound=true;Signal(16,.47f);}
+                    return;
+                }
+            }
+            if(t>=1.88f){pokePhase=0;return;}
+            float gather=E(t,.08f,.49f)*(1-E(t,.86f,1.24f));
+            float send=E(t,.9f,1.67f);
+            float lift=Bell(t,.83f,1.54f);
+            cub.position+=transform.TransformVector(new V(0,.015f*lift-.009f*gather,-.024f*lift));
+            var centre=cubSockets.display.FryFace+transform.TransformVector(new V(0,-.045f,-.019f));
+            cubSockets.display.AnswerPoke(0,.63f*gather,0,0,gather,centre,pokeSide);
+            if(!pokeSound && t>.95f){pokeSound=true;Signal(16,.67f);}
+            var arc=new V(.082f*pokeSide*send,.103f*send+.021f*Sin(PI*send),-.089f*send);
+            for(int i=0;i<chirps.Length;i++){
+                var heart=chirps[i];
+                float side=i==1?-1:1;
+                float size=i==0?E(t,.24f,.56f)*(1-E(t,1.59f,1.88f))*(.68f+.16f*Bell(t,.57f,.88f)):
+                    .36f*Bell(t,.95f+.11f*i,1.78f);
+                Show(heart,size>.001f);
+                if(size<=.001f)continue;
+                var drift=i==0?V.zero:new V(side*(.017f+.029f*send),.026f*send,.01f);
+                heart.position=centre+transform.TransformVector(arc+drift);
+                heart.localRotation=Quaternion.Euler(11,-18*pokeSide*send,i==0?-11*pokeSide*send:side*22);
+                heart.localScale=V.one*size;
+            }
         }
 
         sealed partial class LifeRig {

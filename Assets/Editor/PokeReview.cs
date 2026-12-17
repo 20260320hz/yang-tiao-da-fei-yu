@@ -4,6 +4,7 @@ using System.Reflection;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using Luma;
+using ByteDance.PICO.SpatialAdapter;
 using Object=UnityEngine.Object;
 using V=UnityEngine.Vector3;
 
@@ -82,7 +83,8 @@ public static class PokeReview {
             camera.Render();RenderTexture.active=rt;
             shot.ReadPixels(new Rect(0,0,W,H),0,0,false);
             File.WriteAllBytes(Folder+name+".jpg",shot.EncodeToJPG(95));
-            Debug.Log($"PokeReview {name} frame={frame} phase={Phase()} palm-tip mm L={Gap(armL,-1):F1} R={Gap(armR,1):F1}");
+            if(visible)Debug.Log($"PokeReview {name} frame={frame} phase={Phase()} palm-tip mm L={Gap(armL,-1):F1} R={Gap(armR,1):F1}");
+            else Debug.Log($"PokeReview {name} frame={frame} phase={Phase()}");
         }
         void Visit(){
             Check((bool)Act("Greet",target),"cannot greet");
@@ -92,6 +94,15 @@ public static class PokeReview {
         void Back(){
             Act("Key",0,clock);Tick(74);
             Check(!(bool)Read("greeting") && Phase()==0,"back did not end greeting");
+        }
+        // Same target resolution and capture used by Spatial(). The SDK may
+        // drop the hit and the pinch kind on release. No synthetic fingertip.
+        int Native(InteractionType kind=InteractionType.IndirectPinch,double duration=.12,
+                   bool cancel=false,int correction=-1,bool reserved=false){
+            int hit=(int)Act("WorldTarget",target);
+            Check(hit==1024,"missing native face target");
+            Check((int)Act("SpatialTap",91,true,false,false,hit,-1,kind,0d,reserved)==-1,"early press");
+            return (int)Act("SpatialTap",91,false,cancel,true,-1,correction,InteractionType.Touch,duration,false);
         }
         var eyes=new Pose(new V(.125f,1.5f,.22f),Quaternion.Euler(0,18,0));
         Act("PlaceStage",eyes);
@@ -146,6 +157,8 @@ public static class PokeReview {
             float left=Gap(armL,-1),right=Gap(armR,1);
             Debug.Log($"PokeReview reach={depth*100:F0}cm palm-tip mm L={left:F1} R={right:F1}");
             Check(left<20 && right<20,"palms missed at "+depth+"m");
+            Native();Finger(tip);
+            Check(Phase()==2 && !(bool)Read("giftQueued"),"pinch stole the held finger");
             if(filming)Until(frame+55);
             Check(Phase()==2,"hug ended while finger held");
             if(!loseTracking){
@@ -164,6 +177,39 @@ public static class PokeReview {
             Back();
         }
         Sequence(.34f,1,true);Sequence(.32f,-1,false);Sequence(.36f,1,false);Sequence(.32f,1,false,true);
+        var heart=stage.Find("Wilds/Chirp0");
+        Check(Native(cancel:true)==-1 && Native(correction:20)==20 && Native(reserved:true)==-2 &&
+            !(bool)Read("greeting"),"cancel, UI correction or system palm summoned the fry");
+        Check(Native()==-2 && Phase()==4,"first pinch did not summon and tease");
+        Tick(4);Native();
+        Check(!(bool)Read("giftQueued"),"duplicate pulse queued a gift");
+        Tick(18);Native(InteractionType.Pinch);
+        Check((bool)Read("giftQueued"),"second pinch lost during approach");
+        Tick(53);Snap("AirFlinch",false);
+        Tick(24);Snap("AirJab",false);
+        Check(Phase()==4 && !heart.gameObject.activeInHierarchy,"gift interrupted jab");
+        Tick(65);Snap("HeartHug",false);
+        Check(Phase()==5 && heart.gameObject.activeInHierarchy,"missing heart");
+        var heldHeart=heart.position;
+        float PalmGap(Transform arm,int sign)=>V.Distance(heldHeart,arm.TransformPoint(new V(sign*.281f,-.256f,-.003f)));
+        Debug.Log($"PokeReview palm-heart mm L={PalmGap(armL,-1)*1000:F1} R={PalmGap(armR,1)*1000:F1}");
+        Check(PalmGap(armL,-1)<.021f && PalmGap(armR,1)<.021f,"heart missed palms");
+        Tick(42);Snap("HeartSend",false);
+        Check(Phase()==5 && V.Dot(heart.position-heldHeart,stage.forward)<-.045f &&
+            V.Dot(heart.position-heldHeart,stage.up)>.05f,"gift did not travel out of the paws");
+        Tick(40);
+        Check(Phase()==0 && !heart.gameObject.activeInHierarchy && (int)Read("caresses")==0,"gift leaked or counted as a pat");
+        Native(duration:.68);Tick(16);
+        Native(InteractionType.Touch);
+        Check(Phase()==0 && (int)Read("caresses")==2,"long pinch or direct stroke lost");
+        Back();
+        Visit();Native();Tick(98);
+        Check(Phase()==0,"air jab never rested");
+        Native();Tick(43);
+        Check(Phase()==5 && heart.gameObject.activeInHierarchy,"late second pinch missed");
+        Back();
+        Check(!heart.gameObject.activeInHierarchy,"heart leaked into habitat");
+        Debug.Log("PokeReview remote PASS air jab, double pinch, gift, long stroke, UI correction, cancellation, physical ownership");
         Debug.Log("PokeReview PASS reach 32/34/36cm, hover, horizontal stroke, dropout, jab, hug, withdraw, lost hand, back");
     }
 }

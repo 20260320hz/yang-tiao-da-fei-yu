@@ -54,6 +54,15 @@ namespace Luma {
             BeginGreeting();
             return true;
         }
+        void RemoteGreeting(){
+            if(Frozen || Step!=Chapter.Hub || depart || !nuzzle || !nuzzle.gameObject.activeInHierarchy)return;
+            // Reuse recall, rescue and the normal approach. Only an actual
+            // greeting queues a reply. A rescue tap must never also tease.
+            if(!greeting || !IsFry(friend)){
+                if(!Greet(nuzzle) || !greeting || !IsFry(friend))return;
+            }
+            if(!PhysicalReply)TeaseFromAfar();
+        }
         void BeginGreeting(){
             if(greeting || Frozen || Step!=Chapter.Hub)return;
             ResetPoke();
@@ -68,6 +77,7 @@ namespace Luma {
             if(!greeting || depart || approach<.87f || Frozen)return;
             float gap=wanderTime-strokeAt;
             if(gap<.20f)return;
+            teaseAt=NoTouch;
             // Wait for the player's hand to rest. A long stroke sequence teaches
             // the final two beats, instead of ignoring every stroke after two.
             if(answer>0)firstSide=lastSide;
@@ -82,6 +92,9 @@ namespace Luma {
         bool handIn;
         void PetByHand(bool tracked,V tip){
             if(!greeting || approach<.87f || depart){handIn=false;return;}
+            // An already-held fingertip belongs to the direct hand stream.
+            // A simultaneous native click must neither steal nor release it.
+            if(!Frozen && pokePhase==2){ProbeCheek(tracked,tip);return;}
             // One physical tap can reach us from both spatial input and joints.
             // The spatial release owns the tap. Re-arm a still finger silently.
             if(Frozen || tap.active || (!preview && UnityEngine.InputSystem.EnhancedTouch.Touch.activeTouches.Count>0)){
@@ -179,6 +192,7 @@ namespace Luma {
             }
             PokeFrame(dt);
             FollowCub();
+            if(pokePhase==HeartGift)return;
             for(int j=0;j<chirps.Length;j++){
                 var heart=chirps[j];
                 float life=Clamp01((1-p)*1.32f-j*.16f);

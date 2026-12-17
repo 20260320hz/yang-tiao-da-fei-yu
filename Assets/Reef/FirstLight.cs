@@ -40,6 +40,7 @@ namespace Luma
             tail=F("Aster/Train");left=F("Aster/RibbonL");right=F("Aster/RibbonR");
             nova=F("Nova");gate=F("Rift");BindSplash();
             beam=F("Stream");shield=F("Ward");shock=F("Front");seed=F("Seed");words=F("Dialogue");
+            peekTail=seed.Find("PeekTail");
             stars=Group("Sparks");jellies=Group("Drifters");source=GetComponent<AudioSource>();
             caption=-2;
         }
@@ -105,6 +106,7 @@ namespace Luma
         {
             if(menu==Desk.Fitting)FitFrame(preview?1f/24:Min(.1f,Time.unscaledDeltaTime));
             if(Frozen){
+                if(peekTail)Show(peekTail,false);
                 if(pool && pool.gameObject.activeSelf){
                     Show(swat,false);
                     foreach(var sheet in foamPuffs)Show(sheet,false);
@@ -116,6 +118,11 @@ namespace Luma
                 Say(!arrival && elapsed-answered<1.45f?6:-1,1);
                 Scale(seed,0);
                 Voyage(elapsed);
+                // Voyage calls RevealFry, which restores the head before this nod.
+                if(arrival && Step==Chapter.Hatch && welcome!=null && welcome.rig.gameObject.activeSelf){
+                    float age=elapsed-answered;
+                    welcome.React(11*Bell(age,.68f,1.15f)-4*Bell(age,1.15f,1.48f),5*Bell(age,.78f,1.07f),0);
+                }
                 return;
             }
             OpeningSound(elapsed);
@@ -132,7 +139,35 @@ namespace Luma
             SplashSet(t);
             float response=Bell(t,touched,touched+.62f);
             EggLanding(t,response);
+            PeekFromShell(t);
             MoteTrail(t,response);
+        }
+
+        Transform peekTail;
+        void PeekFromShell(float t){
+            if(!peekTail)return;
+            bool below=t>=6.74f && t<7.16f;
+            if(!arrival || !seed.gameObject.activeSelf || (!below && t<9.54f)){
+                Show(peekTail,false);return;
+            }
+            // One short flick and one softer return. On landing she forgets to
+            // hide the tip. Hold still after that so the teaching hand reads.
+            float beat=t-(below?6.74f:9.54f);
+            float outwards=E(beat,0,.106f)*(below?1-E(beat,.296f,.42f):1);
+            float wag=21*Bell(beat,.025f,.145f)-14*Bell(beat,.145f,.325f);
+            if(answered>=0){
+                float age=t-answered;
+                outwards=1-E(age,0,.075f)+E(age,.13f,.26f)*(1+.14f*Bell(age,.17f,.33f))*(1-E(age,.32f,.43f));
+                wag+=26*Bell(age,.14f,.28f)-12*Bell(age,.28f,.42f);
+            }
+            Show(peekTail,outwards>.001f);
+            if(outwards<=.001f)return;
+            // The pearl has a .20 radius. The connected fluke runs along +X;
+            // even at full extension its root stays well inside the pearl.
+            var turn=Quaternion.Inverse(seed.localRotation)*Quaternion.Euler(0,0,126+wag);
+            peekTail.localRotation=turn;
+            peekTail.localPosition=turn*new V(-.021f+.133f*outwards,0,-.026f);
+            peekTail.localScale=V.one*(.60f+.22f*outwards);
         }
 
         // CrestScore runs at 24 frames per second. Keep the original pitch. After

@@ -240,7 +240,7 @@ namespace Luma
         // Target capture can precede the latest point. Track one gesture to
         // release, letting a newer point on the other card correct the pick.
         struct PendingTap {
-            public bool active;
+            public bool active,pinch,skipPet;
             int id,selection;
             public bool Owns(int pointer)=>active && pointer==id;
             public int Sample(int pointer,bool begin,bool cancel,bool end,int target,int point){
@@ -281,6 +281,24 @@ namespace Luma
             return HandledWorld;
         }
         PendingTap tap;
+        // Commit only the OS-confirmed release. The release sample can have
+        // neither the original interaction kind nor the original target.
+        int SpatialTap(int id,bool begin,bool cancel,bool end,int target,int point,
+                       InteractionType kind,double duration,bool uncertainPalm){
+            if(begin && !tap.active){
+                tap.pinch=kind==InteractionType.IndirectPinch || kind==InteractionType.Pinch;
+                tap.skipPet=uncertainPalm || PhysicalReply;
+            }else if(tap.Owns(id))tap.skipPet|=uncertainPalm || PhysicalReply;
+            int chosen=tap.Sample(id,begin,cancel,end,target,point);
+            if(chosen==PetTarget){
+                if(tap.skipPet)return HandledWorld;
+                if(tap.pinch && duration>=0 && duration<=.45){
+                    RemoteGreeting();
+                    return HandledWorld;
+                }
+            }
+            return chosen>=0?ReleaseWorld(chosen):-1;
+        }
         // Slide either size card horizontally. A short press still steps once.
         int sliderId=-1;
         float sliderX;
@@ -348,11 +366,12 @@ namespace Luma
                         }
                     }
                 }
-                int chosen=tap.Sample(touch.touchId,begin,cancel,end,target,point);
+                int chosen=SpatialTap(touch.touchId,begin,cancel,end,target,point,s.type,
+                    touch.time-touch.startTime,PalmBusy && s.devicePosition.sqrMagnitude<.00001f);
 #if DEVELOPMENT_BUILD
                 if(begin || end || cancel)Debug.Log($"[Crest] {Step} {touch.phase} target {target} point {point} selection {chosen}");
 #endif
-                if(chosen>=0)return ReleaseWorld(chosen);
+                if(chosen!=-1)return chosen;
             }
             return -1;
         }

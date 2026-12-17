@@ -8,6 +8,18 @@ namespace Luma {
         // Bake the set once. Only the cutaway fin, a few shoals and the two
         // foam crests move at runtime. Share all of the original lagoon meshes.
         public static void BakeIntro(Transform root){
+            // Shared Meshy fluke, no extra collision target. Baking twice must not
+            // leave an old tail protruding through the shell.
+            var seed=root.Find("Seed");
+            var oldTip=seed.Find("PeekTail");
+            if(oldTip)Object.DestroyImmediate(oldTip.gameObject);
+            var tail=root.Find("Fry/Tail");
+            if(tail){
+                var tip=Object.Instantiate(tail,seed,false);
+                tip.name="PeekTail";
+                tip.localPosition=V.zero;
+                tip.gameObject.SetActive(false);
+            }
             var old=root.Find("FirstSplash");
             if(old)Object.DestroyImmediate(old.gameObject);
             var intro=Node(root,"FirstSplash");
