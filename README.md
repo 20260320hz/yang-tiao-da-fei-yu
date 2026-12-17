@@ -23,9 +23,10 @@ Unity 6 全空间单机游戏。旧名《孵了个离谱》《余光海》，工
 - `FryCampaignReview.Run -campaignSeeds 8246,8565 -campaignCycles 2 -campaign72 -comfort` 真实演算两轮三关，交替测试直接融合和回家补领。去掉 `-comfort` 测试不安慰就重试。加 `-campaignShots` 输出关键截图。用 `-campaignRealtime` 按钟表时间模拟，耗时更长。报告在 `Logs/FryCampaign/<UTC>/matches.tsv`。编辑器脚本开销不能当成头显帧率。
 - `python -B Tools/CheckSpatialLabels.py $apk --require-school` 检查安装包内发饰、表情、实物领奖、提示、角色、场景与点击体。真机还需佩戴走一遍看掌心、回系统、重新进入和原地操作。
 
-在工程根目录用 PowerShell 7 运行下列命令。先关掉本工程的 Unity 窗口。Home 不保存场景，Arrival 带 Bake 会重烘，请先检查场景改动。Campaign 加速跑，换成 Endurance 会按实际时间推进。AllMeals 按种子除以 6 的余数决定首餐，下面六个种子各吃一种。测试经由食物滑动识别、目标命中和脚本释放，不能代表头显上的手势识别率。报告仅比较样本，各组基因也有区别。
+在工程根目录用 PowerShell 7 运行下列命令。先关掉本工程的 Unity 窗口。Hands 在编辑器里分别模拟 30 分钟的等开蛋和暂停界面，检查手势、转头、俯身、系统失焦、按钮位置和点击范围。它不连接头显。Home 不保存场景，Arrival 带 Bake 会重烘，请先检查场景改动。Campaign 加速跑，换成 Endurance 会按实际时间推进。AllMeals 按种子除以 6 的余数决定首餐，下面六个种子各吃一种。测试经由食物滑动识别、目标命中和脚本释放，不能代表头显上的手势识别率。报告仅比较样本，各组基因也有区别。
 
 ```powershell
+pwsh -NoProfile -File Tools/ReviewFry.ps1 -Check Hands
 pwsh -NoProfile -File Tools/ReviewFry.ps1 -Check Home
 pwsh -NoProfile -File Tools/ReviewFry.ps1 -Check Arrival -Bake
 pwsh -NoProfile -File Tools/ReviewFry.ps1 -Check Campaign -AllMeals -Comfort -Cycles 2 -Seeds 8246,8565,8884,9203,9522,9841

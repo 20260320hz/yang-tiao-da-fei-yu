@@ -13,6 +13,10 @@ public static class DeskPoseReview {
     static void Need(bool ok,string why){
         if(!ok)throw new InvalidOperationException("DeskPoseReview "+why);
     }
+    public static void Hands(){
+        SystemHandReview.Run();
+        Run();
+    }
     public static void Run(){
         if(!Application.isBatchMode)throw new InvalidOperationException("Batch only");
         EditorSceneManager.OpenScene(Scene);
@@ -69,6 +73,54 @@ public static class DeskPoseReview {
                     Need((int)Act("Contact",hit,0f)==id+10,"stationary fingertip lost "+id);
                 };
             }
+            void Stress(bool frozen,Action check){
+                if(Array.IndexOf(Environment.GetCommandLineArgs(),"-stressDesk")<0)return;
+                var fixedStage=c.transform.localToWorldMatrix;
+                var fixedPanel=desk.localToWorldMatrix;
+                // Reproduce chasing a button with the head, including long
+                // nods. Test both the live egg and paused controls.
+                // Never move the HMD or write a live save.
+                int samples=0,overlays=0,aims=0;
+                var target=desk.Find(frozen?"Key5":"Key1");
+                var stageFrame=(Action<Pose,float,float>)Delegate.CreateDelegate(
+                    typeof(Action<Pose,float,float>),c,type.GetMethod("FrameStage",Flags));
+                var guide=(Action<float>)Delegate.CreateDelegate(
+                    typeof(Action<float>),c,type.GetMethod("GuideFrame",Flags));
+                var original=eyes;
+                foreach(int rate in new[]{30,60,72,90,120}){
+                    float delta=1f/rate;
+                    for(int i=0;i<360*rate;i++){
+                        float seconds=i*delta;
+                        float nod=39f*(1-Mathf.Cos(seconds*1.21f));
+                        float turn=153f*Mathf.Sin(seconds*.37f);
+                        float up=.65f*Mathf.SmoothStep(0,1,.5f-.5f*Mathf.Cos(seconds*.62f));
+                        eyes.position=seated.position+seated.rotation*new V(.06f*Mathf.Sin(seconds),up,.038f*Mathf.Cos(seconds));
+                        eyes.rotation=seated.rotation*Quaternion.Euler(nod,turn,7*Mathf.Cos(seconds));
+                        if(frozen && i%(rate*12)==0){
+                            // Losing and regaining focus while paused can come
+                            // in either order. Confirm that the menu survives.
+                            bool first=overlays++%2==0;
+                            Act(first?"OnApplicationFocus":"OnApplicationPause",!first);
+                            Act(first?"OnApplicationPause":"OnApplicationFocus",first);
+                            Act(first?"OnApplicationFocus":"OnApplicationPause",first);
+                            Need((bool)Act("get_Suspended"),"resumed on one signal");
+                            Act(first?"OnApplicationPause":"OnApplicationFocus",!first);
+                            Need(!(bool)Act("get_Suspended"),"stuck suspended");
+                        }
+                        if(i%rate==0){
+                            var ray=new Pose(eyes.position,Quaternion.LookRotation(target.position-eyes.position));
+                            Need((int)Act("KeyAim",ray)==(frozen?15:11),"cannot aim after standing");
+                            aims++;
+                        }
+                        if(!frozen)time+=delta;
+                        stageFrame(i%(rate*7)==1?default:eyes,time,delta);
+                        c.Seek(time);guide(time);check();samples++;
+                        Need(c.transform.localToWorldMatrix==fixedStage && desk.localToWorldMatrix==fixedPanel,"anchor drift");
+                    }
+                }
+                eyes=original;
+                Debug.Log($"DeskStress PASS paused={frozen} seconds=1800 frames={samples} focusCycles={overlays} aimRays={aims}");
+            }
             // Suspending the opening must preserve its position even if
             // Unity delivers the focus and background callbacks out of order.
             foreach(bool focusFirst in new[]{true,false}){
@@ -102,6 +154,7 @@ public static class DeskPoseReview {
             Need(Mathf.Abs(c.transform.position.x)<.005f,"anchored to OS overlay");
             Act("OnApplicationFocus",true);
             Act("FrameStage",eyes,7.60f,1f/60);Tick(4);Visible(1);
+            Stress(false,Pin(1));
             Write("lastKey",1f);
             Need(!(bool)Act("Debounced",10,true,1.25f) && (bool)Act("Debounced",10,false,1.25f),
                 "quick physical Back lost or fallback fired twice");
@@ -158,6 +211,7 @@ public static class DeskPoseReview {
             Write("begun",true);c.preview=false;
             try{Act("OnApplicationPause",true);Act("OnApplicationPause",false);}
             finally{c.preview=true;Write("begun",false);}
+            Stress(true,paused);
             eyes.position.y=1.71f;eyes.rotation=Quaternion.Euler(0,-53,0);
             Still(60,paused);
             Act("Key",3,time);Still(60,hub);

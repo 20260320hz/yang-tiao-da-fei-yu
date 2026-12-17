@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("Arrival","Home","Campaign","Endurance")]
+    [ValidateSet("Arrival","Home","Campaign","Endurance","Hands")]
     [string]$Check="Home",
     [switch]$Bake,
     [switch]$Screens,
@@ -24,7 +24,7 @@ if (Test-Path -LiteralPath "$root/Temp/UnityLockfile"){
 }
 if ($Check -eq 'Arrival' -and !$Bake){throw 'The arrival suite saves the scene. Use -Bake explicitly.'}
 if ($Bake -and $Check -notin 'Home','Arrival'){throw 'Use -Bake with Home or Arrival.'}
-if ($Check -in 'Home','Arrival' -and ($Screens -or $Comfort -or $AllMeals -or $PairMeals -or $VisitRetry)){throw 'Use gameplay flags for Campaign or Endurance.'}
+if ($Check -in 'Home','Arrival','Hands' -and ($Screens -or $Comfort -or $AllMeals -or $PairMeals -or $VisitRetry)){throw 'Use gameplay flags for Campaign or Endurance.'}
 if ($AllMeals -and $PairMeals){throw 'Use PairMeals for all six meals per seed or AllMeals for one per seed.'}
 if ($VisitRetry -and !$Comfort){throw 'VisitRetry requires Comfort.'}
 Push-Location -LiteralPath $root
@@ -33,6 +33,10 @@ try {
     $log="Logs/Review-$Check-$(Get-Date -Format yyyyMMdd-HHmmss).log"
     $flags=@('-batchmode','-quit','-projectPath',"`"$root`"",'-buildTarget','Android','-executeMethod')
     switch ($Check) {
+        "Hands" {
+            $flags+=@('DeskPoseReview.Hands','-stressDesk')
+            $ok='^DeskPoseReview PASS'
+        }
         "Home" {
             if($Bake){$flags+='GuideSchoolReview.BakeAndCheck'}
             else{$flags+='FryFirstPlay.CheckHome'}
@@ -66,6 +70,9 @@ try {
         python -X utf8 -B Tools/CampaignReport.py $log
         if ($LASTEXITCODE -ne 0){throw 'Campaign report incomplete'}
     }else{
-        $lines | Select-String -Pattern '^(DeskPoseReview|GuideSchool|FirstPlay|RangeTest Showcase|SystemHandReview) PASS'
+        if ($Check -eq 'Hands' -and (@($lines -match '^DeskStress PASS').Count -ne 2 -or !($lines -match '^SystemHandReview PASS'))){
+            throw "Incomplete hand and motion checks in $log"
+        }
+        $lines | Select-String -Pattern '^(DeskStress|DeskPoseReview|GuideSchool|FirstPlay|RangeTest Showcase|SystemHandReview) PASS'
     }
 }finally{Pop-Location}
