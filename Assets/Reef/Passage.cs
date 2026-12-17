@@ -69,14 +69,18 @@ namespace Luma
         int nurseryFrame;
 #if UNITY_EDITOR
         public System.Action<string> previewSignal;
+        public System.Action<AudioClip,float,bool> previewSound;
 #endif
         void Signal(int id,float volume){
 #if UNITY_EDITOR
-            if(preview){previewSignal?.Invoke(music[id].name);return;}
+            if(preview){previewSignal?.Invoke(music[id].name);previewSound?.Invoke(music[id],volume,false);return;}
 #endif
             source.PlayOneShot(music[id],volume);
         }
         void SetTrack(int id){
+#if UNITY_EDITOR
+            if(preview)previewSound?.Invoke(music[id],.74f,true);
+#endif
             if(preview)return;
             if(source.isPlaying && source.clip==music[id])return;
             if(source.clip==music[0])nurseryFrame=source.timeSamples;
@@ -84,7 +88,12 @@ namespace Luma
             if(id==0 && nurseryFrame>0 && nurseryFrame<music[id].samples)source.timeSamples=nurseryFrame;
             source.Play();
         }
-        void Play(int id)=>source.PlayOneShot(music[id],.81f);
+        void Play(int id){
+#if UNITY_EDITOR
+            if(preview && previewSound!=null){previewSound(music[id],.81f,false);return;}
+#endif
+            source.PlayOneShot(music[id],.81f);
+        }
         static void Show(Transform obj,bool state){
             if(obj.gameObject.activeSelf!=state)obj.gameObject.SetActive(state);
         }
