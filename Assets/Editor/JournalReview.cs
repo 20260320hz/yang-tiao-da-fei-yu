@@ -83,6 +83,37 @@ public static class JournalReview {
                 Check(Pet().Age==1 && (Pet().seasons[0]&15)==new[]{8,4,3,5,1,7}[dish],"Bad flavour "+dish);
                 Snap("fed"+dish);
             }
+            var dishes=new System.Collections.Generic.HashSet<int>();
+            for(int a=0;a<6;a++)for(int b=0;b<6;b++){
+                if(a==b)continue;
+                Act("NewEgg",time);Advance(20);
+                Click(48);Click(61);var before=DNA();
+                void Feed(int slot){
+                    var target=c.transform.Find("Wilds/Pantry/Snack"+slot);
+                    Physics.SyncTransforms();
+                    Check(Physics.Raycast(new Ray(cam.transform.position,target.position-cam.transform.position),out var hit,7)
+                        && hit.transform==target,"Blocked duo "+slot);
+                    Check((int)Act("WorldTarget",target)==1300+slot,"Missing duo target");
+                    Act("ReleaseWorld",1300+slot);Advance(3);
+                }
+                Feed(a);Feed(a);Check(DNA()==before && (int)Read("ingredient")==-1,"Unpick");
+                Feed(a);Click(1);Click(3);Feed(b);Advance(7);Click(0);
+                Check(before==DNA() && !Active("Wilds/Pantry"),"Partial meal");
+                Click(48);Click(61);Feed(a);
+                if(a==0)Snap("stir"+b);
+                Feed(b);Advance(10);
+                if(a==0)Snap("spiral"+b);
+                Advance(52);
+                var genes=Pet();var flavour=new[]{8,4,3,5,1,7};
+                Check(genes.Age==2 && (genes.seasons[0]&15)==flavour[a] && (genes.seasons[1]&15)==flavour[b],"Lost ingredient");
+                int name=(int)Read("dishLabel");
+                Check(name>=75 && name<=89 && Active("TideDesk/Booth/Slip"+name),"No recipe");
+                dishes.Add(name);
+                Check(Genome.TryRead(genes.Pack(),out var baked) && new LifePlan(baked).graft!=0,"Lost hybrid");
+                Snap($"recipe{a}-{b}");
+            }
+            Check(dishes.Count==15,"Name collision");
+            Debug.Log("RangeTest Duo PASS orders=30 recipes=15");
             c.SeedPreview(4016);Act("NewEgg",time);Advance(21);Click(30);Advance(42);
             var owner=Pet();
             Snap("first");var initial=DNA();

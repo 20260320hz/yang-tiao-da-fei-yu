@@ -5,9 +5,9 @@ namespace Luma {
     public sealed partial class FirstLight {
         // The first three indices are reserved for the legacy hand targets.
         const int KeyBase=10;
-        enum Desk { Play, Home, Pause, Quit, Abandon, Restart, Replay, Journal, Trade }
+        enum Desk { Play, Home, Pause, Quit, Abandon, Restart, Replay, Journal, Trade, Fitting }
         Desk menu;
-        readonly Transform[] keys=new Transform[57];
+        readonly Transform[] keys=new Transform[63];
         Transform notes;
         int note=-2;
         float pausedAt,lastKey=-10;
@@ -48,13 +48,19 @@ namespace Luma {
             int message=-1;
             Show(journal,menu==Desk.Journal);
             Show(booth,menu==Desk.Trade);
-            if(menu==Desk.Trade){
+            if(menu==Desk.Fitting){
+                Button(45,-.182f,-.217f);
+                if(model!=null && model.gene.primary!=friend.primary)Button(59,0,-.217f);
+                if(friend.RelicCount>1)Button(58,.182f,-.217f);
+                Button(60,.296f,.062f,.56f,.93f);
+            }else if(menu==Desk.Trade){
                 Button(45,-.182f,-.187f);
                 if(friend.Pact(stock))Button(51,0,-.187f);
                 else if(CanBuy)Button(50,0,-.187f);
                 Button(52,.182f,-.187f);
             }else
             if(menu==Desk.Journal){
+                if(Step==Chapter.Hub && friend.primary!=0)Button(57,-.298f,.075f,.56f,.92f);
                 Button(49,.298f,.075f,.56f,.92f);
                 Button(45,CanFuse?-.182f:-.103f,-.201f);
                 if(CanFuse)Button(46,0,-.201f);
@@ -80,7 +86,8 @@ namespace Luma {
                 else if(Step!=Chapter.Shell && Step!=Chapter.Hatch && Step!=Chapter.Guide && Step!=Chapter.Resume)
                     Button(0,-.302f,top,.56f,.87f);
                 if(Step==Chapter.Hub && shopping){
-                    ClearBooth();Slip(54,0,.4f,.85f);
+                    ClearBooth();Slip(!mixing?54:ingredient<0?73:74,0,.224f,.82f);
+                    if(challenge==0)Button(mixing?62:61,0,-.235f,.56f,1.07f);
                 }else if(Step==Chapter.Hub && tasting){
                     message=-1;
                 }else if(Step==Chapter.Hub && juggling){
@@ -101,6 +108,9 @@ namespace Luma {
                     if(!depart && approach>.91f)Button(37,-.302f,-.13f,.56f,.89f);
                 }else if(Step==Chapter.Hub){
                     message=roaming?52:GardenMessage();
+                    if(dishTime>0 && !roaming && visitorLine<0 && !help){
+                        message=-1;ClearBooth();Slip(dishLabel,0,.26f,.93f);
+                    }
                     if(CanTaste)Button(48,.302f,.178f,.56f,.92f);
                     if(!roaming && OwnPet && visitorLine<0)
                         Button(41,-.302f,.178f,.56f,.92f);
@@ -160,6 +170,7 @@ namespace Luma {
             return id;
         }
         void Back(float t){
+            if(menu==Desk.Fitting){Fitting(45,t);return;}
             if(menu==Desk.Trade){Trade(45,t);return;}
             if(menu==Desk.Journal){SetMenu(Desk.Play,t);return;}
             if(Frozen){Key(menu==Desk.Replay?14:menu==Desk.Pause || menu==Desk.Home?3:7,t);return;}
@@ -217,8 +228,12 @@ namespace Luma {
                 case 38:JumpTogether(0);break;
                 case 39:case 40:Acknowledge(t);break;
                 case 48:Serve();break;
+                case 61:case 62:
+                    if(shopping && !Frozen && challenge==0){mixing=k==61;ingredient=-1;Signal(14,.49f);}
+                    break;
                 case 41:case 42:case 47:OpenBook(t);break;
-                case 45:if(menu==Desk.Journal)SetMenu(Desk.Play,t);else Trade(k,t);break;
+                case 57:case 58:case 59:case 60:Fitting(k,t);break;
+                case 45:if(menu==Desk.Fitting)Fitting(45,t);else if(menu==Desk.Journal)SetMenu(Desk.Play,t);else Trade(k,t);break;
                 case 49:case 50:case 51:case 52:Trade(k,t);break;
                 case 53:case 54:case 56:ChangeSize(big);break;
                 case 55:Gag(t);break;

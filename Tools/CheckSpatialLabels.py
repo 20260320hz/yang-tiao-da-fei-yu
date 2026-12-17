@@ -77,7 +77,9 @@ def check(apk, require_range=False):
                     for side in ("L","R"):
                         require(kit,f"Graft{slot}{side}")
         warm=any(node.get('name')=='Homecoming' for node in nodes)
-        groups.update(TideDesk=(0, 57 if booth else 49 if journal else 41 if warm else 39 if encore else 38 if forms else 30 if bond else 29 if outdoors else 24), Notes=(0, 110 if mixed else 99 if warm else 92 if encore else 89 if forms else 61 if bond else 53 if outdoors else 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
+        fitting=any(node.get("name")=="Key60" for node in nodes)
+        duo=any(node.get('name')=='Key62' for node in nodes)
+        groups.update(TideDesk=(0, 63 if duo else 61 if fitting else 57 if booth else 49 if journal else 41 if warm else 39 if encore else 38 if forms else 30 if bond else 29 if outdoors else 24), Notes=(0, 110 if mixed else 99 if warm else 92 if encore else 89 if forms else 61 if bond else 53 if outdoors else 52 if any(node.get("name") == "Visitors" for node in nodes) else 20))
     if any(n.get("name")=="Dispatch" for n in nodes):
         voices = next(n for n in nodes if n.get("name") == "Dispatch")
         groups["Dispatch"]=(0,64 if len(voices["children"])>=64 else 32)
@@ -113,7 +115,8 @@ def check(apk, require_range=False):
                     target = 'Arrival'
                     left, top = (num-20) % n * width, (num-20) // n * height
             if key=="TideDesk" and num>=49:
-                x,y=(num-49)%4*512,(num-49)//4*84
+                cell=num+10 if num>=61 else num-2 if num>=57 else num-49
+                x,y=cell%4*512,cell//4*84
                 corners={(round(u*2048)-x,round(v*2048)-y) for u,v in uv}
                 if mat!='Bazaar' or corners!={(a,b) for a in (2,510) for b in (2,82)}:
                     raise ValueError(f'Bazaar label mismatch {num}')

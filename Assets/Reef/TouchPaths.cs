@@ -344,6 +344,8 @@ namespace Luma
             if(Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame &&
                 Physics.Raycast(Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue()),out var hit))
             {
+                int food=FoodId(hit.transform);
+                if(food>=0){ThrowSnack(food);return HandledWorld;}
                 if(Offer(FindAt(hit.transform)) || Redirect(hit.transform) || Greet(hit.transform) || CallStar(hit.transform)>=0)return -1;
                 return Pick(hit.transform);
             }

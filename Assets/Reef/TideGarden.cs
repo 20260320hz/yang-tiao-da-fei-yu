@@ -126,7 +126,7 @@ namespace Luma {
             habitat=state??new Habitat();
             if(habitat.visitor<0 || habitat.visitor>4 || habitat.visitor!=0 && Abs(habitat.companionSide)!=1)habitat.visitor=0;
             if(habitat.habits==null || habitat.habits.Length!=9)habitat.habits=new int[9];
-            ResetVisitors();ResetTrip();ClearGreeting();Stow();EndBall();suns=0;CancelTaste();curiosity=0;
+            ResetVisitors();ResetTrip();ClearGreeting();Stow();EndBall();suns=0;CancelTaste();curiosity=dishTime=0;
             if(habitat.trinket<0 || habitat.trinket>9)habitat.trinket=0;visits=0;eraNote=flare=0;lastFamily=-1;
             leadStar=-1;pursueTime=practiceWindow=thinkTime=0;taught=-1;copying=false;
             lastGarden=-1;interest=petition=jump=runSpeed=travel=afterGlow=joy=echoTime=nextMeal=0;
@@ -140,7 +140,7 @@ namespace Luma {
         // silhouette. No feeding targets, passive head movement or stat changes.
         float displayHeading=180,exhibit;
         void GuideLight(float x,float y,bool finger=true){
-            if(roaming || greeting || showing || juggling || tasting)return;
+            if(roaming || greeting || showing || juggling || tasting || shopping)return;
             if(!finger && !completed && challenge==0 && habitat.bites==0 && interest<=0)return;
             if(completed){
                 if(finger){
@@ -283,7 +283,7 @@ namespace Luma {
 
             float dt=lastGarden<0?0:Clamp(t-lastGarden,0,.1f);lastGarden=t;
             if(FieldFrame(dt))return;
-            eraNote-=dt;
+            eraNote-=dt;dishTime-=dt;
             if(completed){DisplayPet(dt);return;}
             var h=habitat;h.time+=dt;float now=h.time;
             radiance-=dt;trailTime-=dt;

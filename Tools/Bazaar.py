@@ -16,11 +16,21 @@ rows=[
 "月背擂台   /   低重力","深流擂台   /   当心水流","香蕉暴雨   /   留神脚下",
 "月震！双脚离开地面","涡流来了，站位要变了","地面打滑，冲锋刹不住了",
 "碰一个就开吃  ·  返回收起",
+"战利品试衣间","试下一件","就穿这件","转个圈",
+"眼花  ·  防守冷却更短","猫爪  ·  横扫更疼","蕉角  ·  跑得更快","触手  ·  格挡减伤","树冠  ·  增加生命","鳐鳍  ·  长翼，加快回体","日翼  ·  长翼，更快再飞","电视  ·  加快出招","拳套  ·  冲撞更疼",
+"已穿上  ·  主基因效果增强","试穿中  ·  回去不会换装","击败新物种，收集新部件",
+"双拼孵化","改回单份","先挑第一件，看看它想吃啥","再挑一件  ·  点中间可重选",
+"气泡电音节","香蕉键盘侠","扎手的钢琴家","加班到天亮","跑调运动员",
+"高钾快乐水","带刺的苏打","一罐闪电","脚底冒泡",
+"仙人掌味香蕉","月亮牌香蕉灯","蕉底打滑",
+"沙漠小夜灯","扎脚马拉松","夜跑照明局",
 ]
+assert len(rows)==90
 for i,s in enumerate(rows):
+    key=i<8 or 55<=i<=58 or i in (71,72)
     x=(i%4)*512;y=i//4*84
-    color=("#ffdf80" if i<8 or 24<=i<=26 or i in [37,39,41] else "#ffa994" if 18<=i<24 or i==36 else "#9af7ea")
-    size=48 if i<8 else 37
+    color=("#ffdf80" if key or 24<=i<=26 or i>=75 or i in [37,39,41] else "#ffa994" if 18<=i<24 or i==36 else "#9af7ea")
+    size=48 if key else 37
     while d.textlength(s,font=(f:=ImageFont.truetype("C:/Windows/Fonts/msyhbd.ttc",size)))>475:size-=1
     d.rounded_rectangle((x+4,y+4,x+507,y+79),radius=18,fill="#10102bf9",outline=color,width=3)
     d.text((x+256,y+39),s,anchor="mm",font=f,fill=color)

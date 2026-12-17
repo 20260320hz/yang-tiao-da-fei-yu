@@ -180,12 +180,23 @@ public static class CarnivalLeague {
             Do("Key",n,now);Tick();
         }
         var left=Member(home,season);var right=Member(visitor,season+1);
+        bool carnival=Option("-festival");
+        if(carnival){
+            left.life.wins=id%4;
+            void Dress(Genome g,int n){
+                g.anomaly=(byte)(1+(n+season)%5);
+                g.pacts=(byte)(n%3==0?3:n%3==1?36:24);
+                Check(Chronicle.Fuse(g,1+n%9) && Chronicle.Fuse(g,1+(n+4)%9),"grafts");
+            }
+            Dress(left,id);Dress(right,id+7);
+        }
         TideDuel battle=null;
         try{
             c.Seek(now);c.Choose(0,now);Tick(2);c.Choose(1,now);Tick(.58f);Click(30);
             Set("friend",left);Set("enemy",right);Set("trial",true);
             Do("State",FirstLight.Chapter.Fight,now);
             battle=(TideDuel)Read("duel");
+            if(carnival)Check(battle.climate==(1+id)%4,"venue");
             var actors=(Transform[])Read("runners");var sides=(Transform[])Read("portraits");
             float age=0,depth=0,stalemate=0,both=0,miss=0,window=0,worst=0,show=0,occluded=0;
             var watch=Watch.StartNew();double last=0;

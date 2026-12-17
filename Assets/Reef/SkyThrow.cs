@@ -7,6 +7,7 @@ namespace Luma {
         // Move an existing character in metres, never rescale the garden, arena or viewer.
         bool showing,big,following,raising;
         float reveal,castTime,ascent,releaseX,upFrom,trackTime,tinySize,fullSize,viewDepth;
+        float horizonDepth=32;
         float homeHeading,homePace,normalMetre,normalDepth;
         readonly System.Collections.Generic.List<MeshFilter> starMeshes=new System.Collections.Generic.List<MeshFilter>(96);
         V homeFeet,heldFeet,launchAt,trackedFinger;
@@ -70,7 +71,7 @@ namespace Luma {
             // The Sunbird fully extends the tips of both wings after takeoff.
             float stroke=pupil.plan.frame==FrameKind.Sunbird?.124f:0;
             // Secondary fins can swing a further 17 degrees during the finale.
-            bool fins=pupil.plan.graft==6 || pupil.plan.graft==7;
+            bool fins=pupil.plan.graft==6 || pupil.plan.graft==7 || pupil.plan.secondaryGraft==6 || pupil.plan.secondaryGraft==7;
             if(fins)stroke+=.109f;
             foreach(var item in starMeshes){
                 var mesh=item.sharedMesh;
@@ -89,9 +90,11 @@ namespace Luma {
             starMeshes.Clear();
             if(rise<.4f || !float.IsFinite(rise))return;
             float head=(GroundDrop-(biome==1?.23f:.01f))/.626f;
+            // Preserve the actual 19 m scale. Tall crowns and orbiting pieces need more sky.
+            horizonDepth=Max(22f,19f*rise-head);
             float limit=fins?7.47f:6.78f;
             fullSize=Clamp((limit+head)/rise,3.07f,normalMetre);
-            viewDepth=Max(normalDepth,Min(limit,rise*fullSize-head));
+            viewDepth=Max(normalDepth,rise*fullSize-head);
         }
         void Toss(){
             if(!showing || Frozen || reveal<.9f || castTime<1.18f)return;
@@ -146,7 +149,7 @@ namespace Luma {
             float metre=Lerp(tinySize,fullSize,giant);
             metre=Lerp(metre,.028f,SmoothStep(0,1,miniature));
             metre=Lerp(metre,19f,horizon);
-            feet.z=Lerp(feet.z,21f,horizon);
+            feet.z=Lerp(feet.z,horizonDepth,horizon);
             if(!following)feet.y+=miniature*.12f;
             float hop=JumpShape();
             encoreLean=MoveTowards(encoreLean,big && handRun && castTime<=handUntil?Clamp(handLast*1.9f,-1,1):0,dt*3.8f);

@@ -4,17 +4,18 @@ using V=UnityEngine.Vector3;
 namespace Luma {
     public sealed partial class FirstLight {
         Transform booth;
-        readonly Transform[] slips=new Transform[55];
+        public const int SlipCount=90;
+        readonly Transform[] slips=new Transform[SlipCount];
         int stock;
         float stolen=-30;
         float cosmic,miniature;
         bool vast,pocketSize;
         void BindBooth(Transform desk){
             booth=desk.Find("Booth");
-            for(int i=8;i<55;i++)slips[i]=booth.Find("Slip"+i);
+            for(int i=8;i<SlipCount;i++)slips[i]=booth.Find("Slip"+i);
         }
         void ClearBooth(){
-            for(int i=8;i<55;i++)Show(slips[i],false);
+            for(int i=8;i<SlipCount;i++)if(slips[i])Show(slips[i],false);
             booth.localPosition=new V(0,eyeY,.96f);
             Show(booth,true);
         }

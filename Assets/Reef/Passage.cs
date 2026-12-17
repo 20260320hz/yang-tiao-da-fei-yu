@@ -101,6 +101,7 @@ namespace Luma
             }
             entered=t;Step=next;buttons=0;
             Show(wilds,next==Chapter.Hub);
+            F("Horizon").localScale=V.one*(next==Chapter.Hub?2.12f:1f);
             lastGarden=-1;
             Show(garden,false);
             Show(title,true);

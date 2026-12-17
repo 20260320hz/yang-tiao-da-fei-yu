@@ -100,6 +100,7 @@ namespace Luma
         }
         public void Seek(float elapsed)
         {
+            if(menu==Desk.Fitting)FitFrame(preview?1f/24:Min(.1f,Time.unscaledDeltaTime));
             if(Frozen)return;
             Layout(elapsed);
             float y=eyeY;

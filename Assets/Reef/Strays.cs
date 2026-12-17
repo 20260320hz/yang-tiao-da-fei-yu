@@ -91,9 +91,18 @@ namespace Luma {
             cub.localScale=V.Scale(cub.localScale,new V(1+.13f*excitement,1-.136f*excitement,1+.06f*excitement));
             SnackMotion();
             if(u<1)return;
+            int first=ingredient,second=pickedSnack;
             if(pickedSnack>=0)RestoreTable();
             int toy=offered;offered=wandering=-1;curiosity=0;
             Show(finds,false);
+            if(first>=0 && second>=0 && challenge==0){
+                Digest(recipes[first]);Digest(toy);
+                dishLabel=DishLabel(first,second);dishTime=3.15f;
+                return;
+            }
+            Digest(toy);
+        }
+        void Digest(int toy){
             var h=habitat;
             // One spectacular meal per age. Later meals count as three bites
             // in the normal habit tally. Normal feeding can still outweigh it.

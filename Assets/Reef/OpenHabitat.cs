@@ -32,6 +32,11 @@ namespace Luma {
             for(int i=0;i<landscapes.Length;i++){
                 landscapes[i]=wilds.Find("Biome"+i);
                 water[i]=landscapes[i].Find("Ripples");
+                // The farthest performers can outgrow the old 22 m sea and 37 m sky.
+                // Move only the distant painted shell. Keep nearby props and the viewer fixed.
+                var skyWall=landscapes[i].Find(i==1?"BlueWater":"Sky");
+                skyWall.localScale=V.one*(i==1?3.7f:2.2f);
+                if(i==1)skyWall.localPosition=V.down*3.24f;
             }
             string[] names={"MoonPool","LuminousReeds","PoolVeins","TideLily"};
             for(int j=0;j<names.Length;j++)oldDecor[j]=garden.Find(names[j]);
@@ -205,7 +210,7 @@ namespace Luma {
             garden.localPosition=new V(0,eyeY-GroundDrop,FieldDistance);
             garden.localScale=V.one*FieldSize;
             RangeStep(dt);Parade();HatchRibbons(dt);
-            if(shopping){Arrange();return true;}
+            if(shopping){Arrange(dt);return true;}
             if(tasting){TasteFrame(dt);return true;}
             WanderFind(dt);
             if(juggling){PlayBall(dt);return true;}

@@ -88,6 +88,16 @@ namespace Luma {
             }
             range.gameObject.SetActive(false);
         }
+        // Refresh shared outdoor meshes without rebuilding the interactive garden.
+        public static void BakeValley(){
+            cache=new System.Collections.Generic.Dictionary<string,Mesh>();
+            var mount=new GameObject("Range preview");
+            try{
+                var paint=Mat("Glen");
+                Biome(mount.transform,0,paint);Biome(mount.transform,2,paint);
+                AssetDatabase.SaveAssets();
+            }finally{Object.DestroyImmediate(mount);}
+        }
         static void Biome(Transform root,int kind,Material paint){
             var field=Node(root,"Biome"+kind);
             var rng=new Random(1709+kind);
@@ -125,7 +135,8 @@ namespace Luma {
                     land.Surface(192,9,0,(u,v)=>{
                         float a=2*PI*u;
                         float wave=.5f+.22f*Sin(5*a+phase)+.14f*Sin(13*a)+.12f*Sin(21*a+phase)+.064f*Sin(47*a);
-                        float h=(.12f+wave)*(2.1f+3.86f*k);
+                        float valley=SmoothStep(0,1,InverseLerp(.13f,.61f,Abs(DeltaAngle(0,a*Rad2Deg))*Deg2Rad));
+                        float h=(.12f+wave)*(2.1f+3.86f*k)*Lerp(.32f,1,valley);
                         return Rad(a,dist+1.4f*Sin(6*a)+v*2.7f+.51f*Sin(a*16),-1+v*h);
                     },(u,v)=>U(k+2,.18f+.53f*v+.16f*Sin(2*PI*19*u+phase+v*.72f)+.081f*Sin(PI*82*u)));
                 }
@@ -140,10 +151,12 @@ namespace Luma {
             }
             for(int j=0;j<(cloud?21:8);j++){
                 float a=j*2.39996f;
+                if(!cloud && Cos(a)>.86f)a+=.87f;
                 Cloud(Rad(a,cloud?R(8,19):R(20,27),cloud?R(-4,-1.7f):R(6,10)),R(1.6f,3.6f));
             }
             for(int i=0;i<(cloud?10:43);i++){
                 float a=i*2.39996f+.6f;float dist=R(7.1f,12.5f);
+                if(Cos(a)>.93f)a=Sign(Sin(a))*.51f;
                 var p=Rad(a,dist,cloud?R(.1f,4):-.12f);float h=R(.72f,2.08f);
                 if(cloud){
                     accents.Ball(14,p.x,p.y-.53f,p.z,.97f,.65f,.92f,0,10);

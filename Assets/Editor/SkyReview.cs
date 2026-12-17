@@ -11,6 +11,9 @@ public static class SkyReview {
     const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
     const string folder="Logs/Parade/";
     static void Check(bool ok,string message){if(!ok)throw new InvalidOperationException(message);}
+    public static void Valley(){
+        ReefMaker.BakeValley();Run();
+    }
     public static void Bake(){
         ReefMaker.BakeLife();
         Run();
@@ -84,6 +87,24 @@ public static class SkyReview {
             tex.ReadPixels(new Rect(0,0,w,h),0,0,false);
             File.WriteAllBytes(folder+label+".jpg",tex.EncodeToJPG(92));
         }
+        void CheckVisible(int form){
+            Color32[] Screen(){
+                cam.Render();RenderTexture.active=rt;
+                tex.ReadPixels(new Rect(0,0,w,h),0,0,false);
+                return tex.GetPixels32();
+            }
+            var on=Screen();
+            pet.gameObject.SetActive(false);
+            Color32[] off;
+            try{off=Screen();}finally{pet.gameObject.SetActive(true);}
+            int pixels=0;
+            for(int i=0;i<on.Length;i++){
+                var a=on[i];var b=off[i];
+                if(Math.Abs(a.r-b.r)+Math.Abs(a.g-b.g)+Math.Abs(a.b-b.b)>30)pixels++;
+            }
+            Debug.Log($"Giant pixels form={form} visible={pixels} depth={pet.position.z:F2}");
+            Check(pixels>w*h/80,"Occluded giant "+form);
+        }
         bool record=false;
         void Step(float dt=1f/24){
             time+=dt;c.Seek(time);
@@ -127,6 +148,11 @@ public static class SkyReview {
                     // identical constructors and the real camera, transforms and hit tests.
                     Genome dna=form==0?LifeReview.Specimen(4857+variant,0,0):LifeReview.Exemplar((form-1)%9,variant%48);
                     if(form==10)dna.keepsake=7;
+                    if(Array.IndexOf(Environment.GetCommandLineArgs(),"-wildcasts")>=0){
+                        dna.anomaly=(byte)(1+(form+variant)%5);
+                        Chronicle.Fuse(dna,1+(form+variant)%9);
+                        Chronicle.Fuse(dna,1+(form+variant+5)%9);
+                    }
                     Set("friend",dna);Set("pupil",null);Set("challenge",dna.Age);
                     Wait(3);
                 }
@@ -167,6 +193,13 @@ public static class SkyReview {
                     Check(Active("TideDesk/Key38") && !Active("TideDesk/Key36"),"Missing dance switch");
                     Check(Find(club).GetComponentsInChildren<Collider>(true).Length==0,"Decor caught input");
                     Project(family,-1);
+                    if(Array.IndexOf(Environment.GetCommandLineArgs(),"-wildcasts")>=0){
+                        Click(53);Wait(47);
+                        Check(Mathf.Abs(pet.lossyScale.x-19)<.05f,"Extreme size missing");
+                        Project(family,5);Wait(13);Project(family,6);Shot("horizon"+form);
+                        if(!suite)CheckVisible(form);
+                        Click(54);Wait(46);
+                    }
                     int Votes()=>(int)Read("cheers");
                     float head=(float)Read("eyeY");
                     void Finger(float x,bool valid=true){

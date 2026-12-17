@@ -91,7 +91,7 @@ namespace Luma
                 };
                 unhatched=g.origin!=0 && !g.Ash && g.Age==0 && g.Mass==0;
                 potential=g.origin==0?0:Math.Clamp(1-Max(g.Age/6f,g.Mass/114f),0,.848f);
-                maximum=hp=169+(g.hp-92)*2/5+g.lift/5+(int)Round(18*potential)+(g.HasRelic(5)?9:0)+(g.anomaly==4?18:g.anomaly==5?-9:0)+(g.Pact(3)?12:0);
+                maximum=hp=169+(g.hp-92)*2/5+g.lift/5+(int)Round(18*potential)+(g.primary==5?12:g.HasRelic(5)?9:0)+(g.anomaly==4?18:g.anomaly==5?-9:0)+(g.Pact(3)?12:0);
                 pos=new V((side==0?-1:1)*1.17f,0,side==0?-.31f:.31f);
                 previous=pos;face=Unit(-pos);anatomy=Anatomy.Express(this);
                 orbit=g.Allele(4)<.5f?-1:1;
@@ -160,9 +160,9 @@ namespace Luma
         void UpdateTimers(int i){
             var me=units[i];
             me.recoverDelay-=Tick;
-            me.wingRest-=Tick*(me.gene.HasRelic(7)?1.32f:1);
-            if(me.gene.HasRelic(1) || me.gene.anomaly==1)me.defence-=.14f*Tick;
-            if(me.gene.HasRelic(8) || me.gene.anomaly==3)me.attack-=.08f*Tick;
+            me.wingRest-=Tick*(me.gene.primary==7?1.46f:me.gene.HasRelic(7)?1.32f:1);
+            if(me.gene.HasRelic(1) || me.gene.anomaly==1)me.defence-=(me.gene.primary==1?.21f:.14f)*Tick;
+            if(me.gene.HasRelic(8) || me.gene.anomaly==3)me.attack-=(me.gene.primary==8?.125f:.08f)*Tick;
             if(me.gene.Pact(1)){
                 me.defence+=Tick*.16f;
                 if(me.stamina<100)me.stamina=Min(100,me.stamina+Tick*6);
@@ -178,7 +178,7 @@ namespace Luma
             }
             if(me.stamina<14)me.tiredTicks++;
             if(me.recoverDelay<=0 && me.wind<=0 && me.dodge<=0 && me.dash<=0 && me.guard<=0 && me.grounded)
-                me.stamina=Min(100,me.stamina+Tick*((me.stamina<21?23:15)+(me.gene.HasRelic(6)?2:0)+(me.gene.anomaly==5?4:0)-(me.gene.anomaly==3?2:0)));
+                me.stamina=Min(100,me.stamina+Tick*((me.stamina<21?23:15)+(me.gene.primary==6?3:me.gene.HasRelic(6)?2:0)+(me.gene.anomaly==5?4:0)-(me.gene.anomaly==3?2:0)));
             me.mute-=Tick;me.attack-=Tick;me.defence-=Tick;me.guard-=Tick;me.impact-=Tick;
             me.dodge-=Tick;me.rest-=Tick;me.flash-=Tick;me.chill-=Tick;me.mark-=Tick;
             me.fracture-=Tick;me.momentum-=Tick;me.wake-=Tick;me.stagger-=Tick;me.advantage-=Tick;me.resisted-=Tick;
@@ -467,7 +467,7 @@ namespace Luma
             V turn=me.dash>0?me.heading:face;
             var side=V.Cross(V.UnitY,me.face);
             float yaw=Atan2(V.Dot(side,turn),V.Dot(me.face,turn));
-            if(g.HasRelic(3) || g.anomaly==2)desired*=1.12f;
+            if(g.HasRelic(3) || g.anomaly==2)desired*=g.primary==3?1.17f:1.12f;
             if(g.anomaly==1 || g.anomaly==4)desired*=.93f;
             arena.Steer(i,me,desired,grip,me.stroke*thrust,Clamp(yaw*12,me.dash>0?3.2f:10.3f));
         }
@@ -599,9 +599,9 @@ namespace Luma
                 b.storedHits++;
                 amount=Math.Max(1,amount-strain);
             }
-            if(!block && ram && a.gene.HasRelic(9))amount+=3;
-            if(!block && !ram && form==Form.Fan && a.gene.HasRelic(2))amount+=3;
-            if(block && b.gene.HasRelic(4))amount=Math.Max(1,amount-2);
+            if(!block && ram && a.gene.HasRelic(9))amount+=a.gene.primary==9?5:3;
+            if(!block && !ram && form==Form.Fan && a.gene.HasRelic(2))amount+=a.gene.primary==2?5:3;
+            if(block && b.gene.HasRelic(4))amount=Math.Max(1,amount-(b.gene.primary==4?3:2));
             if(a.gene.Pact(5) && a.hp*3<a.maximum && !block && TideArts.IsMelee(id) && a.Spend(4))
                 amount+=a.gene.Combo==2?8:5;
             if(ram)a.ramCount++;
