@@ -112,6 +112,17 @@ def check_fry(scene, buf):
         while children:
             node=scene['nodes'][children.pop()]
             children.extend(node.get('children',[]))
+            if node['name']=='ShellPin':
+                names={scene['nodes'][j]['name'] for j in node.get('children', [])}
+                if names!={'Pin0','Pin1','Pin2','Pin3'} or len(node['children'])!=4:
+                    raise ValueError('Expected four hairpin choices')
+                continue
+            if node['name'] in ('Pin0','Pin1','Pin2','Pin3'):
+                part=scene['meshes'][node['mesh']]['primitives'][0]
+                if (scene['materials'][part['material']].get('name')!='Silk'
+                        or scene['accessors'][part['indices']]['count']<120):
+                    raise ValueError('Incomplete birth pin')
+                continue
             if node['name'] in ('BrowL','BrowR'):
                 if 'mesh' not in node:
                     raise ValueError('Missing brow geometry')
@@ -130,7 +141,8 @@ def check_fry(scene, buf):
             coords=scene['accessors'][prim['attributes']['POSITION']]
             y=node.get('translation',[0,0,0])[1]
             bounds[node['name']]=[coords[key][1]+y for key in ('min','max')]
-            found.add(node['name'])
+            if node['name'] not in ('SmileLids', 'BlinkLids'):
+                found.add(node['name'])
         if found!=expected:
             raise ValueError('Wrong body parts: '+str(found))
         for leg in ['LegL','LegR']:
@@ -202,7 +214,7 @@ def check_portal_collider(apk):
         raise ValueError('Wrong portal collider owner, enabled flag or radius')
 
 
-def check_quest(scene, buf, apk, require_poke=False):
+def check_quest(scene, buf, apk, require_poke=False, require_reunion=False):
     """Check the baked trial, label pixels and UVs, and opening set."""
     nodes = scene['nodes']
 
@@ -223,6 +235,27 @@ def check_quest(scene, buf, apk, require_poke=False):
 
     roots = scene['scenes'][scene['scene']]['nodes']
     root = child({'children': roots}, 'FirstLight')
+    if require_reunion:
+        def mesh_at(path, minimum=30):
+            node = root
+            for name in path.split('/'):
+                node = child(node, name)
+            meshes = scene['meshes'][node['mesh']]['primitives']
+            if not meshes or sum(scene['accessors'][m['indices']]['count'] for m in meshes) < minimum:
+                raise ValueError(f'Empty prop in exported scene: {path}')
+
+        for state in ('SmileLids', 'BlinkLids'):
+            mesh_at('Garden/Cub/Lineage/Fry/Head/' + state)
+        for side in 'LR':
+            for graft in (7, 8, 9):
+                mesh_at(f'QuestGifts/Prize/Graft{graft}{side}')
+        for kind in range(4):
+            mesh_at(f'Garden/Cub/Lineage/Fry/Head/ShellPin/Pin{kind}')
+        for prop in ('Bump', 'Heart'):
+            mesh_at('QuestGifts/Pet/Cue/' + prop)
+        child(child(root, 'Seed'), 'PeekTail')
+        child(child(root, 'ReefTrial'), 'Seconds')
+        print('Reunion: peek, second serving, smile, four pins, two responses, six trophy meshes.')
     if require_poke:
         head = root
         for name in ('Garden', 'Cub', 'Lineage', 'Fry', 'Head'):
@@ -291,10 +324,10 @@ def check_quest(scene, buf, apk, require_poke=False):
 
 
 def check(apk, require_range=False, require_showcase=False, require_arrival=False, require_fry=False,
-          require_quest=False, require_poke=False):
+          require_quest=False, require_poke=False, require_reunion=False):
     scene, buf = read_scene(apk)
-    if require_quest or require_poke:
-        check_quest(scene, buf, apk, require_poke)
+    if require_quest or require_poke or require_reunion:
+        check_quest(scene, buf, apk, require_poke or require_reunion, require_reunion)
         require_fry = True
     if require_fry:
         check_fry(scene, buf)
@@ -480,6 +513,8 @@ if __name__ == '__main__':
                         help='Require trial entrance, collider, intro and all fry checks (Pillow)')
     parser.add_argument('--require-poke', action='store_true',
                         help='Require nursery brow meshes plus all quest and fry checks')
+    parser.add_argument('--require-reunion', action='store_true',
+                        help='Also verify physical quest gifts, shell pins and expressions')
     args = parser.parse_args()
     check(args.apk, args.require_range, args.require_showcase, args.require_arrival, args.require_fry,
-          args.require_quest, args.require_poke)
+          args.require_quest, args.require_poke, args.require_reunion)
