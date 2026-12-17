@@ -4,7 +4,8 @@ param(
     [ValidateSet('Check','Build','Emulator','Headset')][string]$Stage = 'Check',
     [string]$Apk,
     [string]$Device,
-    [switch]$VerifyOnly
+    [switch]$VerifyOnly,
+    [switch]$CheckInstalled
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -36,6 +37,20 @@ function Get-PreludeHash([string]$File) {
     $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $File).Hash
     Write-Host "SHA256 $hash"
     return $hash
+}
+function Test-PreludeInstalled([string]$Serial, [string]$Expected) {
+    # Compare the bytes that Package Manager actually exposes. A timed out
+    # replace can have succeeded. Never retry blindly or remove an older app.
+    $locations = @(adb -s $Serial shell pm path $package)
+    if ($LASTEXITCODE -ne 0) { return $false }
+    $base = @($locations | Where-Object { $_ -match '^package:/[A-Za-z0-9~_+=./-]+/base\.apk$' })
+    if ($base.Count -ne 1) { return $false }
+    $result = @(adb -s $Serial shell sha256sum $base[0].Substring(8))
+    if ($LASTEXITCODE -ne 0 -or $result.Count -ne 1 -or $result[0] -notmatch '^([A-Fa-f0-9]{64})\s') { return $false }
+    return $Matches[1] -eq $Expected
+}
+if ($CheckInstalled -and ($VerifyOnly -or $Stage -notin 'Headset','Emulator')) {
+    throw 'Use -CheckInstalled with Headset or Emulator and without -VerifyOnly.'
 }
 Test-PreludeProject
 if ($Stage -eq 'Check') {
@@ -93,8 +108,22 @@ if ($Stage -eq 'Emulator') {
 }
 Write-Host "Verified target: $type"
 if ($VerifyOnly) { return }
-$install = Invoke-PreludePico @('app','install',$Apk,'--device',$Device,'--replace')
-if (!$install.installed) { throw 'Install failed' }
+$installIssue=$false
+if (!$CheckInstalled) {
+    try {
+        $install = Invoke-PreludePico @('app','install',$Apk,'--device',$Device,'--replace')
+        if (!$install.installed) { throw 'No install receipt' }
+    } catch {
+        $installIssue=$true
+        Write-Warning 'PICO CLI did not confirm installation. Verifying the installed APK before launch.'
+    }
+}
+if (!(Test-PreludeInstalled $Device $hash)) {
+    throw 'Cannot verify the installed base.apk against the selected build. No launch, uninstall or data clearing.'
+}
+if ($installIssue) { Write-Warning 'The installed SHA256 matches despite the missing receipt.' }
+Write-Host 'Installed APK verified by SHA256.'
+if ($CheckInstalled) { return }
 $launch = Invoke-PreludePico @('app','launch',$package,'--device',$Device)
 if (!$launch.activityStarted) { throw 'Launch failed' }
 Start-Sleep -Seconds 5

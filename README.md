@@ -38,6 +38,8 @@ pwsh -NoProfile -File Tools/ReviewFry.ps1 -Check Campaign -PairMeals -Cycles 2 -
 pwsh -NoProfile -File Tools/VerifyTides.ps1
 ```
 
+安装只对已确认的目标执行。先把本次 APK 路径存进 `$apk`、设备编号存进 `$headset`。执行 `pwsh -NoProfile -File Tools/Prelude.ps1 Headset -Device $headset -Apk $apk -CheckInstalled` 仅读取设备上的安装包校验值，不安装或打开。模拟器用 Emulator。正常安装会先核对文件再启动，安装命令回执异常但设备上已是同一包时会警告。校验失败会停下，不卸载、不清数据。
+
 ### 再玩一局
 
 - 想直接试双拼，在第一次喂食前点返回 → 万物投喂 → 双拼孵化。点键盘再点香蕉。重复点第一件可以撤回，吃下前点返回可以取消。
