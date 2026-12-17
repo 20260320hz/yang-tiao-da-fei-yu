@@ -69,6 +69,20 @@ public static class DeskPoseReview {
                     Need((int)Act("Contact",hit,0f)==id+10,"stationary fingertip lost "+id);
                 };
             }
+            // Suspending the opening must preserve its position even if
+            // Unity delivers the focus and background callbacks out of order.
+            foreach(bool focusFirst in new[]{true,false}){
+                Write("begun",true);Write("start",5f);c.preview=false;
+                try{
+                    Write(focusFirst?"focusLost":"appPaused",true);Act("SystemTransition",false,7.3f);
+                    Write(focusFirst?"appPaused":"focusLost",true);Act("SystemTransition",true,8f);
+                    Write(focusFirst?"focusLost":"appPaused",false);Act("SystemTransition",true,13f);
+                    Need((bool)type.GetField("systemHold",Flags).GetValue(c),"resumed before both cleared");
+                    Write(focusFirst?"appPaused":"focusLost",false);Act("SystemTransition",true,19f);
+                    float start=(float)type.GetField("start",Flags).GetValue(c);
+                    Need(Mathf.Abs(19f-start-2.3f)<.001f,"opening jumped across system overlay");
+                }finally{c.preview=true;Write("begun",false);}
+            }
             // Identity tracking may precede the floor. Acquire the real pose
             // in the opening blackout, before any interactive page appears.
             Act("PlaceStage",Pose.identity);Act("BeginArrival");

@@ -54,7 +54,7 @@ namespace Luma {
         void FrameStage(Pose p,float t,float dt){
             if(!GroundPose(p,out _))return;
             lastPose=p;
-            if(!positioned && t>=7.55f && !Frozen && !focusLost){
+            if(!positioned && t>=7.55f && !Frozen && !Suspended){
                 positioned=true;
                 PlaceStage(p);
             }

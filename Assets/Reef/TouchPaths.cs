@@ -79,16 +79,38 @@ namespace Luma
             positioned=true;
             return true;
         }
-        bool focusLost;
+        bool focusLost,appPaused,systemHold;
+        float holdTime;
+        bool Suspended=>focusLost || appPaused;
         void OnApplicationFocus(bool focused){
+            bool previous=Suspended;
             focusLost=!focused;
-            if(!focused && begun && !preview)OnApplicationPause(true);
+            SystemTransition(previous,Time.time);
         }
         void OnApplicationPause(bool paused){
-            if(!paused)return;
+            bool previous=Suspended;
+            appPaused=paused;
+            SystemTransition(previous,Time.time);
+        }
+        // Focus and pause may arrive in either order. Resume only when both
+        // have cleared. Ignore time spent at Home while watching the opening.
+        void SystemTransition(bool previous,float now){
+            if(previous==Suspended)return;
+            if(!Suspended){
+                if(systemHold){
+                    start=now-holdTime;
+                    if(source)source.UnPause();
+                    systemHold=false;
+                }
+                return;
+            }
             if(begun && !preview && !Frozen && (Step==Chapter.Fight || Step==Chapter.Hub)){
                 if(Step==Chapter.Hub)SaveLab(Step);
-                SetMenu(Desk.Pause,Time.time-start);
+                SetMenu(Desk.Pause,now-start);
+            }else if(begun && !preview && !Frozen){
+                holdTime=now-start;
+                systemHold=true;
+                if(source)source.Pause();
             }
             leftTip.Lost();rightTip.Lost();tap=default;pair=default;wasReady=false;
             leftPalm=rightPalm=default;
@@ -452,7 +474,7 @@ namespace Luma
             return -1;
         }
         void ReadControls(float t){
-            if(focusLost)return;
+            if(Suspended)return;
             var head=Head();
             int aim=t<TutorialAt?-1:Aim(head,false);
             if(!wasReady || Step!=inputPage){
