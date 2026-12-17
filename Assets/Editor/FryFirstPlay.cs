@@ -193,6 +193,14 @@ public static class FryFirstPlay {
             Require(On("QuestGifts/Prize")==won,"winner and prize disagree");
             Require((int)Act("Contact",target.position,0f)==1190,"greeting unreachable");
             Pinch(target,1190);Watch(.98f);Snap("Answer");
+            var reply=Find("TideDesk/Notes").GetComponentInChildren<MeshRenderer>();
+            Require(reply && (int)Read("note")>=0 && (int)Read("trialLine")<0,"lost or double reply");
+            // Check every corner of the actual rendered card, not only its pivot.
+            foreach(var vertex in reply.GetComponent<MeshFilter>().sharedMesh.vertices){
+                var screen=camera.WorldToViewportPoint(reply.transform.TransformPoint(vertex));
+                Require(screen.z>0 && screen.x>.03f && screen.x<.97f && screen.y>.58f && screen.y<.86f,
+                    $"reply cropped or covers face at seat {i}: {screen}");
+            }
             Require(!On("QuestGifts") && Convert.ToBase64String(pet.Pack())==before,"reaction leaked or mutated genes");
             Watch(2.25f);
             if(won){

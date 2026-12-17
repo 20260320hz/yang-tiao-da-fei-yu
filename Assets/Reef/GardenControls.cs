@@ -196,10 +196,16 @@ namespace Luma {
             TrialFrame(t);
             if(!Frozen && compactHub && !toolsOpen && Step==Chapter.Hub && !roaming &&
                 !juggling && !showing && !help && visitorLine<0 && (greeting || TrialVisible))message=-1;
+            // A reply and a trial hint share the space under the result.
+            // Neither replaces the result card or changes the control layout.
+            if(menu==Desk.Play && Step==Chapter.Result && trialLine>=0)message=-1;
             Row(notes,message,ref note);
             notes.localPosition=new V(0,eyeY+(menu==Desk.Play?.176f:menu==Desk.Replay?.31f:.064f),menu==Desk.Play?1.23f:.92f);
-            if(menu==Desk.Play && Step==Chapter.Result)notes.localPosition=new V(0,eyeY+.585f,1.23f);
             notes.localScale=V.one*(menu==Desk.Play?.98f:.80f);
+            if(menu==Desk.Play && Step==Chapter.Result){
+                notes.localPosition=new V(0,eyeY+.286f,1.23f);
+                notes.localScale=V.one*.85f;
+            }
             if(menu==Desk.Play && Step==Chapter.Hub){
                 // A leaping wing and a visitor may both cross the old caption plane.
                 // Hold the prompt still, clear of the jump, at the same angular size.
