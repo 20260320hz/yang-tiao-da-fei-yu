@@ -5,7 +5,18 @@ namespace Luma {
         // Session-only. Reference identity keeps ordinary rematches separate.
         int questStage,questRetries,questOpponent;
         Genome questRival;
-        bool questSettled;
+        bool questSettled,heartReady;
+        TideDuel.Habit questRead;
+
+        // No reroll or hidden stat grant. On a rematch the player remembers
+        // what actually happened, never the opponent's next move.
+        void RecallTrial(){
+            if(questRetries>0){
+                duel.units[0].reading=questRead;
+                if(heartReady)duel.units[0].energy=1;
+            }
+            heartReady=false;
+        }
         bool IsQuestFight=>questRival!=null && enemy==questRival && trial && !ladder &&
             (Step==Chapter.Fight || Step==Chapter.Result);
         int QuestCue {
@@ -29,7 +40,8 @@ namespace Luma {
             }
         }
         void ResetQuest(){
-            prizeBag=0;
+            prizeBag=0;ClearDelivery();
+            heartReady=false;questRead=TideDuel.Habit.Unknown;
             questRival=null;questStage=questRetries=questOpponent=0;questSettled=false;
         }
 
@@ -38,8 +50,8 @@ namespace Luma {
         static Genome QuestChallenger(int index,int retries){
             var rival=index switch {
                 0=>new Genome{seed=0x474c51,width=186,length=107,shell=28,lift=5,pulse=7,fin=56},
-                1=>new Genome{seed=0x4f4149,width=105,fin=254,lift=52,shell=9,pulse=17,tail=182},
-                2=>new Genome{seed=0x434c45,width=161,fin=69,lift=18,shell=31,pulse=58,tail=224},
+                1=>new Genome{seed=0x4f4149,width=105,fin=254,lift=48,shell=13,pulse=31,tail=182},
+                2=>new Genome{seed=0x434c45,width=161,fin=69,lift=16,shell=15,pulse=39,tail=224},
                 _=>throw new System.ArgumentOutOfRangeException(nameof(index))
             };
             var form=index==0?FrameKind.Forge:index==1?FrameKind.Sunbird:FrameKind.Chorus;
@@ -73,9 +85,12 @@ namespace Luma {
             if(Toast){
                 int id=Chronicle.Prize(enemy);
                 if(id>=1 && id<=9 && id!=friend.primary)prizeBag|=1<<id;
-                questStage++;questRetries=0;
+                questStage++;questRetries=0;deliveryQueued=true;
+                questRead=TideDuel.Habit.Unknown;
+            }else{
+                questRetries=Mathf.Min(3,questRetries+1);
+                questRead=TideDuel.Observed(duel.units[1]);
             }
-            else questRetries=Mathf.Min(3,questRetries+1);
         }
     }
 }

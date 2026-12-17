@@ -67,7 +67,12 @@ public static class FryCampaignReview {
         var camera=Camera.main;
         var pose=new Pose(new Vector3(0,1.12f,0),Quaternion.identity);
         var watch=System.Diagnostics.Stopwatch.StartNew();
-        int frame=0,bag=0,fights=0,rank=c.StageRank;
+        bool encourage=Array.IndexOf(Environment.GetCommandLineArgs(),"-comfort")>=0;
+        int frame=0,bag=0,fights=0,rank=c.StageRank,comforts=0;
+        int late=0;long work=0,peak=0;
+        var observed=TideDuel.Habit.Unknown;
+        bool boosted=false;
+        long rate=System.Diagnostics.Stopwatch.Frequency;
         string mark=seed+"_meal";
         float t=FirstLight.TutorialAt+.5f;
         var guide=(Action<float>)Delegate.CreateDelegate(typeof(Action<float>),c,type.GetMethod("GuideFrame",Flags));
@@ -78,7 +83,12 @@ public static class FryCampaignReview {
                 if(ms>0)System.Threading.Thread.Sleep(ms);
             }
             t=FirstLight.TutorialAt+.5f+frame/(float)hz;
+            long begin=System.Diagnostics.Stopwatch.GetTimestamp();
             c.Seek(t);guide(t);
+            long ticks=System.Diagnostics.Stopwatch.GetTimestamp()-begin;
+            work+=ticks;
+            if(ticks>peak)peak=ticks;
+            if(ticks*hz>rate)late++;
         }
         void Wait(Func<bool> ready,int seconds,string what){
             int limit=frame+seconds*hz;
@@ -130,6 +140,10 @@ public static class FryCampaignReview {
                     Need(c.Step==Step.Fight && Cue()==stage,"wrong rival");
                     CheckBag();
                     var d=Get<TideDuel>("duel");
+                    Need(d.units[0].reading==observed && d.units[1].reading==TideDuel.Habit.Unknown,"carried over opponent reads");
+                    if(boosted)Need(d.units[0].Charged,"missing encouragement on retry");
+                    Need(!Get<bool>("heartReady"),"credit not consumed");
+                    boosted=false;
                     int id=PrizeIds[stage],prior=pet.primary,melee=0,seen=0,blocks=0,start=frame;
                     Need(Chronicle.Prize(d.units[1].gene)==id,"rival prize changed");
                     var count=new int[2];
@@ -166,6 +180,15 @@ public static class FryCampaignReview {
                     Wait(()=>On("QuestGifts/Pet"),6,"result gifts");
                     for(int i=0;i<hz;i++)Tick();
                     Snap("result");
+                    observed=win?TideDuel.Habit.Unknown:TideDuel.Observed(d.units[1]);
+                    if(!win && encourage){
+                        Wait(()=>On("ReefTrial/Line14"),3,"comfort hint");
+                        Tap("QuestGifts/Pet",1190);
+                        Wait(()=>On("ReefTrial/Line15"),4,"charged hint");Snap("hug");
+                        Need(Get<bool>("heartReady"),"missing comfort");
+                        boosted=true;comforts++;
+                        CheckBag();
+                    }
                     Need(On(Prize)==newPart && pet.primary==prior,"lost or unexpected reward");
                     if(newPart){
                         Need(On(Prize+"/Graft"+id+"L") && On(Prize+"/Graft"+id+"R") &&
@@ -189,7 +212,7 @@ public static class FryCampaignReview {
                     if(On("TideDesk/Key41")){Tap("TideDesk/Key63",73);Tick();}
                 }
                 Need(bag==0 && pet.HasRelic(7) && pet.HasRelic(8) && pet.HasRelic(9),"collection incomplete");
-                Debug.Log($"FryCampaign seed={seed} cycle={cycle} fights={fights} frames={frame} wall={watch.Elapsed.TotalSeconds:F1}s");
+                Debug.Log($"FryCampaign seed={seed} cycle={cycle} fights={fights} frames={frame} wall={watch.Elapsed.TotalSeconds:F1}s comforts={comforts} workMS={1000d*work/rate/frame:F3} peakMS={1000d*peak/rate:F1} overBudget={late} managedMB={GC.GetTotalMemory(false)/1048576} bytes={pet.Pack().Length}");
             }
         }catch(Exception e){throw new InvalidOperationException($"{mark} {c.Step} frame={frame} {e.Message}",e);}
         finally{Get<TideDuel>("duel")?.Dispose();Object.DestroyImmediate(sky);}

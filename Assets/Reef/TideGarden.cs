@@ -276,6 +276,35 @@ namespace Luma {
                 Homecoming(t);StealCard(t);
             }
         }
+        // Project the last posed face onto each seed's depth in garden space.
+        // Include the rotating pad's half-diagonal, not just the glowing core.
+        // A shallow overlap can still occlude the curved brow from either eye.
+        static V BendStar(V p,int index,V eye,V face){
+            var sight=face-eye;
+            float depth=p.z-eye.z;
+            if(sight.z<=.18f || depth<=.07f || p.z-face.z>=.14f)return p;
+            float ratio=depth/sight.z;
+            V centre=eye+sight*ratio;
+            float halfWidth=.098f+.088f*ratio;
+            float halfHeight=.087f+.063f*ratio;
+            float dx=p.x-centre.x,dy=p.y-centre.y;
+            float blend=(1-E(p.z-face.z,.049f,.14f))*(1-E(Abs(dy),halfHeight*.58f,halfHeight*1.18f));
+            if(blend<=0 || Abs(dx)>=halfWidth*1.35f)return p;
+            if(index==2){
+                // The high fruit crosses both sides. A fixed upper arc lets
+                // it cross the midline without flipping from cheek to cheek.
+                float u=Clamp(dx/(halfWidth*1.35f),-1,1);
+                float arch=1-E(Abs(u),.12f,.87f);
+                p.x+=blend*.32f*halfWidth*Sin(PI*u);
+                p.y+=blend*arch*Max(0,halfHeight-dy);
+            }else{
+                // The other four seeds drift in from their own side.
+                float side=index<2?-1:1;
+                float edge=1-E(Abs(dx),halfWidth,halfWidth*1.35f);
+                p.x+=side*blend*edge*Max(0,halfWidth-side*dx);
+            }
+            return p;
+        }
         void GardenFrame(float t){
 
             Show(garden,true);Show(beast,false);Show(spines[0],false);Show(morphs[0],false);Show(halos[0],false);
@@ -303,6 +332,16 @@ namespace Luma {
             Show(beacon,!completed);
             beacon.localPosition=lightPos+V.back*.117f;
             beacon.localRotation=Quaternion.Euler(0,0,-100*now);
+            // A pending press (including a menu key) must not change paths.
+            // Only an actual pursuit, guide motion or trail takes control.
+            bool idle=leadStar<0 && interest<=0 && trail<0 &&
+                cubSockets.display.young && cub.gameObject.activeInHierarchy;
+            V eye=default,face=default;
+            if(idle){
+                eye=garden.InverseTransformPoint(GroundPose(lastPose,out _)?lastPose.position:
+                    transform.TransformPoint(V.up*eyeY));
+                face=garden.InverseTransformPoint(cubSockets.display.FryFace);
+            }
             for(int j=0;j<fruit.Length;j++){
                 if(completed){Show(fruit[j],false);continue;}
                 float phase=.41f*now+j*2.4f;
@@ -310,6 +349,7 @@ namespace Luma {
                 float y=.082f+.143f*(j%3)+.042f*Sin(phase*2)+
                     (h.weather==2?.058f*Sin(now+j):0);
                 V p=new V(x,y,.046f*Cos(phase));
+                if(idle)p=BendStar(p,j,eye,face);
                 if(picked[j]>0){
                     picked[j]-=dt;Scale(fruit[j],0);food[j]=p;continue;
                 }

@@ -58,7 +58,7 @@ namespace Luma {
             portal.gameObject.SetActive(false);
             var atlas=Mat("FryTrial");
             Transparent(atlas);
-            for(int i=0;i<14;i++){
+            for(int i=0;i<16;i++){
                 var text=new Shape();
                 text.Surface(1,1,0,(u,v)=>new V((u-.5f)*.52f,(.5f-v)*.065f,0),
                     (u,v)=>new Vector2(u,1-(128*i+2+124*v)/2048));

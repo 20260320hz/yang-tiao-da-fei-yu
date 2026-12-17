@@ -19,6 +19,11 @@ public static class FryFirstPlay {
     static void Require(bool ok,string why){
         if(!ok)throw new InvalidOperationException("FirstPlay "+why);
     }
+    public static void CheckHome(){
+        SystemHandReview.Run();
+        DeskPoseReview.Run();
+        Run();
+    }
     public static void BakeAndRun(){
         ReefMaker.AddFirstSteps();
         SystemHandReview.Run();
@@ -194,11 +199,26 @@ public static class FryFirstPlay {
                 Require((int)Act("Contact",prize.position,0f)==1191 && On("QuestGifts/Prize/Graft8L"),"wrong prize");
                 Pinch(prize,1191);Watch(1.6f);Snap("Book");
                 Require(!On("QuestGifts") && Convert.ToBase64String(pet.Pack())==before,"preview consumed reward");
+                bool visit=Array.IndexOf(Environment.GetCommandLineArgs(),"-visitHome")>=0;
+                if(visit)Act("SetBiome",i%3);
                 Pinch(Find("TideDesk/Key46"),56);Watch(1.3f);Snap("Home");
                 Require(player.Step==FirstLight.Chapter.Hub && pet.primary==8 && Motif(pin)==pinId,"fusion or pin lost");
+                if(visit){
+                    var whale=Find("Wilds/Courier");
+                    Require(whale && whale.GetComponentsInChildren<Collider>(true).Length==0,"visitor intercepted a touch");
+                    Until(()=>On("Wilds/Courier"),8,"visitor arrival");
+                    Watch(2.25f);Snap("Arrival");
+                    var where=whale.localToWorldMatrix;
+                    Act("Key",1,t);Watch(.48f);
+                    Require(whale.localToWorldMatrix==where,"visitor moved during pause");
+                    Act("Key",3,t);Watch(1.67f);Snap("Cross");
+                    Require(whale.localToWorldMatrix!=where,"frozen visitor");
+                    Watch(1.89f);Snap("Train");
+                    Until(()=>!On("Wilds/Courier"),10,"exit");
+                }
             }else{
                 Pinch(Find("TideDesk/Key0"),10);Watch(.83f);
-                Require(player.Step==FirstLight.Chapter.Hub && !On("QuestGifts"),"did not return home");
+                Require(player.Step==FirstLight.Chapter.Hub && !On("QuestGifts") && !On("Wilds/Courier"),"did not return home");
             }
             Require(camera.transform.position==pose.position && camera.transform.rotation==pose.rotation,"moved user");
             Debug.Log($"FirstPlay seat={i} eyes={eyeHeight:F2} checks={hits} frames={frame} seconds={t:F2} savedBytes={pet.Pack().Length}");

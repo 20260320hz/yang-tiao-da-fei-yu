@@ -89,7 +89,7 @@ namespace Luma
             }
         }
         void Readout(bool fight){
-            bool detail=!(teachingMeal && challenge==0) && !fight && !juggling && !showing && !greeting && !roaming && Step!=Chapter.Guide && Step!=Chapter.Hatch && Step!=Chapter.Resume &&
+            bool detail=!(Step==Chapter.Hub && crossing>0 && !toolsOpen && !shopping && !tasting) && !(teachingMeal && challenge==0) && !fight && !juggling && !showing && !greeting && !roaming && Step!=Chapter.Guide && Step!=Chapter.Hatch && Step!=Chapter.Resume &&
                 Step!=Chapter.Confirm && Step!=Chapter.Result && Step!=Chapter.Tune && Step!=Chapter.Forge;
             bool twin=detail && Step!=Chapter.Course && Step!=Chapter.Match;
             Show(profile,twin);

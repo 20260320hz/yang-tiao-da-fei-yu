@@ -62,6 +62,7 @@ namespace Luma {
             if(Frozen || Step!=Chapter.Result || duel==null || !duel.Finished ||
                time-stolen<=4.5f || time-greetedAt<3.06f)return;
             greetedAt=time;
+            if(IsQuestFight && questSettled && !Toast)heartReady=true;
             if(resultShelf)Show(resultShelf,false);
             int count=(int)(LifePlan.Fold(friend.seed+(uint)(duels+duel.events.Count))%3);
             afterMatchLine=duel.Draw?98:Toast?92+count:95+count;

@@ -12,6 +12,7 @@ rows = [
     "撒娇 · 摸摸头，戳戳脸",
     "表演 · 敢戳我两下吗？",
     "害羞 · 不许戳脸……两下也不行",
+    "点点她 · 给她打气", "再战满能量 · 这次换我来",
 ]
 
 def strip(index, text):
@@ -45,7 +46,7 @@ def strip(index, text):
 
 
 if __name__ == "__main__":
-    assert len(rows) == 14
+    assert len(rows) == 16
     sheet = Image.new("RGBA",(1024,2048))
     for i, text in enumerate(rows):
         sheet.paste(strip(i,text),(0,i*128))

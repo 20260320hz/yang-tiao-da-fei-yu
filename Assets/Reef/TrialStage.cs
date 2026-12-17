@@ -7,7 +7,7 @@ namespace Luma {
         const int TrialTarget=1188,SecondsTarget=1189;
         const float TrialScale=DeskDepth/.548f,TrialReach=.078f*TrialScale;
         Transform trialStage,portal,orbit,seconds;
-        readonly Transform[] trialLines=new Transform[14];
+        readonly Transform[] trialLines=new Transform[16];
         int trialLine=-1;
         float trialClock;
         void BindTrial(){
@@ -52,6 +52,13 @@ namespace Luma {
             if(banner && Step==Chapter.Result && resultShelf)
                 banner=GiftsLive && (!Toast || resultPrize.gameObject.activeInHierarchy);
             int line=mood?10+FryTemper.Kind(friend):invite || banner?cue:-1;
+            if(!Frozen && IsQuestFight && Step==Chapter.Result && !Toast && questSettled){
+                // Once comforted the next rematch starts charged, even if
+                // the player first goes home. Do not cover the close hug.
+                if(heartReady && t-greetedAt>=2.16f)line=15;
+                else if(GiftsLive && t-entered>=1.74f)line=14;
+                if(line>=14 && !trialLines[line])line=cue;
+            }
             if(line!=trialLine){
                 if(trialLine>=0)Show(trialLines[trialLine],false);
                 trialLine=line;

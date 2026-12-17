@@ -21,6 +21,12 @@ namespace Luma {
         // displays instance the same meshes, never baking a mesh per combination.
         static void PutGrafts(Transform kit,Material enamel){
             for(int source=1;source<=9;source++)for(int side=-1;side<=1;side+=2){
+                string key="Graft"+source+(side<0?"L":"R");
+                GraftArt(source,side,true).Bake(kit,key,"Mixed"+key,enamel).gameObject.SetActive(false);
+            }
+        }
+        // Worn versions need a connecting arm. A prize on a plinth does not.
+        static Shape GraftArt(int source,int side,bool worn){
                 var m=new Shape();
                 var p=new V(side*.32f,.12f,.07f);
                 V Offset(float x,float y,float z)=>p+new V(x*side,y,z);
@@ -29,6 +35,7 @@ namespace Luma {
                     m.Ball(row,a.x,a.y,a.z,w,h,d,tilt*side,sides);
                 }
                 void Arm(int row,V end,float width=.04f){
+                    if(!worn)return;
                     Spindle(m,row,new V(-.084f*side,-.041f,0),new V(side*.154f,-.059f,-.094f),end,width,width*.58f,.87f,7,9);
                 }
                 switch(source){
@@ -121,9 +128,7 @@ namespace Luma {
                     Band(m,7,Offset(-.027f,-.076f,0),Quaternion.Euler(90,0,side*18),.104f,.093f,.015f,16);
                     Nova(m,7,Offset(0,-.016f,.116f),.038f,0);break;
                 }
-                string key="Graft"+source+(side<0?"L":"R");
-                m.Bake(kit,key,"Mixed"+key,enamel).gameObject.SetActive(false);
-            }
+                return m;
         }
     }
 }

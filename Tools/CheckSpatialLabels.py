@@ -268,13 +268,14 @@ def check_quest(scene, buf, apk, require_poke=False, require_reunion=False):
                 raise ValueError('Missing cheek reaction expression')
         print('Poke: both eyebrow meshes verified on nursery head.')
     quest = child(root, 'ReefTrial')
+    row_count = 16 if any(nodes[i].get("name") == "Line14" for i in quest["children"]) else 14
     portal = child(quest, 'Portal')
     model(portal, 1280)
     model(child(portal, 'Fins'), 2072)
     model(child(portal, 'Orbit'), 1056)
     check_portal_collider(apk)
     materials = set()
-    for i in range(14):
+    for i in range(row_count):
         label = child(quest, f'Line{i}')
         prim = model(label, 4, 'FryTrial')
         materials.add(prim['material'])
@@ -300,12 +301,12 @@ def check_quest(scene, buf, apk, require_poke=False, require_reunion=False):
         if atlas.size != (1024, 2048) or paint.get('alphaMode') != 'BLEND':
             raise ValueError('Expected transparent FryTrial 1024x2048 atlas')
         captions = set()
-        for i in range(14):
+        for i in range(row_count):
             tile = atlas.crop((150, i*128+24, 874, i*128+104)).convert('L')
             if sum(tile.histogram()[175:]) < 1200:
                 raise ValueError(f'Empty trial caption {i}')
             captions.add(tile.tobytes())
-        if len(captions) != 14:
+        if len(captions) != row_count:
             raise ValueError('Duplicate trial captions')
 
     splash = child(root, 'FirstSplash')
@@ -320,7 +321,7 @@ def check_quest(scene, buf, apk, require_poke=False, require_reunion=False):
         host = bed if name in ('Sand', 'Coral', 'Outcrops') else splash
         if child(host, name)['mesh'] != child(sea, name)['mesh']:
             raise ValueError(f'Opening missing shared lagoon mesh {name}')
-    print('Quest: portal with enabled 78 mm sphere, 14 atlas lines, opening seabed, fluke and sprays checked.')
+    print(f'Quest: portal with enabled 78 mm sphere, {row_count} atlas lines, opening seabed, fluke and sprays checked.')
 
 
 def check(apk, require_range=False, require_showcase=False, require_arrival=False, require_fry=False,

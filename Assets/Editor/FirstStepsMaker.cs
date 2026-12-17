@@ -16,6 +16,8 @@ namespace Luma {
             BakeTrial(root);BakeIntro(root);
             BakeShellPins(root);
             BakeQuestGifts(root);
+            BakeCourier(root);
+            BakeLids(root.Find("Fry/Head"));
             BakeLids(root.Find("Garden/Cub/Lineage/Fry/Head"));
             BakeFryBrows(root.Find("Garden/Cub/Lineage/Fry/Head"));
             if(root.Find("FirstSteps"))Object.DestroyImmediate(root.Find("FirstSteps").gameObject);

@@ -121,6 +121,7 @@ namespace Luma
                 // Voyage calls RevealFry, which restores the head before this nod.
                 if(arrival && Step==Chapter.Hatch && welcome!=null && welcome.rig.gameObject.activeSelf){
                     float age=elapsed-answered;
+                    welcome.Expression(false,false);
                     welcome.React(11*Bell(age,.68f,1.15f)-4*Bell(age,1.15f,1.48f),5*Bell(age,.78f,1.07f),0);
                 }
                 return;
@@ -225,6 +226,7 @@ namespace Luma
             if(welcome!=null){
                 Show(welcome.rig,visible && t<7.02f);
                 if(visible && t<7.02f)FishCharge(t,down);
+                else welcome.Expression(false,false);
             }
             if(!pool)return;
             Show(pool,visible);
@@ -280,6 +282,8 @@ namespace Luma
                 fish.localPosition=anchor-fish.localRotation*(V.up*(1.08f*size));
                 welcome.Animate(t,1-rush+.82f*spin,Bell(t,1.27f,2.32f),leap,spin,0);
                 welcome.React(6*leap,-4*rush,Clamp01(rush+leap));
+                // She enjoys the jump, then realises how close she is.
+                welcome.Expression(false,t>=2.55f && t<2.87f);
                 return;
             }
             // She hurries over and bends at the hips to look down at the viewer.
@@ -295,7 +299,10 @@ namespace Luma
                 eyeY-.246f+.06f*Bell(t,4.39f,4.97f),2.6f-1.14f*kneel+.13f*recoil),
                 new V(0,eyeY-.03f,1.56f),curl);
             welcome.Animate(t,1-kneel,.27f*recoil,0,recoil,0);
-            welcome.React(10*worry,5*Sin(t*9)*kneel,.48f*kneel+.42f*recoil);
+            // Two little checks for a response, then a sheepish grin.
+            float relief=Bell(t,5.87f,6.40f);
+            welcome.React(10*worry-6*relief,5*Sin(t*9)*kneel-4*relief,.48f*kneel+.42f*recoil);
+            welcome.Expression(Abs(t-5.35f)<.064f || Abs(t-5.62f)<.058f,t>=5.96f && t<6.32f);
         }
 
         void EggLanding(float t,float response){
