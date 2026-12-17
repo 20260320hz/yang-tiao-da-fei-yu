@@ -79,7 +79,7 @@ glb=bytearray(data)
 for i,values in [(1,points),(3,acc[ids.reshape(-1)])]:
     start=n+28+doc['bufferViews'][doc['accessors'][i]['bufferView']]['byteOffset']
     glb[start:start+values.nbytes]=values.tobytes()
-doc['accessors'][1].update(min=points.min(0).tolist(),max=points.max(0).tolist())
+    doc['accessors'][i].update(min=values.min(0).tolist(),max=values.max(0).tolist())
 doc['extensionsUsed']=['KHR_materials_unlit']
 doc['materials'][0]['extensions']={'KHR_materials_unlit':{}}
 header=json.dumps(doc,separators=(',',':')).encode()

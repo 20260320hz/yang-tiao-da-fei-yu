@@ -100,8 +100,47 @@ def check_showcase(scene, buf, arrival=False):
     print('Showcase: 230 additional atlas cells, 6 snacks, 3 arenas, 3 mutation and graft rigs checked.')
 
 
-def check(apk, require_range=False, require_showcase=False, require_arrival=False):
+def check_fry(scene, buf):
+    babies=[n for n in scene['nodes'] if n.get('name')=='Fry']
+    if len(babies)!=6:
+        raise ValueError('Missing birth, nursery, arena or closeup model')
+    expected=set('Head Dress ArmL ArmR LegL LegR FinL FinR Tail HairL HairR'.split())
+    for root in babies:
+        children=list(root.get('children',[]))
+        found=set()
+        bounds={}
+        while children:
+            node=scene['nodes'][children.pop()]
+            children.extend(node.get('children',[]))
+            prim=scene['meshes'][node['mesh']]['primitives'][0]
+            paint=scene['materials'][prim['material']]
+            if paint.get('name')!='MeshyFry' or 'TEXCOORD_0' not in prim['attributes']:
+                raise ValueError('Missing Meshy texture coordinates or material')
+            if 'KHR_materials_unlit' not in paint.get('extensions',{}):
+                raise ValueError('Unexpected lit material on the hatchling')
+            tex=paint['pbrMetallicRoughness']['baseColorTexture']['index']
+            image=scene['images'][scene['textures'][tex]['source']]
+            start=scene['bufferViews'][image['bufferView']].get('byteOffset',0)
+            if image['mimeType']!='image/png' or struct.unpack_from('>II',buf,start+16)!=(2048,2048):
+                raise ValueError('Expected the embedded 2K color map')
+            coords=scene['accessors'][prim['attributes']['POSITION']]
+            y=node.get('translation',[0,0,0])[1]
+            bounds[node['name']]=[coords[key][1]+y for key in ('min','max')]
+            found.add(node['name'])
+        if found!=expected:
+            raise ValueError('Wrong body parts: '+str(found))
+        for leg in ['LegL','LegR']:
+            foot=bounds[leg][0]
+            ratio=(bounds['Dress'][0]-foot)/(bounds['Head'][1]-foot)
+            if abs(foot)>.01 or not .08<ratio<.125:
+                raise ValueError(f'Wrong short leg ratio or ground contact: {ratio}, {foot}')
+    print('Fry: 6 characters, 11 moving parts each, 2K unlit texture, short legs grounded.')
+
+def check(apk, require_range=False, require_showcase=False, require_arrival=False, require_fry=False):
     scene, buf = read_scene(apk)
+    if require_fry:
+        check_fry(scene, buf)
+        require_arrival=True
     if require_showcase or require_arrival:
         check_showcase(scene, buf, require_arrival)
         require_range = True
@@ -278,5 +317,6 @@ if __name__ == '__main__':
                         help='Require the competition build content and all range checks')
     parser.add_argument('--require-arrival', action='store_true',
                         help='Require the first meal rig and competition content')
+    parser.add_argument('--require-fry', action='store_true', help='Require Meshy characters and arrival checks')
     args = parser.parse_args()
-    check(args.apk, args.require_range, args.require_showcase, args.require_arrival)
+    check(args.apk, args.require_range, args.require_showcase, args.require_arrival, args.require_fry)
