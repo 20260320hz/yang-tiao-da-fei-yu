@@ -310,7 +310,7 @@ def makefilm(i):
         im=blank(black)
         pathline(im,[(0,.53),(.303+.041*u,.53)],carmine)
         pathline(im,[(.696-.041*u,.53),(1,.53)],carmine)
-        letter(im,'孵了个离谱',(.5,.492),.156,paper,spacing=.056)
+        letter(im,'养条大肥鱼',(.5,.492),.156,paper,spacing=.056)
         if i>628:letter(im,'回声',(.5,.676),.034,verm,spacing=.063)
     elif a==660:im=blank(black)
     else:

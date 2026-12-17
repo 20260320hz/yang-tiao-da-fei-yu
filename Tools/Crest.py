@@ -1,4 +1,4 @@
-"""Crest: render the 15s review film and game identity from source."""
+"""Crest: render the review film and game identity from source."""
 import sys, subprocess, io
 from pathlib import Path
 import numpy as np
@@ -10,26 +10,31 @@ out.mkdir(exist_ok=True,parents=True)
 def vector(width):
     # Original title plate. Letterforms are typeset on a sloping, extruded baseline.
     im=Image.new('RGBA',(1840,900));d=ImageDraw.Draw(im)
-    deep='#14132f';gold='#ffce54';ice='#84f8ed';red='#ff574e'
+    deep='#101d52';gold='#78ebff';ice='#9ff5ff';red='#4065c4'
     def star(x,y,n,r,hue):
         pts=[(x+math.cos(i*math.pi/n)*r*(1 if i%2==0 else .41),y+math.sin(i*math.pi/n)*r*(1 if i%2==0 else .41)) for i in range(n*2)]
         d.polygon(pts,fill=hue,outline=deep,width=7)
     for j,(x,y,r) in enumerate([(117,388,86),(530,216,39),(1328,156,74),(1620,582,91),(402,709,58),(1795,206,32)]):
         star(x,y,4,r,[gold,ice,red][j%3])
-    # A witness trying to peek over the type.
-    for x,y,r in [(897,160,113),(1052,144,90)]:
-        d.ellipse((x-r,y-r,x+r,y+r),fill='#fff8df',outline=deep,width=16)
-        d.ellipse((x-r*.65,y-r*.29,x+r*.24,y+r*.68),fill=deep)
-        d.ellipse((x-r*.50,y-r*.14,x-r*.22,y+r*.14),fill='white')
-    for i,char in enumerate('孵了个离谱'):
+    # A little spouting whale looks out from the title.
+    d.polygon([(1165,173),(1260,55),(1274,137),(1362,138),(1268,221),(1139,241)],fill='#5079de',outline=deep,width=17)
+    d.ellipse((773,65,1204,329),fill='#497bdf',outline=deep,width=16)
+    d.pieslice((790,98,1191,315),0,180,fill='#d1fbff')
+    for x,y in [(885,178),(1030,159)]:
+        d.ellipse((x-35,y-45,x+35,y+45),fill=deep)
+        d.ellipse((x-26,y-33,x-1,y-8),fill='white')
+    d.arc((937,180,982,225),5,175,fill=deep,width=10)
+    for x,y in [(834,51),(904,27),(966,37)]:
+        d.ellipse((x-17,y-18,x+17,y+18),fill=ice,outline=deep,width=5)
+    for i,char in enumerate('养条大肥鱼'):
         slab=Image.new("RGBA",(580,610));ink=ImageDraw.Draw(slab)
         font=ImageFont.truetype('C:/Windows/Fonts/msyhbd.ttc',[363,298,311,371,366][i])
-        for off,sw,tint in [(44,31,deep),(23,31,deep),(0,31,deep),(29,13,'#c64663'),(17,12,red),(0,9,deep),(0,5,gold if i>2 else '#f5fff3')]:
+        for off,sw,tint in [(44,31,deep),(23,31,deep),(0,31,deep),(29,13,'#233c88'),(17,12,red),(0,9,deep),(0,5,gold if i>2 else '#f5fff3')]:
             ink.text((290,267+off),char,anchor='mm',font=font,fill=tint,stroke_width=sw,stroke_fill=tint)
         slab=slab.rotate([11,-7,5,9,-8][i],resample=Image.Resampling.BICUBIC)
         im.alpha_composite(slab,([273,574,855,1160,1500][i]-290,[474,447,452,404,374][i]-267))
     d.rounded_rectangle((559,700,1333,817),58,fill=deep,outline=ice,width=7)
-    d.text((947,752),'H A T C H   G O N E   W I L D',anchor='mm',fill=ice,font=ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',48))
+    d.text((947,752),'C H U B B Y   F I S H',anchor='mm',fill=ice,font=ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',48))
     star(1603,254,4,75,'#fffce7')
     buf=io.BytesIO();im.resize((width,round(width*900/1840)),Image.Resampling.LANCZOS).save(buf,'PNG')
     return buf.getvalue()
@@ -39,7 +44,7 @@ def atlas():
     logo=Image.open(io.BytesIO(vector(1760)))
     img.paste(logo,((2048-logo.width)//2,(1024-logo.height)//2))
     d=ImageDraw.Draw(img)
-    for j,text in enumerate(["轻碰光卵，或捏合","唤醒光卵","它记住你了","看向它，捏合召回"]):
+    for j,text in enumerate(["碰一碰，唤醒小鱼","唤醒小鱼","它记住你了","看向它，捏合召回"]):
         y=1152+256*j
         font=ImageFont.truetype("C:/Windows/Fonts/msyhbd.ttc",79)
         d.rounded_rectangle((441,y-88,1607,y+88),radius=88,fill=(5,11,30,216),outline='#88b3cd',width=3)
