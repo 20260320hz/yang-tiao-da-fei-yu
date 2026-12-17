@@ -34,6 +34,17 @@ public static class SystemHandReview {
             Check("poke",false,P(.03f,.157f,-.046f),thumb,.093f,.09f,.076f);
             Check("pinch",false,index,P(.04f,.141f),.17f,.16f,.138f);
             Check("grip",false,P(.03f,.09f),thumb,.097f,.093f,.073f);
+            Check("wave little hidden",true,index,thumb,.17f,.16f,float.NaN,true);
+            Check("wave middle hidden",true,index,thumb,float.NaN,.16f,.138f,true);
+            Check("relaxed ring hidden",true,P(.03f,.121f),thumb,.124f,float.NaN,.106f);
+            Check("thumb hidden",true,index,P(float.NaN,0),.17f,.16f,.138f);
+            Check("insufficient joints",false,index,thumb,float.NaN,float.NaN,.138f);
+            Check("point little hidden",false,index,thumb,.074f,.075f,float.NaN);
+            Check("pinch ring hidden",false,index,P(.04f,.141f),.17f,float.NaN,.138f);
+            bool Stroke(V m,V thumbTip)=>(bool)typeof(FirstLight).GetMethod("PointingForBrow",flags)
+                .Invoke(null,new object[]{origin,index,m,thumbTip});
+            if(Stroke(P(.01f,.165f),thumb) || Stroke(P(.01f,.07f),index) ||
+               !Stroke(P(.01f,.084f),thumb))throw new Exception("A wave must not stroke the brow");
         }
         var gate=typeof(FirstLight).GetNestedType("PalmGate",BindingFlags.NonPublic);
         object left=Activator.CreateInstance(gate),rightGate=Activator.CreateInstance(gate);

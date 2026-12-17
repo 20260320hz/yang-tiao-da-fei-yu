@@ -32,16 +32,25 @@ namespace Luma {
             }
         }
         SaluteTrace leftSalute,rightSalute;
+        // A distant stroke needs a pointing finger. An open wave or a
+        // partly lost hand can cross the same wide volume without petting.
+        static bool PointingForBrow(V wrist,V index,V middle,V thumb)=>
+            (thumb-index).sqrMagnitude>=.045f*.045f &&
+            (index-wrist).sqrMagnitude>(middle-wrist).sqrMagnitude*1.34f;
         bool BrushBrow(XRHand hand,ref SaluteTrace trace,float now){
             if((hand.handedness==Handedness.Left?leftPalm:rightPalm).reserved || ReserveForSystem(hand,lastPose)){
                 trace=default;return false;
             }
             if(hand.isTracked && hand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out var tip)){
                 V p=transform.InverseTransformPoint(tip.position);
-                bool pinch=hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out var thumb)
-                    && (tip.position-thumb.position).sqrMagnitude<.04f*.04f;
+                if(!hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out var thumb) ||
+                   !hand.GetJoint(XRHandJointID.Wrist).TryGetPose(out var wrist) ||
+                   !hand.GetJoint(XRHandJointID.MiddleTip).TryGetPose(out var middle) ||
+                   !PointingForBrow(wrist.position,tip.position,middle.position,thumb.position)){
+                    trace=default;return false;
+                }
                 if(Abs(p.x)<.15f && p.y>eyeY-.045f && p.y<eyeY+.142f &&
-                   p.z>.29f && p.z<.84f && !pinch && Contact(tip.position,.018f)<0)
+                   p.z>.29f && p.z<.84f && Contact(tip.position,.018f)<0)
                     return trace.Stroke(p,now);
             }
             trace=default;

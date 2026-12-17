@@ -103,15 +103,17 @@ namespace Luma {
                 p=pose.position;
                 return ok && float.IsFinite(p.sqrMagnitude);
             }
-            return Read(XRHandJointID.Wrist,out var wrist) &&
-                Read(XRHandJointID.IndexProximal,out var indexBase) &&
-                Read(XRHandJointID.LittleProximal,out var littleBase) &&
-                Read(XRHandJointID.ThumbTip,out var thumb) &&
-                Read(XRHandJointID.IndexTip,out var index) &&
-                Read(XRHandJointID.MiddleTip,out var middle) &&
-                Read(XRHandJointID.RingTip,out var ring) &&
-                Read(XRHandJointID.LittleTip,out var little) &&
-                SystemHandShape(right,viewer,wrist,indexBase,littleBase,thumb,index,middle,ring,little);
+            if(!Read(XRHandJointID.Wrist,out var wrist) ||
+               !Read(XRHandJointID.IndexProximal,out var indexBase) ||
+               !Read(XRHandJointID.LittleProximal,out var littleBase) ||
+               !Read(XRHandJointID.IndexTip,out var index))return false;
+            // The outer fingertip is easily occluded by a thumb during Home.
+            // Missing is distinct from curled. Only infer an open hand when
+            // three long fingers are visible and all visible ones agree.
+            V Tip(XRHandJointID joint)=>Read(joint,out var p)?p:new V(float.NaN,0,0);
+            return SystemHandShape(right,viewer,wrist,indexBase,littleBase,
+                Tip(XRHandJointID.ThumbTip),index,Tip(XRHandJointID.MiddleTip),
+                Tip(XRHandJointID.RingTip),Tip(XRHandJointID.LittleTip));
         }
 
         static bool SystemHandShape(bool right,Pose viewer,V wrist,V indexBase,V littleBase,
@@ -128,8 +130,10 @@ namespace Luma {
             float i=V.Dot(index-indexBase,along),l=V.Dot(little-littleBase,along);
             float m=V.Dot(middle-V.Lerp(indexBase,littleBase,.33f),along);
             float r=V.Dot(ring-V.Lerp(indexBase,littleBase,.67f),along);
-            if(i<length*.39f || m<length*.42f || r<length*.36f || l<length*.21f)return false;
-            if(i>length*.58f && m>length*.62f && r>length*.53f && l>length*.37f)return true;
+            bool hasM=float.IsFinite(m),hasR=float.IsFinite(r),hasL=float.IsFinite(l);
+            if(!float.IsFinite(i) || (hasM?1:0)+(hasR?1:0)+(hasL?1:0)<2)return false;
+            if(i<length*.39f || hasM && m<length*.42f || hasR && r<length*.36f || hasL && l<length*.21f)return false;
+            if(i>length*.58f && (!hasM || m>length*.62f) && (!hasR || r>length*.53f) && (!hasL || l>length*.37f))return true;
             // A relaxed palm directed at the wearer also belongs to the system.
             // The opposite cross-product order accounts for the mirrored hand.
             if(Quaternion.Dot(viewer.rotation,viewer.rotation)<.94f)return false;
