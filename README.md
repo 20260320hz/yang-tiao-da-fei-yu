@@ -1,6 +1,10 @@
 # 养条大肥鱼 · LumaReef
 
-任务入口在主文档库 `docs/TODO.md`，操作和设备证据见 `docs/step-7-mr-companion.md`。
+<img src="Assets/Reef/Brand/FryAppIcon.png" alt="大肥鱼应用图标" width="144" />
+
+这是《养条大肥鱼》的 Unity 源码仓库：PICO Space Pro 全空间萌宠养成与自动对战原型。新接手先读 [开发目录](docs/README.md)，再按环境 → 构建 → 验收三步操作。任务在 [TODO](docs/TODO.md)，当前为开发测试版。
+
+APK 在 [GitHub Releases](https://github.com/20260320hz/yang-tiao-da-fei-yu/releases) 发布，源码仓库不包含 Library、构建缓存或签名文件。克隆时无需 Git LFS。图标源图在 `Assets/Reef/Brand`，用 `FryAppIcon.Apply` 可重新写入各 Android 图标尺寸。
 
 ## 快速试玩 · 2026-12-18
 
