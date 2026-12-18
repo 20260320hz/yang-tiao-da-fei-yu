@@ -1,0 +1,3 @@
+# Unity exports serialized binary assets as numbered chunks.
+# Their lack of an early NUL byte does not make them text.
+unityLibrary/src/main/assets/bin/Data/*.split* binary

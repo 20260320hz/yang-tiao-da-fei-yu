@@ -1,0 +1,33 @@
+app:
+  id: "7720474264742248474"
+  name: 养条大肥鱼
+  slogan: 大家孵出的都是同一只，养着养着就不一样了。
+  description: 【PICO Space Program 参赛作品】轻轻碰一下水里的蛋，叫醒你的大肥鱼。把香蕉递到她面前，看看她会长出什么。她会跑去追花，也会凑过来要你摸摸头。等她准备好了，带她走进斗兽场，看她用自己长出来的本事赢下一场对决。
+  tags:
+    - vibelab_server_vibe_app_tag_role_playing
+  category: game
+  icon: assets/icon.jpg
+  landscape: assets/landscape.jpg
+  detail_images:
+    - assets/01-shell.jpg
+    - assets/02-banana.jpg
+    - assets/03-growth.jpg
+    - assets/04-duel.jpg
+    - assets/05-win.jpg
+  videos:
+    - file: assets/play.mp4
+      cover: assets/video-cover.jpg
+version:
+  name: 0.1.0
+  notes: 首次发布。可在浅海唤醒大肥鱼，在草地上喂食、摸头，观察外形变化，参加实时自动对战并回看精彩片段。
+  contact_email: ''
+  review_notes: ''
+build:
+  repo_url: https://github.com/20260320hz/yang-tiao-da-fei-yu
+  repo_visibility: public
+  tech_stack: unity
+  ai_tool: Codex CLI
+  ai_model: gpt-6.3-astra
+  features:
+    - hand_tracking
+  teammates: []
