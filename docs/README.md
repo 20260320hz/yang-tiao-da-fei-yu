@@ -19,6 +19,8 @@ Unity 6 + C# + PICO Unity SDK 的 Full Space 沉浸式单机萌宠游戏。开�
 
 最后核对：2026-12-18。人格、自主生活、声音和原新手流程已完成编辑器回归；本次图标版 APK `Practice-20261218-123722.apk` 已构建，包内图标检查通过。新版头显验收尚未完成。下一条可执行动作：按 Step 3 在明确的目标设备上验收应用库图标、交互与声音，记录实际完成的阶段。
 
+[公开源码](https://github.com/20260320hz/yang-tiao-da-fei-yu)与[测试版下载](https://github.com/20260320hz/yang-tiao-da-fei-yu/releases/tag/preview-20261218-icon)已上线。下载 APK 后可按同页附带的 SHA-256 核对完整性。
+
 ## 设计与代码地图
 
 | 主题 | 资料 | 主要源码 |
