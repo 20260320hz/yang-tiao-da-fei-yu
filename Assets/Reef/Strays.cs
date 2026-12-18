@@ -40,6 +40,7 @@ namespace Luma {
         bool Offer(int id){
             if(id<CharmTarget || id>=CharmTarget+9 || id-CharmTarget!=wandering ||
                  !CanTaste || !finds.gameObject.activeInHierarchy)return false;
+            InterruptDailyLife();
             offered=wandering;approaching=0;
             launchSize=finds.localScale.x;
             heldStart=finds.localPosition;homePose=petPos;homeLook=yawPet;homeSpeed=runSpeed;

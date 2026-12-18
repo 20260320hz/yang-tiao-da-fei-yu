@@ -123,6 +123,7 @@ namespace Luma {
         }
         void StartTrip(){
             if(greeting || roaming || tasting || Step!=Chapter.Hub || Frozen)return;
+            InterruptDailyLife();
             roaming=true;calling=false;rest=0;strollLeft=0;
             homePosition=petPos;
             var from=new V(petPos.x*FieldSize,0,FieldDistance+petPos.z*FieldSize);
@@ -210,19 +211,14 @@ namespace Luma {
             garden.localPosition=new V(0,eyeY-GroundDrop,FieldDistance);
             garden.localScale=V.one*FieldSize;
             RangeStep(dt);VisitHome(dt);DirectSurprise(dt);Parade();HatchRibbons(dt);
+            if(DailyLifeFrame(dt))return true;
             if(shopping){Arrange(dt);return true;}
             if(tasting){TasteFrame(dt);return true;}
             WanderFind(dt);
             if(juggling){PlayBall(dt);return true;}
             if(showing){TitanFrame(dt);return true;}
             if(greeting){GreetingFrame(dt);return true;}
-            if(!roaming && !completed && interest<=0 && practiceWindow<=0 && habitat.visitor==0 &&
-                visitorLine<0 && jump<=0 && trail<0 && !help && habitat.bites>0)rest+=dt;
-            else rest=0;
-            if(rest>17 && !tap.active){
-                StartTrip();
-                if(roaming)strollLeft=8;
-            }
+            rest=0;
             if(roaming){FreeRun(dt);return true;}
             if(!beacon.gameObject.activeSelf && !completed)Decorate(true);
             foreach(var obj in oldDecor)if(obj)Show(obj,false);

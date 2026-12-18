@@ -135,6 +135,7 @@ namespace Luma {
             ClearTrail();radiance=exhibit=0;displayHeading=180;
             which=-1;chain=0;pupil=null;help=false;yawPet=180;
             System.Array.Clear(picked,0,picked.Length);
+            ResetDailyLife();
         }
         // Once the creature is grown, use the same surface to inspect its
         // silhouette. No feeding targets, passive head movement or stat changes.
@@ -180,6 +181,8 @@ namespace Luma {
             return habitat.weather==3?5:5+habitat.weather;
         }
         void LearnFromHunt(int mode){
+            dailyLife.Fed();
+            RememberCare(FryExperience.Feed);Voice(FryVoice.Cue.Happy);
             var h=habitat;
             h.habits[biome*3+mode]++;
             if(mode==0)h.sky+=h.weather==2?1.4f:1;
@@ -311,6 +314,12 @@ namespace Luma {
             Show(dais,false);Show(lesson,false);Show(profile,false);Show(title,false);
 
             float dt=lastGarden<0?0:Clamp(t-lastGarden,0,.1f);lastGarden=t;
+            // Mature/kept fish skip the growth loop, but its final reaction must
+            // still finish before autonomous life can start.
+            if(completed){
+                afterGlow=Max(0,afterGlow-dt);echoTime=Max(0,echoTime-dt);
+                nextMeal=Max(0,nextMeal-dt);
+            }
             if(FieldFrame(dt))return;
             eraNote-=dt;dishTime-=dt;
             if(completed){DisplayPet(dt);return;}

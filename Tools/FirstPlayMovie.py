@@ -1,6 +1,7 @@
 """Encode the actual Unity first-play frames with the game's timed sound cues.
 Run after FryFirstPlay.Run -seat 0 -players 1 -showFry. Requires FFmpeg, SciPy and NumPy.
 The mix is reconstructed from game events, not a headset recording.
+sound.tsv kinds: 0 effect, 1 music, 2 voice start, 3 voice stop.
 """
 import argparse
 from functools import lru_cache
@@ -41,16 +42,35 @@ def samples(name):
     return wave
 
 
+def mix_voices(out, events):
+    """One voice lane: a stop or the next start cuts the previous line."""
+    count = 0
+    for j, (start, kind, gain, path) in enumerate(events):
+        if kind != "2":
+            continue
+        count += 1
+        end = min(events[j+1][0], len(out)) if j+1 < len(events) else len(out)
+        data = samples(path)[:max(0, end-start)]
+        out[start:start+len(data)] += data * gain
+    return count
+
+
 def encode(seat):
     folder = ROOT / "Logs" / "FirstPlay" / str(seat)
     frames = int((folder / "length.txt").read_text())
     if frames < 300 or any(not (folder / f"img{i:05}.jpg").exists() for i in range(frames)):
         raise ValueError("Missing frames. Render with -showFry first.")
     total = frames * RATE // FPS
-    tracks, cues = [], []
+    tracks, cues, voices = [], [], []
     for line in (folder / "sound.tsv").read_text(encoding="utf-8-sig").splitlines():
-        index, background, gain, path = line.split("\t")
-        (tracks if background == "1" else cues).append((int(index)*RATE//FPS, float(gain), path))
+        index, kind, gain, path = line.split("\t")
+        start = int(index)*RATE//FPS
+        if kind in ("2", "3"):
+            voices.append((start, kind, float(gain), path))
+        elif kind in ("0", "1"):
+            (tracks if kind == "1" else cues).append((start, float(gain), path))
+        else:
+            raise ValueError(f"Unknown sound event kind: {kind}")
     out = np.zeros((total, 2), np.float32)
     pos = {}
     for j, (start, gain, path) in enumerate(tracks):
@@ -68,6 +88,7 @@ def encode(seat):
     for start, gain, path in cues:
         data = samples(path)[:max(0, total-start)]
         out[start:start+len(data)] += data * gain
+    voice_count = mix_voices(out, voices)
     out[-RATE//3:] *= np.linspace(1, 0, RATE//3)[:, None]
     wavfile.write(folder / "game.wav", RATE, (31000 * np.tanh(out)).astype(np.int16))
     target = ROOT / "Builds" / "Models" / f"FryFirstPlay-{seat}.mp4"
@@ -78,7 +99,8 @@ def encode(seat):
                     "-preset", "veryfast", "-vf", "scale=1440:1080:out_range=tv,format=yuv420p",
                     "-crf", "16", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
                     str(target)], check=True)
-    print(target, frames, len(tracks), "tracks,", len(cues), "effects")
+    print(target, frames, len(tracks), "tracks,", len(cues), "effects,",
+          voice_count, "voices,", sum(kind == "3" for _, kind, _, _ in voices), "voice stops")
 
 
 if __name__ == "__main__":

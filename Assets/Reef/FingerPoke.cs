@@ -84,6 +84,8 @@ namespace Luma {
             happy=answer=again=petEcho=lean=oldLean=0;
             strokePending=false;handIn=true;strokeOrigin=lastTipX=tip.x;
             linger=6.2f;Signal(pokePhase==1?14:15,.51f);
+            RememberCare(FryExperience.Play);
+            Voice(pokePhase==1?FryVoice.Cue.Protest:FryVoice.Cue.Comfort);
             return true;
         }
         void PokeFrame(float dt){
@@ -137,6 +139,7 @@ namespace Luma {
                 return;
             }
             pokePhase=AirJab;pokeAt=teaseAt=wanderTime;pokeSound=false;
+            RememberCare(FryExperience.Play);
             pokeSide=visits%2==0?-1:1;
             if(approach>=.93f)Signal(14,.5f);
         }
@@ -161,7 +164,7 @@ namespace Luma {
                     cub.position+=transform.TransformVector(shift);
                     var goal=cubSockets.display.FryFace+transform.TransformVector(new V(.025f*pokeSide,-.038f,-.028f));
                     cubSockets.display.AnswerPoke(shake,stare,.9f*stare,jab,0,goal,pokeSide);
-                    if(!pokeSound && t>.67f){pokeSound=true;Signal(16,.47f);}
+                    if(!pokeSound && t>.67f){pokeSound=true;Signal(16,.47f);Voice(FryVoice.Cue.Protest);}
                     return;
                 }
             }
@@ -172,7 +175,7 @@ namespace Luma {
             cub.position+=transform.TransformVector(new V(0,.015f*lift-.009f*gather,-.024f*lift));
             var centre=cubSockets.display.FryFace+transform.TransformVector(new V(0,-.045f,-.019f));
             cubSockets.display.AnswerPoke(0,.63f*gather,0,0,gather,centre,pokeSide);
-            if(!pokeSound && t>.95f){pokeSound=true;Signal(16,.67f);}
+            if(!pokeSound && t>.95f){pokeSound=true;Signal(16,.67f);Voice(FryVoice.Cue.Happy);}
             var arc=new V(.082f*pokeSide*send,.103f*send+.021f*Sin(PI*send),-.089f*send);
             for(int i=0;i<chirps.Length;i++){
                 var heart=chirps[i];

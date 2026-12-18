@@ -89745,6 +89745,7 @@ GameObject:
   - component: {fileID: 632477046}
   - component: {fileID: 632477045}
   - component: {fileID: 632477044}
+  - component: {fileID: 632477047}
   m_Layer: 0
   m_Name: FirstLight
   m_TagString: Untagged
@@ -89919,6 +89920,69 @@ Transform:
   - {fileID: 791275195}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &632477047
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 632477043}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 866a404c7d4145bd9dbd15579bf67dca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Luma.FryVoice
+  banks:
+  - cue: 0
+    clips:
+    - {fileID: 8300000, guid: 83079008869199340af987f4582aaec1, type: 3}
+    - {fileID: 8300000, guid: 4ec8e41f60b504e44b7649681e2a1936, type: 3}
+  - cue: 1
+    clips:
+    - {fileID: 8300000, guid: 0f12870068a055546ab66f20146e3e7e, type: 3}
+    - {fileID: 8300000, guid: 9e10e13e7b9c0f742b0751c96f5647f5, type: 3}
+  - cue: 2
+    clips:
+    - {fileID: 8300000, guid: 0d6b3d6585bf9fb47b25e52bba983774, type: 3}
+    - {fileID: 8300000, guid: dac0c585bedee514488499407d57375e, type: 3}
+  - cue: 3
+    clips:
+    - {fileID: 8300000, guid: a1de8a2b81a50304ea9cdcd5d724cd47, type: 3}
+    - {fileID: 8300000, guid: e6750298f09dcf445b6842de41da32bc, type: 3}
+  - cue: 4
+    clips:
+    - {fileID: 8300000, guid: 6e1ac8846fcd06644aeab5d11d4f4267, type: 3}
+    - {fileID: 8300000, guid: 5ae7a84a05295d045afb6c5b3c71fbe0, type: 3}
+  - cue: 5
+    clips:
+    - {fileID: 8300000, guid: ecb503280dec9a54b804b6e6c4d5adee, type: 3}
+    - {fileID: 8300000, guid: e719fc71102f0ab43982e0930677c809, type: 3}
+  - cue: 6
+    clips:
+    - {fileID: 8300000, guid: 71d793750325e76479847300e9640040, type: 3}
+    - {fileID: 8300000, guid: 2b2d58e578dbebb4e851c70f81d8f241, type: 3}
+  - cue: 7
+    clips:
+    - {fileID: 8300000, guid: f54b9fecd4455f34897818e82e3a4261, type: 3}
+    - {fileID: 8300000, guid: c6911b1ae6d58fe4ebf20f92e45171b3, type: 3}
+  - cue: 8
+    clips:
+    - {fileID: 8300000, guid: 013a71276c526fe43a78f3f4454f3673, type: 3}
+    - {fileID: 8300000, guid: 5f83e20e1fc9fd14488b59e3c04f82c9, type: 3}
+  - cue: 9
+    clips:
+    - {fileID: 8300000, guid: f900c257567d70a43a34e09f97977f85, type: 3}
+    - {fileID: 8300000, guid: 4294b71a6426e274ebf6993c9d907d26, type: 3}
+  - cue: 10
+    clips:
+    - {fileID: 8300000, guid: a3353830883e04548b33f5e7420282fb, type: 3}
+    - {fileID: 8300000, guid: 2506e489dd5abc949a006cf78acfd250, type: 3}
+  - cue: 11
+    clips:
+    - {fileID: 8300000, guid: 40101c43eefc029428fe23f9c2a072cd, type: 3}
+    - {fileID: 8300000, guid: 6c0e3bc625f6b034184abff4f6c5e453, type: 3}
+  volume: 0.8
+  spatialMix: 0.85
 --- !u!1 &632931898
 GameObject:
   m_ObjectHideFlags: 0

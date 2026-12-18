@@ -73,11 +73,13 @@ namespace Luma {
         }
         bool BeginOrchard(){
             if(!CanTaste || shopping)return false;
+            InterruptDailyLife();
             orchard=true;OrchardSlot=2;firstThrowAt=wanderTime;
             windAt=wanderTime-2;
             wandering=-1;
             foreach(var item in charms)Show(item,false);
             Serve();
+            Voice(FryVoice.Cue.Hungry);
             return true;
         }
         void Arrange(float dt=0){

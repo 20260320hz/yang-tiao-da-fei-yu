@@ -59,6 +59,7 @@ namespace Luma
                 story.music[i]=AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Reef/"+clips[i]+".wav");
                 if(story.music[i]==null)throw new System.Exception("Missing audio: "+clips[i]);
             }
+            FryVoiceMaker.Bind(story);
             EditorUtility.SetDirty(story);
         }
         static void MakeVoyage(Transform root)

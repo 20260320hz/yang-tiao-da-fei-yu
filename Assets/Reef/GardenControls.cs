@@ -42,7 +42,7 @@ namespace Luma {
             if((showing || juggling) && circus)Show(circus,false);
             if(juggling){Show(pocket,false);Show(streak,false);}
             if(train)Show(train,false);HideFinds();
-            HideCoach();menu=next;ResetHold();aimArmed=false;tap=default;
+            HideCoach();menu=next;CompanionPause();ResetHold();aimArmed=false;tap=default;
             Layout(t);
         }
         bool HasReplay=>Step==Chapter.Result && bestFrameCount>1;

@@ -102,6 +102,7 @@ namespace Luma
         // Focus and pause may arrive in either order. Resume only when both
         // have cleared. Ignore time spent at Home while watching the opening.
         void SystemTransition(bool previous,float now){
+            CompanionPause();
             if(previous==Suspended)return;
             if(!Suspended){
                 if(systemHold){

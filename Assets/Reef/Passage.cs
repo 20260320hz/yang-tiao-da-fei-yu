@@ -102,8 +102,10 @@ namespace Luma
             foreach(Transform row in parent)Show(row,row.name==key);
         }
         void State(Chapter next,float t){
+            if(fryVoice)fryVoice.Stop();
             ResetWarm();
             if(Step==Chapter.Hub && next!=Chapter.Hub){
+                InterruptDailyLife();
                 ClearGreeting();Stow();EndBall();CancelTaste();
                 if(roaming)petPos=homePosition;
                 ResetTrip();
@@ -132,7 +134,11 @@ namespace Luma
             case Chapter.Result:
                 SetTrack(0);duels++;
                 if(IsQuestFight)ResolveQuest();else RememberSparring();
-                if(OwnPet && duel.Finished)friend.life.Finish(duel,friend);
+                if(OwnPet && duel.Finished){
+                    friend.life.Finish(duel,friend);
+                    if(!duel.Draw)RememberCare(duel.Victory?FryExperience.BattleWin:FryExperience.BattleLoss);
+                    Voice(duel.Draw?FryVoice.Cue.Think:duel.Victory?FryVoice.Cue.Victory:FryVoice.Cue.Defeat);
+                }
                 Play(duel.Draw?3:duel.Victory?6:7);
                 if(!teaching && !trial)firstDuel=false;
                 if(ladder && duel.Victory){

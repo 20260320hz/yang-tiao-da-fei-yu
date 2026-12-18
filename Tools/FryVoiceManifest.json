@@ -1,0 +1,204 @@
+{
+  "provider": "Microsoft Edge speech via edge-tts",
+  "voice": "zh-CN-XiaoyiNeural",
+  "library_version": "7.4.2",
+  "rate": "+8%",
+  "pitch": "+16Hz",
+  "format": "24kHz mono PCM16",
+  "runtime": "offline prerecorded playback",
+  "cloned_voice": false,
+  "lines": [
+    {
+      "cue": "Curious",
+      "variant": 0,
+      "text": "嗯？",
+      "file": "FryCurious0.wav",
+      "seconds": 0.375,
+      "sha256": "35de3b65081da7e7a5ce808d7a8df867adda109dc2aaf7531ba0d85f77e984f5"
+    },
+    {
+      "cue": "Curious",
+      "variant": 1,
+      "text": "咦？",
+      "file": "FryCurious1.wav",
+      "seconds": 0.444,
+      "sha256": "82a326a79e4fdf8b2f3aa1b0b03651cdfa4f760a246387e575c745d6b9efd88a"
+    },
+    {
+      "cue": "Hello",
+      "variant": 0,
+      "text": "你来啦。",
+      "file": "FryHello0.wav",
+      "seconds": 0.53,
+      "sha256": "bd0a7f3781eefbc297413d613fcfaf96c5ac09a4741be99843b625399c7629df"
+    },
+    {
+      "cue": "Hello",
+      "variant": 1,
+      "text": "嗨。",
+      "file": "FryHello1.wav",
+      "seconds": 0.378,
+      "sha256": "db3618ef943972a8f10dcde0e6c65f885988ba98c5177c2617b30a0079e1485a"
+    },
+    {
+      "cue": "Happy",
+      "variant": 0,
+      "text": "嘿嘿。",
+      "file": "FryHappy0.wav",
+      "seconds": 0.452,
+      "sha256": "bdfc7b7df397a14e8baa2bc78a515250f331e1a4b2092e7f5d782da5945d372b"
+    },
+    {
+      "cue": "Happy",
+      "variant": 1,
+      "text": "好耶！",
+      "file": "FryHappy1.wav",
+      "seconds": 0.551,
+      "sha256": "9e9ad4300517a6f4a70f60f6644d07a1aa7824d9b962b519428ae96031f4bb92"
+    },
+    {
+      "cue": "Protest",
+      "variant": 0,
+      "text": "哼！",
+      "file": "FryProtest0.wav",
+      "seconds": 0.321,
+      "sha256": "64a7cfec1f1c32b6de5094348032b75796be3e5f5ba8e3dbe10b6d2081b419ec"
+    },
+    {
+      "cue": "Protest",
+      "variant": 1,
+      "text": "痒啦！",
+      "file": "FryProtest1.wav",
+      "seconds": 0.509,
+      "sha256": "8407c3dd46afb568c8938bc146044cf3dbeab794f484c00504135a03def4c2e6"
+    },
+    {
+      "cue": "Hungry",
+      "variant": 0,
+      "text": "饿了……",
+      "file": "FryHungry0.wav",
+      "seconds": 0.474,
+      "sha256": "b44bbe9b3587b5a4f9ca04a6eb2b89ef1c7afabdc9ff054487a11182009918b5"
+    },
+    {
+      "cue": "Hungry",
+      "variant": 1,
+      "text": "想吃。",
+      "file": "FryHungry1.wav",
+      "seconds": 0.633,
+      "sha256": "e3aa9b216542cc314371d91cc971ef137e7dcf18139ae06d3c935c3f7b69b435"
+    },
+    {
+      "cue": "Sleepy",
+      "variant": 0,
+      "text": "唔……",
+      "file": "FrySleepy0.wav",
+      "seconds": 0.317,
+      "sha256": "00930cc01b83884ae8820178af7ac4bd69e4c03589d7db797dc3b1e0c117ad11"
+    },
+    {
+      "cue": "Sleepy",
+      "variant": 1,
+      "text": "困困。",
+      "file": "FrySleepy1.wav",
+      "seconds": 0.553,
+      "sha256": "cef1c0229739fd64b60b6247a83ff7012ca305ac03fed86923dd132f035567b4"
+    },
+    {
+      "cue": "Invite",
+      "variant": 0,
+      "text": "陪我玩嘛。",
+      "file": "FryInvite0.wav",
+      "seconds": 0.743,
+      "sha256": "7a08685a489efe321e600201f131b07349779c534060d29ccecb1138797a08c4"
+    },
+    {
+      "cue": "Invite",
+      "variant": 1,
+      "text": "看我，看我！",
+      "file": "FryInvite1.wav",
+      "seconds": 1.051,
+      "sha256": "b26ff3ca2a81433e6e5f3a8ea14ceeadc65bb89e2b4acc3f5ef95e90d7993ecf"
+    },
+    {
+      "cue": "Startled",
+      "variant": 0,
+      "text": "诶？！",
+      "file": "FryStartled0.wav",
+      "seconds": 0.376,
+      "sha256": "356f6b8739aad42d443837be7f0bf8d253f8313fe1a7d961c6aaf62aa2fff1b8"
+    },
+    {
+      "cue": "Startled",
+      "variant": 1,
+      "text": "哎呀！",
+      "file": "FryStartled1.wav",
+      "seconds": 0.501,
+      "sha256": "f60eff1d3a11cc498afeb18f2603f43baf4ed6d8de598e9c6ad6a008e33af794"
+    },
+    {
+      "cue": "Comfort",
+      "variant": 0,
+      "text": "抱一下。",
+      "file": "FryComfort0.wav",
+      "seconds": 0.544,
+      "sha256": "7fd7938076c181e6b9433050214e373c2f144be4b46446a9b834f869156d2782"
+    },
+    {
+      "cue": "Comfort",
+      "variant": 1,
+      "text": "再试一次嘛。",
+      "file": "FryComfort1.wav",
+      "seconds": 0.944,
+      "sha256": "dc84a81b8cee7c959a3d9f77323ff62f5affff61c59fa58c0b0e6c0e3892047f"
+    },
+    {
+      "cue": "Victory",
+      "variant": 0,
+      "text": "我厉害吧！",
+      "file": "FryVictory0.wav",
+      "seconds": 0.65,
+      "sha256": "a362ad31765f6c8517faba6b9316dfca296c9a80f351bec6b2081e627ade6bfe"
+    },
+    {
+      "cue": "Victory",
+      "variant": 1,
+      "text": "赢啦！",
+      "file": "FryVictory1.wav",
+      "seconds": 0.453,
+      "sha256": "5d509967aa2293778dd361dc3ce95f5e7ba9454f42d0cf064b738880fcc3e31c"
+    },
+    {
+      "cue": "Defeat",
+      "variant": 0,
+      "text": "唔，没事。",
+      "file": "FryDefeat0.wav",
+      "seconds": 0.902,
+      "sha256": "9fb93225bfba6eafd8cc9d16c65e6b958c17aa4e7f059caca54c53845653dfcf"
+    },
+    {
+      "cue": "Defeat",
+      "variant": 1,
+      "text": "下次赢回来。",
+      "file": "FryDefeat1.wav",
+      "seconds": 0.908,
+      "sha256": "1f60dd1a0ab43ac90c5c7c0c846fcb439368bb8196a0551237e8002d386e41a1"
+    },
+    {
+      "cue": "Think",
+      "variant": 0,
+      "text": "让我想想。",
+      "file": "FryThink0.wav",
+      "seconds": 0.779,
+      "sha256": "71416ce8279130e92e812be98928d2d6f2d326b3519e44bed9fdef94fd173b6d"
+    },
+    {
+      "cue": "Think",
+      "variant": 1,
+      "text": "有办法啦。",
+      "file": "FryThink1.wav",
+      "seconds": 0.697,
+      "sha256": "47988d7be783789cb64be25fd0c0417aa9cc24061e1bb5d640f926618e21c001"
+    }
+  ]
+}

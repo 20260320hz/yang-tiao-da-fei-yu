@@ -32,6 +32,7 @@ namespace Luma
             return g;
         }
         void NewEgg(float t){
+            if(fryVoice)fryVoice.ResetSession();
             ResetQuest();
             teachingMeal=false;HideCoach();
             ForgetSparring();

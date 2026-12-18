@@ -54,7 +54,7 @@ namespace Luma {
             else habitat.chase+=weight;
         }
 
-        bool PrankStage=>Step==Chapter.Hub && !Frozen && !showing && !tasting &&
+        bool PrankStage=>Step==Chapter.Hub && !DailyLifeActive && !Frozen && !showing && !tasting &&
             !shopping && !juggling && !roaming && !greeting && !help &&
             habitat.visitor==0 && visitorLine<0 && !completed;
 
@@ -129,6 +129,7 @@ namespace Luma {
                 if(s.elapsed>=4.6f || s.rescue>=0 && s.elapsed-s.rescue>1.38f)s.live=false;
                 else if(!s.hadSound && s.elapsed>2.54f && s.rescue<0){
                     s.hadSound=true;
+                    Voice(FryVoice.Cue.Startled);
                     Signal(s.card==Prank.Faint?16:s.card==Prank.Giant?12:10,.55f);
                 }
             }
@@ -226,6 +227,7 @@ namespace Luma {
         // Apply after the procedural gait, before the touch target follows the face.
         // No displacement is written to the simulation or carried into the next frame.
         void ReactSurprise(){
+            if(DailyLifeActive)return;
             var s=prank;
             if(Step!=Chapter.Hub || Frozen || showing || juggling || roaming || tasting || greeting || completed)return;
             float roll=0,leanBack=0,lift=0,stretch=1,yaw=0;

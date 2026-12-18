@@ -74,6 +74,8 @@ namespace Luma {
             if(Frozen || Step!=Chapter.Result || duel==null || !duel.Finished ||
                time-stolen<=4.5f || time-greetedAt<3.06f)return;
             greetedAt=time;
+            RememberCare(FryExperience.Comfort);
+            Voice(Toast?FryVoice.Cue.Happy:FryVoice.Cue.Comfort);
             if(IsQuestFight && questSettled && !Toast && !heartReady){
                 heartReady=true;comfortedAt=time;
             }

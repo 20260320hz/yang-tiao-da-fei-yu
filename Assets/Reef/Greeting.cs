@@ -65,6 +65,7 @@ namespace Luma {
         }
         void BeginGreeting(){
             if(greeting || Frozen || Step!=Chapter.Hub)return;
+            RespondDailyLife();
             ResetPoke();
             backTo=petPos;oldYaw=yawPet;oldPace=runSpeed;
             greeting=true;depart=false;visits++;
@@ -73,7 +74,7 @@ namespace Luma {
             approach=caresses=0;happy=answer=again=lean=oldLean=petEcho=0;
             strokePending=handIn=handPaused=false;handLostAt=NoTouch;
             linger=6.2f;strokeAt=NoTouch;rest=0;
-            Decorate(false);Signal(14,.55f);
+            Decorate(false);Signal(14,.55f);Voice(FryVoice.Cue.Hello);
         }
         void Stroke(float side){
             if(!greeting || depart || approach<.87f || Frozen)return;
@@ -90,6 +91,7 @@ namespace Luma {
             }
             friend.life.pats++;caresses++;strokeAt=wanderTime;linger=5.5f;happy=1.48f;
             lean=side;petEcho=0;Signal(15,.71f);
+            RememberCare(FryExperience.Pet);Voice(FryVoice.Cue.Happy);
         }
         bool handIn;
         void PetByHand(bool tracked,V tip){

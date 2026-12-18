@@ -67,7 +67,7 @@ public static class FryFirstPlay {
         var previousActive=RenderTexture.active;
         var rt=RenderTexture.GetTemporary(movie?1440:960,movie?1080:720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
         var shot=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
-        int frame=0,hits=0;
+        int frame=0,hits=0,voiceStarts=0,voiceStops=0;
         const int FPS=30;
         float t=0;
         float eyeHeight=new[]{1.12f,1.76f,0f,1.02f,1.35f,1.63f}[i%6];
@@ -77,7 +77,17 @@ public static class FryFirstPlay {
         void Sound(AudioClip clip,float gain,bool track){
             if(clip)audio.WriteLine(FormattableString.Invariant($"{frame}\t{(track?1:0)}\t{gain}\t{AssetDatabase.GetAssetPath(clip)}"));
         }
+        void VoiceSound(AudioClip clip,float gain,bool track){
+            if(!clip)return;
+            voiceStarts++;
+            audio.WriteLine(FormattableString.Invariant($"{frame}\t2\t{gain}\t{AssetDatabase.GetAssetPath(clip)}"));
+        }
         player.previewSound=Sound;
+        player.previewVoice=VoiceSound;
+        player.previewVoiceStopped=()=>{
+            voiceStops++;
+            audio.WriteLine(FormattableString.Invariant($"{frame}\t3\t0\t"));
+        };
         void Snap(string name){
             camera.Render();RenderTexture.active=rt;
             shot.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0,false);
@@ -230,9 +240,11 @@ public static class FryFirstPlay {
                 Require(player.Step==FirstLight.Chapter.Hub && !On("QuestGifts") && !On("Wilds/Courier"),"did not return home");
             }
             Require(camera.transform.position==pose.position && camera.transform.rotation==pose.rotation,"moved user");
-            Debug.Log($"FirstPlay seat={i} eyes={eyeHeight:F2} checks={hits} frames={frame} seconds={t:F2} savedBytes={pet.Pack().Length}");
+            Debug.Log($"FirstPlay seat={i} eyes={eyeHeight:F2} checks={hits} frames={frame} seconds={t:F2} savedBytes={pet.Pack().Length} voices={voiceStarts} voiceStops={voiceStops}");
             File.WriteAllText(path+"length.txt",frame.ToString());
         }finally{
+            // Scene teardown may stop FryVoice after this writer is disposed.
+            player.previewSound=null;player.previewVoice=null;player.previewVoiceStopped=null;
             ((TideDuel)Read("duel"))?.Dispose();
             camera.targetTexture=previous;RenderTexture.active=previousActive;
             Object.DestroyImmediate(shot);Object.DestroyImmediate(sky);RenderTexture.ReleaseTemporary(rt);

@@ -42,7 +42,7 @@ namespace Luma
             beam=F("Stream");shield=F("Ward");shock=F("Front");seed=F("Seed");words=F("Dialogue");
             peekTail=seed.Find("PeekTail");
             stars=Group("Sparks");jellies=Group("Drifters");source=GetComponent<AudioSource>();
-            caption=-2;
+            caption=-2;BindCompanion();
         }
         void Awake(){
             Bind();
@@ -51,7 +51,7 @@ namespace Luma
             Seek(0);
         }
         void OnEnable(){EnhancedTouchSupport.Enable();}
-        void OnDisable()=>EnhancedTouchSupport.Disable();
+        void OnDisable(){if(fryVoice)fryVoice.Stop();EnhancedTouchSupport.Disable();}
         void StartStory()
         {
             BeginArrival();begun=true;start=Time.time;answered=-99;
@@ -104,6 +104,7 @@ namespace Luma
         }
         public void Seek(float elapsed)
         {
+            CompanionFrame(elapsed);
             if(menu==Desk.Fitting)FitFrame(preview?1f/24:Min(.1f,Time.unscaledDeltaTime));
             if(Frozen){
                 if(peekTail)Show(peekTail,false);
